@@ -103,7 +103,7 @@ export function landingGrade({speed=20,climb=0,alt=6,bank=0}={}){
 }
 // Sample during landing/refuel phase.
 // land/carrier: stay low+level+slow 2 s. refuel: stay level mid-altitude 3 s.
-export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0}={}){
+export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0,nearAirport=true}={}){
  if(!m||(m.phase!=='landing'&&m.phase!=='refuel'))return null;
  m.phaseT+=dt;
  if(m.phase==='refuel'){
@@ -115,7 +115,7 @@ export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0}={}){
  const a=landingAssessment({speed,climb,bank,alt});
  m.gear=a.gear||m.gear;
  if(a.crash&&m.phaseT>.5){m.crashed=true;m.phase='crashed';return 'crash:'+a.reason;}
- const low=alt<10&&Math.abs(climb)<.5&&Math.abs(bank)<.65&&speed<=29;
+ const low=nearAirport&&alt<10&&Math.abs(climb)<.5&&Math.abs(bank)<.65&&speed<=29;
  m.landingT=low?m.landingT+dt:0;
  if(m.landingT>=2){
   m.grade=landingGrade({speed,climb,alt,bank});
@@ -128,7 +128,7 @@ export function missionLabel(m){
  if(!m)return '';
  if(m.phase==='briefing')return '📋 Briefing · Nivå '+m.level;
  if(m.phase==='takeoff')return '🛫 Start · '+m.def.base;
- if(m.phase==='landing')return (m.def.finish==='carrier'?'🛬 Landa på hangarfartyget: lågt + plant + långsamt':'🛬 Landa: lågt + plant + långsamt')+(m.gear?' · hjul ute':'');
+ if(m.phase==='landing')return '🛬 Landa på '+m.def.base+' — följ markören'+(m.gear?' · hjul ute':'');
  if(m.phase==='refuel')return '⛽ Lufttankning: flyg plant och stadigt';
  if(m.phase==='debrief')return '✈ '+m.def.name+' ✓'+(m.grade?' landning '+m.grade.grade:'');
  if(m.done)return '✈ '+m.def.name+' ✓ +'+m.def.points;

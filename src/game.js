@@ -97,7 +97,7 @@ let campaign=loadSave(localStorage);
 function autosave(){storeSave(localStorage,campaign);}
 function showBriefing(level){
  campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
- mission=createMission(campaign.level,0);
+ clearAirport();mission=createMission(campaign.level,0);
  try{game=startFlight('relaxed',mission.def.stage+1,false);camX=riverCenter(game.d);}catch{}
  mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;
  $('headline').textContent='Nivå '+mission.level+' · '+mission.def.region;
@@ -388,6 +388,73 @@ function syncObjects(){
  const active=new Set();for(const s of [...game.shots,...game.hostile]){active.add(s.id);let a=shotRecords.get(s.id);const hostile=!!s.speed;if(!a){if(s.rocket){a=new THREE.Group();ball(.15,.15,.46,0,0,0,white,a);const z=game.free?-1:1;ball(.09,.09,.57,0,0,z*.60,gold,a);ball(.06,.06,.64,0,0,z*1.06,boostMat,a);}else{a=new THREE.Mesh(unitBox,hostile?hostileMat:gold);a.scale.set(hostile?.28:.13,hostile?.28:.13,hostile?1.6:1.3);}world.add(a);shotRecords.set(s.id,a);}a.position.set(s.x,s.y??2.65,-s.d);if(game.free)a.lookAt(a.position.clone().applyMatrix4(world.matrixWorld).add(p(s.vx,s.vy,-s.vd).transformDirection(world.matrixWorld)));}
  for(const [id,a] of shotRecords)if(!active.has(id)){a.removeFromParent();shotRecords.delete(id);}
 }
+
+// Real airport for the landing phase: runway with markings, edge + approach
+// lights, tower, hangars, terminal, windsock and a light beacon visible far.
+let airport=null;
+function clearAirport(){if(airport){disposeGroup(airport.group);airport=null;}}
+function ensureAirport(){
+ if(airport||fallback||!world)return airport;
+ const carrier=mission&&mission.def.finish==='carrier';
+ const ax=game.x+Math.sin(game.yaw)*280,az=game.z+Math.cos(game.yaw)*280;
+ const gy=carrier?0:Math.max(0,elevation(ax,az));
+ const g=new THREE.Group();g.position.set(ax,gy+.15,-az);g.rotation.y=-game.yaw;
+ const asphalt=mat(0x2b3138,{roughness:.95}),concrete=mat(0x8d9296,{roughness:.9});
+ const paint=new THREE.MeshBasicMaterial({color:0xf5f7f2});
+ const edgeLight=new THREE.MeshBasicMaterial({color:0xffe9a8});
+ const greenLight=new THREE.MeshBasicMaterial({color:0x51ff8a});
+ const redLight=new THREE.MeshBasicMaterial({color:0xff5040});
+ if(carrier){box(30,3,170,0,-1.6,0,mat(0x3c4652,{metalness:.4,roughness:.6}),g);}
+ else box(90,.25,190,0,-.05,0,concrete,g); // apron
+ box(16,.3,150,0,.1,0,asphalt,g); // runway
+ for(let i=0;i<10;i++)box(1.1,.34,7,0,.12,-66+i*14.5,paint,g); // centreline
+ for(const end of [-70,70])for(let i=-2;i<=2;i++)box(1.6,.34,9,i*3,.12,end,paint,g); // thresholds
+ for(const side of [-1,1]){box(.5,.34,150,side*7.6,.12,0,paint,g);
+  for(let i=0;i<12;i++){const l=ball(.32,.32,.32,side*8.6,.45,-72+i*13,edgeLight,g);l.name='edge-light';}}
+ for(let i=0;i<7;i++){ball(.4,.4,.4,0,.6,82+i*11,greenLight,g);} // approach lights toward pilot
+ for(let i=0;i<4;i++)ball(.35,.35,.35,-11,.5,58+i*4,i<2?redLight:greenLight,g); // PAPI
+ // Tower with lit cab
+ cylinder(1.6,17,26,8.5,20,concrete,g);
+ box(6,3,6,26,18.5,20,mat(0x9fd8e8,{emissive:0x66ccee,emissiveIntensity:.8,metalness:.3,roughness:.2}),g);
+ box(7,.6,7,26,20.3,20,dark,g);
+ ball(.4,.4,.4,26,21.2,20,greenLight,g);
+ // Hangars + terminal with lit windows
+ for(const [hx,hz] of [[30,-28],[30,-52],[-30,34]]){
+  box(16,6,20,hx,3,hz,mat(0x6d7c86,{metalness:.35,roughness:.55}),g);
+  const roof=box(17,.7,21,hx,6.3,hz,mat(0x46525c),g);roof.rotation.z=.06;
+  box(12,4.6,.4,hx,2.4,hz+(hx>0?-10.1:10.1),dark,g);
+ }
+ box(22,5,10,-28,2.5,-6,mat(0xb8b0a0),g);
+ box(20,1.6,.4,-28,3.4,-11.1,mat(0xffd9a0,{emissive:0xffb34d,emissiveIntensity:1.6}),g);
+ // Windsock
+ cylinder(.12,7,14,3.5,64,steel,g);
+ const sock=new THREE.Mesh(coneGeo,orange);sock.scale.set(.8,3.4,.8);sock.rotation.z=Math.PI/2.3;sock.position.set(15.6,6.6,64);g.add(sock);
+ // Parked plane silhouettes
+ for(const [px,pz] of [[24,44],[-24,-34]]){
+  ball(.5,.5,3,px,1.1,pz,white,g);box(7,.25,1.4,px,1.2,pz+.4,white,g);box(.25,1.6,1.2,px,1.9,pz+2.6,red,g);
+ }
+ // Beacon pillar + ring so the field is visible from far
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.6,3.2,90,16,1,true),
+  new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ beam.position.y=45;beam.name='beacon';g.add(beam);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(20,23,48),
+  new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));
+ ring.rotation.x=-Math.PI/2;ring.position.y=.6;ring.name='beacon-ring';g.add(ring);
+ world.add(g);
+ airport={group:g,x:ax,z:az,y:gy,carrier};
+ return airport;
+}
+// Objective complete: no more enemies, clear the sky, show the airport.
+function endCombat(){
+ game.peace=true;game.objects=[];game.hostile=[];game.lock=null;game.tracking=null;
+ ensureAirport();
+}
+function landingNotice(){
+ return mission.def.finish==='refuel'
+  ?'✈ Uppdrag klart! ⛽ Tanka i luften: flyg plant och stadigt'
+  :'✈ Uppdrag klart! 🛬 Landa på '+mission.def.base+' — följ markören';
+}
+
 function makeShadow(){
  const g=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x0c4343,transparent:true,opacity:.30,depthWrite:false}));g.rotation.x=-Math.PI/2;g.scale.set(1.9,1.4,1);scene.add(g);return g;
 }
@@ -588,6 +655,7 @@ function render(dt){
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
+ if(airport){const ring=airport.group.getObjectByName('beacon-ring');if(ring){const sc=1+.16*Math.sin(game.elapsed*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(game.elapsed*2.4);}}
  if(egg.mesh){egg.mesh.visible=aircraft.visible;egg.mesh.position.copy(aircraft.position).add(p(3.4,.55+Math.sin(game.elapsed*2.1)*.22,.9));egg.mesh.rotation.copy(aircraft.rotation);}
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
@@ -610,6 +678,23 @@ function drawFlight(){
  paint(c,fragments,project,!fallback);
  if(mode==='play')instruments(c,g,W,H,governor.fps);
  if(!g.free)return;
+ if(mission&&(mission.phase==='landing'||mission.phase==='refuel')&&airport){
+  const dist=Math.round(Math.hypot(g.x-airport.x,g.z-airport.z));
+  const label=(mission.phase==='refuel'?'⛽ Tankning':'🛬 '+mission.def.base)+' · '+dist+' m';
+  const pt=project(airport.x,airport.y+10,airport.z);
+  c.save();c.font='bold '+Math.max(15,Math.round(H*.028))+'px system-ui,sans-serif';c.textAlign='center';
+  c.shadowColor='#06281a';c.shadowBlur=6;c.fillStyle='#8dffb4';c.strokeStyle='#8dffb4';c.lineWidth=2.5;
+  if(pt&&pt[0]>40&&pt[0]<W-40&&pt[1]>40&&pt[1]<H-40){
+   c.beginPath();c.moveTo(pt[0],pt[1]-16);c.lineTo(pt[0]+12,pt[1]);c.lineTo(pt[0],pt[1]+16);c.lineTo(pt[0]-12,pt[1]);c.closePath();c.stroke();
+   c.fillText(label,pt[0],pt[1]-26);
+  }else{
+   const [u,f]=local(g,airport.x,airport.z),ang=Math.atan2(u,f);
+   const ex=W/2+Math.sin(ang)*Math.min(W*.38,320),ey=H*.42-Math.cos(ang)*H*.18;
+   c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-18);c.lineTo(11,8);c.lineTo(-11,8);c.closePath();c.fill();c.rotate(-ang);
+   c.fillText(label,0,34);
+  }
+  c.restore();
+ }
  const target=g.objects.find(o=>o.id===g.tracking);
  if(!target&&!g.peace){
   const next=g.objects.map(o=>local(g,o.x,o.d)).find(([x,f])=>f>10&&f<128&&Math.abs(x)>f*.3);
@@ -656,7 +741,7 @@ function hud(){
  }
  if(game.free){
   $('lives').parentElement.hidden=game.peace;
-  $('region').textContent=['N','NO','Ö','SO','S','SV','V','NV'][((Math.round(game.yaw*4/Math.PI)%8)+8)%8]+' · '+Math.round(game.y)+' m';
+  $('region').textContent=['N','NO','Ö','SO','S','SV','V','NV'][((Math.round(game.yaw*4/Math.PI)%8)+8)%8]+'';
   $('fuelFill').closest('.fuel').hidden=true;
  }else if(!lan){$('lives').parentElement.hidden=false;$('fuelFill').closest('.fuel').hidden=false;}
  const boss=game.objects.find(o=>o.type==='boss'&&o.encounter&&!o.passed&&!o.dead);$('bossHUD').hidden=!boss;if(boss){$('bossName').textContent=boss.boss?.name||'Boss';$('bossHP').textContent=boss.hp+' / '+boss.maxHP;$('bossFill').style.width=(boss.hp/boss.maxHP*100)+'%';}
@@ -694,7 +779,7 @@ function events(){
   if(e.type==='power'){notice(e.label);beep(980,.2,'sine',.065);}
   if(e.type==='roll'){if(!touchMode)notice('Roll · undvik skotten');beep(520,.15,'sine',.04);}
   if(e.type==='damage'){notice(e.reason+' · −1 liv');impact();}
-  if(missionEvent(mission,e.type)==='done'){notice('✈ Mål klart! '+(mission.def.finish==='refuel'?'⛽ Tanka i luften: flyg plant och stadigt':mission.def.finish==='carrier'?'🛬 Landa på hangarfartyget: lågt, plant, långsamt':'🛬 Landa: lågt, plant, långsamt'));beep(1175,.35,'triangle',.08);}
+  if(missionEvent(mission,e.type)==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
  }game.events.length=0;
 }
 function saveRecord(){if(lan)return;if(game.score>high){high=game.score;try{localStorage.setItem('river-glide-3d-best',String(high));}catch{}}}
@@ -747,9 +832,11 @@ function frame(now){
   if(lan){updateEffects(dt);if(game.other)ambient(game.elapsed,missionAt(game.d));}else{const steps=Math.max(1,Math.ceil(dt/(1/90)));for(let i=0;i<steps;i++)(game.free?fly:stepGame)(game,dt/steps,input());
   terrain();syncObjects();events();
   if(takeoffSample(mission,dt)==='mission')notice(missionBriefing(mission));
-  if(missionDistance(mission,game.d)==='done')notice('✈ Mål klart! ⛽ Tanka i luften: flyg plant och stadigt');
+  if(missionDistance(mission,game.d)==='done'){endCombat();notice(landingNotice());}
   if(mission&&(mission.phase==='landing'||mission.phase==='refuel')){
-   const r=landingSample(mission,dt,{alt:game.alt,speed:game.speed,climb:game.climb,bank:game.bank});
+   if(!game.peace)endCombat();
+   const apDist=airport?Math.hypot(game.x-airport.x,game.z-airport.z):0;
+   const r=landingSample(mission,dt,{alt:game.alt,speed:game.speed,climb:game.climb,bank:game.bank,nearAirport:apDist<90});
    if(r==='assist'){game.bank*=.92;game.climb*=.92;} // discreet help, never announced
    else if(r&&r.startsWith('crash:')){notice('💥 '+r.slice(6)+' — krasch!');explosion(game.x,game.z,'crash',game.y);boom('boss');game.over=true;}
    else if(r==='landed'){
@@ -797,4 +884,7 @@ for(const button of document.querySelectorAll('[data-key]')){
  const release=e=>{held.delete(e.pointerId);if(held.size)return;touchKeys.delete(k);button.classList.remove('held');};
  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 }
-try{init();showBriefing(campaign.level);}catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}
+try{init();showBriefing(campaign.level);
+ if(new URLSearchParams(location.search).has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
+  if(airport){game.x=airport.x-Math.sin(game.yaw)*150;game.z=airport.z-Math.cos(game.yaw)*150;game.alt=14;}}
+}catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}

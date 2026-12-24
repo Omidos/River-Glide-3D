@@ -72,7 +72,7 @@ try{
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
  report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
- const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,loadSave,storeSave}=await load('missions.js');
+ const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,loadSave,storeSave,missionLabel}=await load('missions.js');
  assert.equal(LEVELS.length,12);
  assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
@@ -83,7 +83,9 @@ try{
  // fast/wobble low = crash; slow+level = assist + gear + landed
  assert(landingAssessment({speed:40,alt:8}).crash);assert(landingAssessment({speed:20,alt:8,bank:.9}).crash);
  assert(landingAssessment({speed:20,alt:8}).assist>0);assert(landingAssessment({speed:20,alt:8}).gear);
- let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0});
+ assert(missionLabel(m).includes(m.def.base),'landing label names the airport');
+ for(let i=0;i<30;i++)assert.notEqual(landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:false}),'landed','no landing away from airport');
+ let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:true});
  assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1).join(' ').includes('NÄSTA'));
  m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);missionEvent(m,'fuel');
  assert.equal(missionDistance(m,1500),null);assert.equal(missionDistance(m,1801),'done');assert.equal(m.phase,'refuel');

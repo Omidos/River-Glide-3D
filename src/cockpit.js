@@ -65,27 +65,5 @@ export function instruments(c,g,W,H,fps){
  function line(a,b,u,v){c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke()}
  function circle(a,b,r){c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.stroke()}
  circle(x,y,7);line(x-26,y,x-7,y);line(x+7,y,x+26,y);line(x,y-18,x,y-7);
- const gap=Math.min(W*.25,H*.34);
- for(const side of [-1,1]){
-  const a=x+gap*side;
-  c.save();c.translate(a,y);c.scale(-side,1);
-  c.beginPath();c.moveTo(-35,-13);c.lineTo(23,-13);c.lineTo(36,0);c.lineTo(23,13);c.lineTo(-35,13);c.closePath();c.fillStyle='#002a1966';c.fill();c.stroke();c.restore();
-  c.fillText(Math.round(side<0?g.speed*3.6:g.y),a,y+5);
-  c.save();c.font='12px monospace';c.fillText(side<0?'KM/H':'ALT M',a,y-20);c.restore();
- }
- if(cfg.radar){
-  const touch=matchMedia('(any-pointer:coarse)').matches;
-  const R=touch?Math.min(r,50):r;
-  c.translate(R+18,touch?R+68:H-R-20);
-  c.fillStyle='#021e12aa';c.fillRect(-R,-R,2*R,2*R);c.strokeStyle='#89fd9f99';
-  circle(0,0,R);circle(0,0,R*.5);line(-R,0,R,0);line(0,-R,0,R);line(0,0,-R*.7,-R*.7);line(0,0,R*.7,-R*.7);
-  c.fillStyle=ink;c.fillText('▲',0,5);
-  for(const o of g.objects){
-   if(o.dead)continue;
-   const [u,f]=local(g,o.x,o.d),k=R/cfg.range;
-   if(Math.hypot(u,f)>cfg.range)continue;
-   c.fillStyle=o.id===g.lock?'white':'#ffc060';c.fillRect(u*k-3,-f*k-3,6,6);
-  }
- }
  c.restore()
 }
