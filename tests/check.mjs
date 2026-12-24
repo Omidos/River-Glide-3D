@@ -55,5 +55,11 @@ try{
  const gridData=grid(0,0,4,0);assert(gridData.faces.length>0&&gridData.land.every(Number.isFinite));report.scenarios.push('low quality stream 25 tiles; relocation unloads old tiles');
  for(let level=1;level<=6;level++){const r=startFlight('relaxed',level,true);const i=Math.floor(r.x/80),j=Math.floor(r.z/80),d=grid(i,j,0,level-1);assert(d.land.every(Number.isFinite)&&d.colors.every(Number.isFinite));const q=new Map(),w=new T.Group();for(let n=0;n<14;n++)stream(r,w,q,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());assert.equal(q.size,25);assert.equal(w.children.length,25);const game=createGame('relaxed',level);const distance=game.d;for(let n=0;n<450;n++)stepGame(game,1/90,{});assert(game.d>distance&&Number.isFinite(game.x));}
  report.scenarios.push('six regions: streamed tile meshes, new biome GLB instances; river simulation at all six starting levels');
+ const {filmStrength,createDust,addIridescence}=await load('film.js');
+ assert.equal(filmStrength[0],0);assert(filmStrength[4]>filmStrength[1]);
+ const dust=createDust(64);assert.equal(dust.points.geometry.attributes.position.count,64);
+ const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
+ assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
+ report.scenarios.push('film grade tier strength (off on Bas), dust points, iridescent canopy hook');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}
