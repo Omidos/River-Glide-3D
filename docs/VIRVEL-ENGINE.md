@@ -102,3 +102,7 @@ particles, not raw polygon count. Taken in, on the existing base:
 - Speed streaks (`src/film.js` createSpeedStreaks): one LineSegments draw
   call rushing past the camera, alpha/length from airspeed + boost.
 - Hero peak on the far horizon ring (`src/atmosphere.js` ridge()).
+
+
+## Riktig höjddata: Alperna (Matterhorn)
+Region 4 (tidigare Stormen) byggs nu från riktig DEM: AWS Terrain Tiles (terrarium, zoom 11) runt Matterhorn/Zermatt, 160×160 rutnät över ~41×41 km, speglad tiling utan sömmar. Attribution: Mapzen/AWS Terrain Tiles; höjddata från SRTM/GMTED och andra öppna källor (USGS m.fl.). Spawn i dalen söder om Zermatt, Matterhorn som landmärke norrut.

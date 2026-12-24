@@ -1,5 +1,6 @@
 // Six geographically distinct regions of the persistent open world. All coordinates
 // are deterministic, so game physics, Canvas and streamed meshes sample one map.
+import {alpsHeight} from "@@dem-alps.js@@";
 const {sin,cos,abs,min,max,hypot,floor,round,pow}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export const REGION_SPACING=21600;
@@ -7,7 +8,7 @@ export const REGIONS=[
  {name:'Floddalen',start:[0,0,0],horizon:'mountain',vegetation:'pine',water:0x176b89,sites:[]},
  {name:'Stilla havet',start:[70,240,.12],horizon:'ocean',vegetation:'palm',water:0x158eac,sites:[[106,322,'resort','Palmlagunen'],[16,364,'port','Korallhamnen'],[112,465,'light','Stillahavsfyren'],[45,550,'airport','Öflygplatsen']]},
  {name:'Nattattack',start:[0,5,0],horizon:'city',vegetation:'urban',water:0x102e52,sites:[[-34,74,'city','Neonhamnen'],[36,102,'city','Centrum'],[-35,162,'port','Containerkajen'],[57,213,'airport','Stadsflygplatsen']]},
- {name:'Stormen',start:[-24,260,0],horizon:'storm',vegetation:'pine',water:0x315662,sites:[[-65,324,'dam','Fjorddammen'],[27,365,'light','Stormfyren'],[-26,485,'port','Skärgårdshamnen'],[64,545,'secret','Bergspassagen']]},
+ {name:'Alperna',start:[-36,44,0],horizon:'storm',vegetation:'pine',water:0x315662,sites:[[16,248,'secret','Matterhorn'],[-36,90,'city','Zermatt'],[120,300,'glacier','Monte Rosa'],[-90,420,'light','Alpfyren']]},
  {name:'Arktis',start:[28,245,-.10],horizon:'ice',vegetation:'ice',water:0x39798f,sites:[[66,330,'research','Polarforskningsstationen'],[-18,370,'glacier','Isfjorden'],[44,492,'light','Isfyren'],[-58,535,'port','Nordhamnen']]},
  {name:'Öknen',start:[0,250,0],horizon:'desert',vegetation:'desert',water:0x327375,sites:[[-27,335,'oasis','Oasen'],[47,382,'ruins','Sandstensruinerna'],[-36,470,'airport','Ökenflygfältet'],[40,550,'secret','Kanjongrottan']]},
 ];
@@ -30,7 +31,7 @@ function urban(x,z){const c=16*sin(z*.008),dist=abs(x-c)-20-2*cos(z*.04);return 
 function fjord(x,z){const c=-20+20*sin((z-260)*.012),d=abs(x-c)-17-5*sin(z*.032),s=smooth(0,28,d);return d<0?max(-13,d*.70):1.6+s*(18+22*ridge(x,z))+2.7*wave(x,z);}
 function polar(x,z){const c=20+17*sin((z-245)*.010),d=abs(x-c)-28-9*cos(z*.019),ice=sin(x*.063-z*.036)+cos(z*.071+x*.017);return d<0?max(-8,d*.39+max(0,ice-1.42)*12):1+smooth(0,35,d)*(12+22*ridge(x,z))+2*wave(x,z);}
 function desert(x,z){const c=17*sin((z-250)*.018)+8*sin(z*.033),d=abs(x-c)-10-3*cos(z*.055);if(d<0)return max(-5,d*.48);const terrace=smooth(1,14,d);return 1.2+terrace*(8+9*ridge(x,z))+smooth(22,50,d)*18*pow(max(0,sin(x*.067+z*.023)*cos(z*.045)),.8)+wave(x,z)*1.9;}
-const terrain=[original,tropical,urban,fjord,polar,desert];
+const terrain=[original,tropical,urban,alpsHeight,polar,desert]; // stage 3 = real DEM (Matterhorn)
 export function regionHeight(x,z){const band=round(x/REGION_SPACING),stage=((band%6)+6)%6,u=x-band*REGION_SPACING;let h=terrain[stage](u,z);const edge=abs(u)-REGION_SPACING/2+450;if(edge>0){const sign=u<0?-1:1,other=terrain[(stage+sign+6)%6](u-sign*REGION_SPACING,z);h=h+(other-h)*.5*smooth(0,450,edge)}return h;}
 export function regionSites(x,z,radius,base=[]){
  const near=[];for(let band=round((x-radius)/REGION_SPACING);band<=round((x+radius)/REGION_SPACING);band++){

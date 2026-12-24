@@ -79,5 +79,11 @@ try{
  m=createMission(3,1000);missionEvent(m,'fuel');assert.equal(missionDistance(m,1500),null);assert.equal(missionDistance(m,1801),'done');
  m=createMission(5,0);assert.equal(missionEvent(m,'bossDown'),'done');
  report.scenarios.push('F/A-18 missions: briefing, intercept/escort/boss objectives, bonus completion');
+ const {alpsHeight,ALPS_ATTRIBUTION}=await load('dem-alps.js');
+ assert(alpsHeight(16,248)>38,'Matterhorn peak from real DEM'); // ~4320 m in grid
+ assert(alpsHeight(-36,44)<6,'Zermatt valley spawn low');
+ assert(Math.abs(alpsHeight(16,248)-alpsHeight(16+1280,248))<.01,'mirrored tiling seamless');
+ assert(ALPS_ATTRIBUTION.includes('AWS Terrain Tiles'));
+ report.scenarios.push('real DEM Alperna: Matterhorn peak, valley spawn, mirrored tiling, attribution');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}
