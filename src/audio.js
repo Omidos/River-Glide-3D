@@ -78,6 +78,23 @@ export function boom(kind){
 export function signal(freq=440,len=.12,vol=.09){pulse(freq,freq*.89,len,'sine',vol);}
 export function impact(){priority(.42);if(play("impact",.85))return;burst(.22,850,.28);pulse(105,35,.28,'sine',.32)}
 export function resetMusic(){lastBeat=-1;}
+// Own Top Gun-inspired celebration: driving power-chord riff + soaring lead,
+// all synthesized here (no copied melody). Played on mission complete.
+export function celebrate(){
+ if(!enabled)return;init();if(!ctx)return;
+ const riff=[45,45,52,45,48,45,52,55,45,45,52,45,50,48,45,43];
+ riff.forEach((n,i)=>{
+  const f=440*2**((n-69)/12),t=i*.16;
+  pulse(f,f*.999,.15,'sawtooth',.05,t);
+  pulse(f*1.5,f*1.499,.15,'square',.028,t);
+  if(i%4===0)pulse(f/2,f/2,.3,'triangle',.06,t);
+ });
+ [69,72,76,81,76,81,84].forEach((n,i)=>{
+  const f=440*2**((n-69)/12);
+  pulse(f,f*.998,.42,'sawtooth',.045,.32+i*.24);
+ });
+ for(let i=0;i<5;i++)burst(.22,3200,.05,.5+i*.42); // firework pops
+}
 export function ambient(elapsed,mission){
  if(!enabled)return;const beat=Math.floor(elapsed*2.35);if(beat===lastBeat)return;lastBeat=beat;
  const note=mission.notes[beat%mission.notes.length],freq=440*2**((note-69)/12);

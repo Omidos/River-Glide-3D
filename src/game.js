@@ -33,9 +33,9 @@ import {createFilm,createDust,createSunGlow,createSpeedStreaks,addIridescence,fi
 const filmUniforms={uTime:{value:0},uDusk:{value:0}};
 let film,dust,sunGlow,streaks;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
-import {createMission,missionBriefing,missionEvent,missionDistance,missionLabel} from "@@missions.js@@";
+import {LEVELS,loadSave,storeSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel} from "@@missions.js@@";
 let mission=null;
-import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic} from "@@audio.js@@";
+import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
 import {clamp,hash,riverCenter,riverWidth,banks,coastFactor,regionName,islandsForChunk,presets,createGame,stepGame} from "@@engine.js@@";
 const $=id=>document.getElementById(id);
@@ -60,7 +60,7 @@ function controls(){
 
 }
 if(!lan)game=startFlight('relaxed',1);
-controls();$('route').onchange=controls;
+controls();$('route').onchange=controls;$('route').parentElement.hidden=true;$('startLevel').parentElement.hidden=true;
 if(lan){
  $('route').parentElement.hidden=true;
  $('wifi').hidden=true;$('network').hidden=token[1]!=='host';
@@ -93,6 +93,21 @@ async function poll(){
 }
 const keys=new Set(), touchKeys=new Set(), heldPointers=new Map();
 let high=0;try{high=Number(localStorage.getItem('river-glide-3d-best'))||0;}catch{}
+let campaign=loadSave(localStorage);
+function autosave(){storeSave(localStorage,campaign);}
+function showBriefing(level){
+ campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
+ mission=createMission(campaign.level,0);
+ try{game=startFlight('relaxed',mission.def.stage+1,false);camX=riverCenter(game.d);}catch{}
+ mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;
+ $('headline').textContent='Nivå '+mission.level+' · '+mission.def.region;
+ $('subtitle').textContent=mission.def.name;
+ $('briefing').textContent=briefingLines(mission,campaign.completed).join('\n');
+ $('results').hidden=true;$('start').textContent='🛫 Starta uppdraget';$('pause').disabled=true;
+}
+function fireworks(){
+ for(let i=0;i<7;i++)setTimeout(()=>{if(mode==='play')explosion(game.x+(Math.random()-.5)*36,game.z+26+Math.random()*22,'boss',game.y+6+Math.random()*9);},i*380);
+}
 const p=(x,y,z)=>new THREE.Vector3(x,y,z);
 const color=(hex)=>new THREE.Color(hex);
 const mat=(hex,rest={})=>new THREE.MeshStandardMaterial({color:hex,roughness:.85,...rest});
@@ -626,7 +641,7 @@ function hud(){
  $('fuelText').textContent=Math.ceil(game.fuel)+'%';$('fuelFill').style.width=game.fuel+'%';$('fuelFill').style.background=game.fuel<24?'#ff8b6a':'#d8f6a0';
  $('lives').textContent='♥ '.repeat(game.lives)+'♡ '.repeat(3-game.lives);$('lives').setAttribute('aria-label',game.lives+' liv');
  $('speed').textContent=Math.round(game.speed*3.6);$('distance').textContent=Math.floor(game.d-game.startDistance);
- if(!governor.fps)$('zone').textContent=fallback?'Canvas':'WebGL';const w=weatherForGame(game);$('levelName').textContent='Nivå '+game.level+' · '+w.name+(mission?' · '+missionLabel(mission):'');$('levelFill').style.width=(w.progress*100)+'%';
+ if(!governor.fps)$('zone').textContent=fallback?'Canvas':'WebGL';const w=weatherForGame(game);$('levelName').textContent=mission?missionLabel(mission):'Nivå '+game.level+' · '+w.name;$('levelFill').style.width=(mission?Math.min(100,mission.progress/mission.def.goal*100):w.progress*100)+'%';
  $('region').textContent=regionName(game.d);$('rollStatus').textContent=game.rollCooldown>0?'Roll '+Math.ceil(game.rollCooldown)+' s':'Roll redo · Shift';
  $('weaponStatus').hidden=game.weapon<=0;$('weaponStatus').textContent='Dubbelskott '+Math.ceil(game.weapon)+' s';
  if(lan&&game.kind==='coop'){
@@ -679,15 +694,13 @@ function events(){
   if(e.type==='power'){notice(e.label);beep(980,.2,'sine',.065);}
   if(e.type==='roll'){if(!touchMode)notice('Roll · undvik skotten');beep(520,.15,'sine',.04);}
   if(e.type==='damage'){notice(e.reason+' · −1 liv');impact();}
-  if(missionEvent(mission,e.type)==='done'){game.bonus+=mission.def.points;notice('✈ UPPDRAG KLART: '+mission.def.name+' +'+mission.def.points);beep(1175,.35,'triangle',.08);setTimeout(()=>beep(1568,.4,'triangle',.07),160);}
+  if(missionEvent(mission,e.type)==='done'){notice('✈ Mål klart! '+(mission.def.finish==='refuel'?'⛽ Tanka i luften: flyg plant och stadigt':mission.def.finish==='carrier'?'🛬 Landa på hangarfartyget: lågt, plant, långsamt':'🛬 Landa: lågt, plant, långsamt'));beep(1175,.35,'triangle',.08);}
  }game.events.length=0;
 }
 function saveRecord(){if(lan)return;if(game.score>high){high=game.score;try{localStorage.setItem('river-glide-3d-best',String(high));}catch{}}}
 $('newFlight').onclick=()=>{
  if(lan||mode!=='pause')return;
- mode='ready';$('newFlight').hidden=true;$('headline').textContent='River Glide 3D';
- for(const id of ['route','difficulty','startLevel'])$(id).disabled=false;
- $('start').textContent='Starta flygning';controls();
+ $('newFlight').hidden=true;showBriefing(campaign.level);
 };
 function showMenu(next){
  rumble.stop();
@@ -695,24 +708,27 @@ function showMenu(next){
  if(lan&&next==="pause"){action="pause";poll()}mode=next;flightAudio(game,false);gameEl.classList.remove('playing');clearInputs();saveRecord();overlay.hidden=false;$('pause').disabled=true;$('results').hidden=next!=='over';
  $('route').disabled=next==='pause';$('match').disabled=next==='pause';$('difficulty').disabled=next==='pause';$('startLevel').disabled=next==='pause';
  if(next==='pause'){$('headline').textContent='Paus';$('subtitle').textContent='Flygningen är pausad. Fortsätt där du slutade.';$('start').textContent='Fortsätt';}
- if(next==='over'){$('headline').textContent='Flygningen slut';$('subtitle').textContent='Försök slå ditt rekord på nästa tur.';$('start').textContent='Spela igen';$('finalScore').textContent=game.score;$('finalDistance').textContent=Math.floor(game.d-game.startDistance)+' m';
+ if(next==='debrief'){$('headline').textContent='🎆 Uppdrag klart!';$('subtitle').textContent=mission.def.name;$('briefing').textContent=debriefLines(mission,campaign.completed).join('\n');$('start').textContent=campaign.done?'🏆 Spela om från nivå 1':'📋 Briefing: nivå '+campaign.level;}
+ if(next==='over'){$('headline').textContent='💥 Krasch';$('subtitle').textContent='Du börjar om på samma nivå: nivå '+campaign.level+' · '+LEVELS[campaign.level-1].name;$('briefing').textContent='';$('start').textContent='Försök igen — nivå '+campaign.level;$('finalScore').textContent=game.score;$('finalDistance').textContent=Math.floor(game.d-game.startDistance)+' m';
  if(lan){$('subtitle').textContent=game.kind==='vs'?'Duell · '+game.hits.join(' – '):'Gemensam poäng · '+game.score;if(game.kind==='vs'){$('headline').textContent=game.winner===game.player?'Du vann!':'Du förlorade';$('results').hidden=true}}
  }
 }
 function startGame(){
  if(mode==='play')return;
+ if(mode==='debrief'){if(campaign.done){campaign={level:1,completed:0,score:0,done:false};}showBriefing(campaign.level);return;}
+ if(mode==='over'){showBriefing(campaign.level);return;}
  if(lan){action=mode==='pause'?'resume':'ready';awaiting=action==='ready';poll()}
  else if(mode!=='pause'){
   slow=finish=0;lastSlow=-100;if(flashLight)flashLight.intensity=0;
   for(const a of records.values())disposeGroup(a);records.clear();
   for(const a of shotRecords.values())a.removeFromParent();shotRecords.clear();
   for(const e of effects)removeEffect(e);effects=[];
-  const reuse=game.free&&$('route').value!=='river'&&game.d-game.startDistance<1&&game.level===Number($('startLevel').value);
+  const reuse=false;
   if(!reuse){for(const g of chunks.values())disposeGroup(g);chunks.clear()}
   resetMusic();fragments=[];lastSplash=-10;
-  game=($('route').value==='river'?createGame:startFlight)($('difficulty').value,$('startLevel').value,$('route').value==='peace');camX=riverCenter(game.d);terrain();syncObjects();world.position.z=game.d;
+  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);camX=riverCenter(game.d);terrain();syncObjects();world.position.z=game.d;
  }
- if(mode!=='pause'){mission=createMission(game.level,game.d);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice(missionBriefing(mission));}view.focus({preventScroll:true});last=performance.now();
+ if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice('🛫 Start från '+mission.def.base+' — '+mission.def.name);}view.focus({preventScroll:true});last=performance.now();
 }
 function frame(now){
  pollController();
@@ -729,7 +745,23 @@ function frame(now){
  if(mode==='play'&&dt>0){
   // Substeps make collision checks and speed independent of monitor refresh rate.
   if(lan){updateEffects(dt);if(game.other)ambient(game.elapsed,missionAt(game.d));}else{const steps=Math.max(1,Math.ceil(dt/(1/90)));for(let i=0;i<steps;i++)(game.free?fly:stepGame)(game,dt/steps,input());
-  terrain();syncObjects();events();if(missionDistance(mission,game.d)==='done'){game.bonus+=mission.def.points;notice('✈ UPPDRAG KLART: '+mission.def.name+' +'+mission.def.points);beep(1175,.35,'triangle',.08);}ambient(game.elapsed,missionAt(game.d));updateEffects(dt);hud();
+  terrain();syncObjects();events();
+  if(takeoffSample(mission,dt)==='mission')notice(missionBriefing(mission));
+  if(missionDistance(mission,game.d)==='done')notice('✈ Mål klart! ⛽ Tanka i luften: flyg plant och stadigt');
+  if(mission&&(mission.phase==='landing'||mission.phase==='refuel')){
+   const r=landingSample(mission,dt,{alt:game.alt,speed:game.speed,climb:game.climb,bank:game.bank});
+   if(r==='assist'){game.bank*=.92;game.climb*=.92;} // discreet help, never announced
+   else if(r&&r.startsWith('crash:')){notice('💥 '+r.slice(6)+' — krasch!');explosion(game.x,game.z,'crash',game.y);boom('boss');game.over=true;}
+   else if(r==='landed'){
+    game.bonus+=mission.def.points+(mission.grade?mission.grade.points:300);
+    campaign.completed++;campaign.score+=mission.def.points+(mission.grade?mission.grade.points:300);
+    if(campaign.level>=LEVELS.length){campaign.done=true;}else campaign.level++;
+    autosave();celebrate();fireworks();
+    notice('🎆 UPPDRAG KLART: '+mission.def.name+' +'+mission.def.points);
+    setTimeout(()=>{if(mode==='play')showMenu('debrief');},2600);
+   }
+  }
+  ambient(game.elapsed,missionAt(game.startDistance));updateEffects(dt);hud();
 
   if(game.over){finish+=real;if(!game.crashTime||finish>1.3)showMenu('over');}}
   if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').classList.remove('visible');}
@@ -765,4 +797,4 @@ for(const button of document.querySelectorAll('[data-key]')){
  const release=e=>{held.delete(e.pointerId);if(held.size)return;touchKeys.delete(k);button.classList.remove('held');};
  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 }
-try{init();}catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}
+try{init();showBriefing(campaign.level);}catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}

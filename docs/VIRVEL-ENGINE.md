@@ -106,3 +106,17 @@ particles, not raw polygon count. Taken in, on the existing base:
 
 ## Riktig höjddata: Alperna (Matterhorn)
 Region 4 (tidigare Stormen) byggs nu från riktig DEM: AWS Terrain Tiles (terrarium, zoom 11) runt Matterhorn/Zermatt, 160×160 rutnät över ~41×41 km, speglad tiling utan sömmar. Attribution: Mapzen/AWS Terrain Tiles; höjddata från SRTM/GMTED och andra öppna källor (USGS m.fl.). Spawn i dalen söder om Zermatt, Matterhorn som landmärke norrut.
+
+## Kampanj: 12 nivåer (2026-12-25)
+
+Inget fritt val i början. Level för level: briefing → start → uppdrag →
+landning / lufttankning / hangarfartygslandning → debrief + nästa briefing.
+Autosave i localStorage (`river-glide-3d-campaign-v1`); död = omstart på
+samma level. Väder/värld låst per level (ingen plötslig världsväxling).
+Landning: för snabbt/vingel/brant sjunkning lågt = krasch; långsam + plant =
+diskret hjälp som aldrig annonseras; hjul ut automatiskt på låg höjd.
+Klarat uppdrag: egen Top Gun-inspirerad syntmusik (`celebrate()` i
+src/audio.js, ingen kopierad melodi) + fyrverkerier. Nivåerna: Floddalen,
+Stilla havet (tankning), Nattattack, Alperna DEM/Matterhorn, Arktis, Öknen
+Desert Storm, Gryningsräden, Hangarfartyget, Midnight Hammer, Alpräddningen
+(tankning), Isfalken, Finalen på hangarfartyget.

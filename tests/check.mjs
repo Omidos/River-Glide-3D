@@ -72,13 +72,30 @@ try{
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
  report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
- const {createMission,missionEvent,missionDistance,missionBriefing,MISSIONS}=await load('missions.js');
- assert.equal(MISSIONS.length,6);
- let m=createMission(1,0);assert(missionBriefing(m).includes('Intercept'));
+ const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,loadSave,storeSave}=await load('missions.js');
+ assert.equal(LEVELS.length,12);
+ assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
+ assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
+ let m=createMission(1,0);assert.equal(m.phase,'briefing');assert(briefingLines(m,0).join(' ').includes('Sparas automatiskt'));
+ startMission(m);assert.equal(m.phase,'takeoff');assert.equal(takeoffSample(m,3.1),'mission');
  assert.equal(missionEvent(m,'hit'),null);missionEvent(m,'hit');assert.equal(missionEvent(m,'bossDown'),'done');
- m=createMission(3,1000);missionEvent(m,'fuel');assert.equal(missionDistance(m,1500),null);assert.equal(missionDistance(m,1801),'done');
- m=createMission(5,0);assert.equal(missionEvent(m,'bossDown'),'done');
- report.scenarios.push('F/A-18 missions: briefing, intercept/escort/boss objectives, bonus completion');
+ assert.equal(m.phase,'landing');
+ // fast/wobble low = crash; slow+level = assist + gear + landed
+ assert(landingAssessment({speed:40,alt:8}).crash);assert(landingAssessment({speed:20,alt:8,bank:.9}).crash);
+ assert(landingAssessment({speed:20,alt:8}).assist>0);assert(landingAssessment({speed:20,alt:8}).gear);
+ let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0});
+ assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1).join(' ').includes('NÄSTA'));
+ m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);missionEvent(m,'fuel');
+ assert.equal(missionDistance(m,1500),null);assert.equal(missionDistance(m,1801),'done');assert.equal(m.phase,'refuel');
+ r=null;for(let i=0;i<40&&r!=='landed';i++)r=landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0});
+ assert.equal(r,'landed');
+ m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),'done');
+ // autosave round-trip + death keeps same level
+ const mem={v:null,getItem(){return this.v},setItem(k,v){this.v=v}};
+ storeSave(mem,{level:7,completed:6,score:5000,done:false});
+ assert.deepEqual(loadSave(mem),{level:7,completed:6,score:5000,done:false});
+ assert.equal(loadSave({getItem:()=>'trasig'}).level,1);
+ report.scenarios.push('12-level campaign: briefing->takeoff->mission->landing/refuel/carrier->debrief, crash rules, discreet assist, auto gear, autosave');
  const {alpsHeight,ALPS_ATTRIBUTION}=await load('dem-alps.js');
  assert(alpsHeight(16,248)>38,'Matterhorn peak from real DEM'); // ~4320 m in grid
  assert(alpsHeight(-36,44)<6,'Zermatt valley spawn low');

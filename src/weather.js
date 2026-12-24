@@ -1,8 +1,10 @@
 import * as THREE from "@@vendor/three.module.min.js@@";
 import {weatherAt} from "@@engine.js@@";
 export function weatherForGame(g){
+ // Weather/world locked to the level's stage for the whole level:
+ // no sudden weather or world change mid-flight (Omid's spec).
  const start=g.startDistance||0;
- return weatherAt(g.d,!!start&&g.d<start+150);
+ return weatherAt(start,true);
 }
 export function mixRGB(a,b,c,w){
  return a.map((v,i)=>Math.round(v*w.day+b[i]*w.night+c[i]*w.rain));
