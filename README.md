@@ -1,0 +1,38 @@
+# River Glide 3D
+
+A Swedish-language open-world flying arcade game. This repository restores the original standalone game, then upgrades its graphics without changing its simulation.
+
+## Play
+
+Open **index.html** in a modern WebGL2-capable browser. No Blender, server, install, or network connection is needed to play the single-player offline game. The existing Canvas software fallback remains available.
+
+- **Flyg och skjut**: exploration with optional aerial combat.
+- **Fri flygning**: peaceful exploration.
+- **Flodbanan**: classic river campaign.
+- Arrow keys or WASD, Space for the existing shoot action, Shift for roll, P/Escape to pause. Touch and gamepad controls remain as in the original.
+- The settings panel controls graphics ceiling, render scale, reflections, clouds, and the existing accessibility/camera controls.
+
+The recovered standalone export did not include a functioning multiplayer server. LAN mode is disabled in that export; the original single-player and local fallback behavior is preserved. No new multiplayer backend is claimed.
+
+## Development
+
+- `src/`: original source modules unpacked from the user's saved standalone version (Three.js r180 included).
+- `assets/`: existing images and sound effects, original Blender GLBs, derived low-resolution water textures, credits.
+- `blender/river-assets.blend`: source geometry and reusable Geometry Nodes foliage scatter sample.
+- `blender/generate_assets.py`: reproducible asset generation/export.
+- `tools/build.py`: deterministic self-contained HTML packager. Run `python3 tools/build.py`.
+- `node tests/check.mjs`: syntax checks, actual Three.js GLB imports and bounds, gameplay and streaming smoke tests, adaptive-quality tests.
+- `node tests/browser-smoke.cjs index.html after`: optional Chromium/Playwright smoke test when Chromium is installed (set CHROMIUM_PATH or let Playwright use its installed browser). It captures desktop/mobile-sized tests, not physical hardware benchmarks.
+
+For an HTTP preview: `python3 -m http.server 8000`, then open http://localhost:8000.
+
+## Blender Graphics Upgrade 1
+
+- Original fictional swept-wing player aircraft and boat, PBR materials, bevels, panel accents, cockpit glazing.
+- Three original foliage LODs, cached GLB geometry and GPU instancing; modular pitched-roof houses in close open-world tiles.
+- Animated propellers and procedural boat wake; stronger shoreline foam and adaptive rain/snow/sparks.
+- Existing procedural terrain, weather, reflections, sky, explosions, camera, shaders, controls, gameplay, scoring and CPU renderer retained.
+- Lower-capability devices start conservatively and adapt using measured frame time; 25 instead of 49 open-world tiles at the two lowest quality levels, reduced distant shadows, 512px water maps on lower tiers and asynchronous swap to 1024px on high tiers.
+- No new third-party dependencies, paid services or external requests at play time.
+
+See [implementation and verification](docs/GRAPHICS-UPGRADE.md), [asset audit](docs/asset-audit.json), and [existing asset credits](assets/CREDITS.txt). Source art is original; no new external media was imported.
