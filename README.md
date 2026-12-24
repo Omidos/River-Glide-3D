@@ -1,5 +1,9 @@
 # River Glide 3D
 
+## [🎮 Spela River Glide 3D direkt – Play now](https://omidos.github.io/River-Glide-3D/)
+
+[![Spela direkt på GitHub Pages](https://img.shields.io/badge/SPELA%20NU-GitHub%20Pages-24834c?style=for-the-badge)](https://omidos.github.io/River-Glide-3D/)
+
 A Swedish-language open-world flying arcade game. This repository restores the original standalone game, then upgrades its graphics without changing its simulation.
 
 ## Play
