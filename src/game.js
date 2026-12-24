@@ -1,3 +1,4 @@
+import {model,pineGeometry} from "@@blender-assets.js@@";
 import {cfg,setup,instruments} from "@@cockpit.js@@";
 import {setVolume} from "@@audio.js@@";
 import {palette,plume,debrisPool,cinematic,timeScale} from "@@blast.js@@";
@@ -17,9 +18,10 @@ import {shapes} from "@@boulder.js@@";
 import {gpuTimer,Governor,resolution,tiers} from "@@quality.js@@";
 import {riverMirror} from "@@reflections.js@@";
 let timer,governor,quality=3,reflect,pressureObserver,restFrame=0;
+const rainCounts=[45,70,100,145,185],flakeCounts=[35,55,80,120,155],burstScales=[.48,.65,.82,1,1];
 import * as THREE from "@@vendor/three.module.min.js@@";
 import {softwareRenderer} from "@@software-renderer.js@@";
-import {createWaterMaterial} from "@@water.js@@";
+import {createWaterMaterial,setWaterQuality} from "@@water.js@@";
 import {weatherForGame,fogColor,createSkyMaterial} from "@@weather.js@@";
 import {effectStyle,particles} from "@@effects.js@@";
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
@@ -104,6 +106,11 @@ function makeAircraft(){
   ball(.159,.159,.055,d*.265,.055,1.64,hot,g);
   const flame=ball(.117,.117,.26,d*.265,.055,1.67,new THREE.MeshBasicMaterial({color:0xff882e,transparent:true,opacity:.57}),g);flame.name='jet';
  }
+  const upgrade=!fallback&&model('aircraft');
+ if(upgrade){
+  for(const child of [...g.children])if(child.name!=='jet')g.remove(child);
+  g.add(upgrade);
+ }
  return g;
 }
 
@@ -113,7 +120,7 @@ function makeFighter(boss=false,profile=null){
  wing([[-.20,-.57],[-2.08,-.28],[-2.00,.38],[-.35,.62],[.35,.62],[2,.38],[2.08,-.28],[.2,-.57]],.13,fighterWing,g,.08);
  wing([[-.12,.87],[-.85,1.01],[-.88,1.40],[.88,1.4],[.85,1.01],[.12,.87]],.10,fighterMat,g,.19);
  ball(.21,.21,.45,0,.26,-.43,canopy,g);
- for(const side of [-1,1]){box(.24,.18,.53,side*1.67,.02,.02,white,g);ball(.19,.20,.53,side*.73,.03,-.15,dark,g);const prop=cylinder(.12,.22,side*.73,.05,-.65,orange,g);prop.rotation.x=Math.PI/2;box(.78,.045,.045,side*.73,.05,-.78,dark,g);}
+ for(const side of [-1,1]){box(.24,.18,.53,side*1.67,.02,.02,white,g);ball(.19,.20,.53,side*.73,.03,-.15,dark,g);const prop=cylinder(.12,.22,side*.73,.05,-.65,orange,g);prop.rotation.x=Math.PI/2;const blade=box(.78,.045,.045,side*.73,.05,-.78,dark,g);blade.name='propeller';}
  box(.1,.45,.53,0,.24,1.14,fighterWing,g);
  if(boss){for(const x of [-1.4,1.4])ball(.22,.24,.64,x,.03,.1,dark,g);ball(.39,.15,.39,0,.35,.3,orange,g);}
  if(profile){const material=mat(profile.color,{metalness:.22,roughness:.52});const accent=mat(profile.accent,{emissive:profile.accent,emissiveIntensity:.23});
@@ -136,7 +143,13 @@ function makeBoat(o){
  box(.91,.49,1.07,0,1.05,.1,white,g);
  box(.76,.19,.1,0,1.14,-.48,canopy,g);
  cylinder(.064,.8,0,1.41,.4,steel,g);
- box(1.12,.06,1.2,0,.06,1.94,new THREE.MeshBasicMaterial({color:0xb8e7dd,transparent:true,opacity:.35}),g);
+ const upgrade=!fallback&&model('boat');
+ if(upgrade){g.clear();g.add(upgrade);}
+ const wake=new THREE.Mesh(new THREE.PlaneGeometry(3.2,5.6,1,1),new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{time:{value:0}},side:THREE.DoubleSide,
+  vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 vUV;uniform float time;void main(){float y=1.-vUV.y;float lane=abs(vUV.x-.5);float fork=abs(lane-(.07+.35*y));float foam=(1.-smoothstep(.012,.065,fork))*(.47+.53*sin((y*29.-time*9.)+lane*11.));float center=exp(-lane*lane*75.)*.23;float a=clamp((foam+center)*(1.-y)*.73,0.,.72);gl_FragColor=vec4(.76,.94,.91,a);}'
+ }));wake.rotation.x=-Math.PI/2;wake.position.set(0,.045,4.1);wake.name='boatWake';g.add(wake);
  return g;
 }
 function makeDrone(){
@@ -218,12 +231,15 @@ function makeChunk(index,lod="near"){
    stones.push({x:riverCenter(d)+side*(riverWidth(d)/2+off),y:landHeight(d,off,side,game.scenerySeed),z:-d,s:.4+hash(seed+12)*1.0,rot:hash(seed+5)*6.28});
   }
  }
- const trunks=new THREE.InstancedMesh(cylGeo,trunk,trees.length),cones=new THREE.InstancedMesh(coneGeo,leafMaterial,trees.length*2);
+ const pineGeo=pineGeometry(lod==="near"?quality:Math.min(1,quality));
+ const trunks=new THREE.InstancedMesh(cylGeo,trunk,trees.length),cones=new THREE.InstancedMesh(pineGeo||coneGeo,leafMaterial,trees.length*(pineGeo?1:2));
  trees.forEach((t,i)=>{
   dummy.position.set(t.x,t.y+t.s*.4,t.z);dummy.scale.set(t.s*.11,t.s*.8,t.s*.11);dummy.rotation.set(0,t.rot,0);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
-  dummy.position.y=t.y+t.s*1.32;dummy.scale.set(t.s*.87,t.s*2.05,t.s*.87);dummy.updateMatrix();cones.setMatrixAt(i*2,dummy.matrix);
+  const cc=color(t.variant?0x5c865b:0x315e48);
+  if(pineGeo){dummy.position.y=t.y+t.s*1.67;dummy.scale.set(t.s*.83,t.s*2.88,t.s*.83);dummy.updateMatrix();cones.setMatrixAt(i,dummy.matrix);cones.setColorAt(i,cc);}
+  else{dummy.position.y=t.y+t.s*1.32;dummy.scale.set(t.s*.87,t.s*2.05,t.s*.87);dummy.updateMatrix();cones.setMatrixAt(i*2,dummy.matrix);
   dummy.position.y=t.y+t.s*2.05;dummy.scale.set(t.s*.6,t.s*1.64,t.s*.6);dummy.updateMatrix();cones.setMatrixAt(i*2+1,dummy.matrix);
-  const cc=color(t.variant?0x5c865b:0x315e48);cones.setColorAt(i*2,cc);cones.setColorAt(i*2+1,cc.clone().multiplyScalar(1.12));
+  cones.setColorAt(i*2,cc);cones.setColorAt(i*2+1,cc.clone().multiplyScalar(1.12));}
  });
  const [vertices,faces]=shapes[lod==='near'?Math.max(0,quality-2):0];
  const stone=new THREE.BufferGeometry();
@@ -231,12 +247,12 @@ function makeChunk(index,lod="near"){
  stone.setIndex(faces);stone.computeVertexNormals();
  const rocks=new THREE.InstancedMesh(stone,rock,stones.length);
  stones.forEach((t,i)=>{dummy.position.set(t.x,t.y+t.s*.24,t.z);dummy.scale.set(t.s,t.s*.65,t.s*.85);dummy.rotation.set(.16,t.rot,.1);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);});
- cones.castShadow=rocks.castShadow=true;cones.receiveShadow=rocks.receiveShadow=true;
+ cones.castShadow=rocks.castShadow=lod==="near"&&quality>=2;cones.receiveShadow=rocks.receiveShadow=true;
  g.add(trunks,cones,rocks);
  if(quality>=2&&trees.length){
   const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),leafMaterial,trees.length);
   trees.forEach((v,i)=>{dummy.position.set(v.x+.6,v.y+.36,v.z+.2);dummy.scale.set(v.s*.86,v.s*.6,v.s*.72);dummy.rotation.set(.15,v.rot,.1);dummy.updateMatrix();shrubs.setMatrixAt(i,dummy.matrix);shrubs.setColorAt(i,color(v.variant?0x5e9248:0x32715a));});
-  shrubs.castShadow=shrubs.receiveShadow=true;g.add(shrubs);
+  shrubs.castShadow=lod==="near"&&quality>=3;shrubs.receiveShadow=true;g.add(shrubs);
  }
  for(const side of [-1,1])for(let i=0;i<(lod==="near"?7:3);i++){
   const seed=index*137+side*89+i*17+game.scenerySeed,d=start+hash(seed)*CHUNK,stage=stageAt(d),off=4+hash(seed+2)*17,x=riverCenter(d)+side*(riverWidth(d)/2+off),y=landHeight(d,off,side,game.scenerySeed);
@@ -265,7 +281,7 @@ function makeChunk(index,lod="near"){
 }
 function disposeGroup(g){
  if(g.userData.customMaterials)g.userData.customMaterials.forEach(m=>m.dispose());
- g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&o.geometry!==unitBox&&o.geometry!==sphereGeo&&o.geometry!==coneGeo&&o.geometry!==cylGeo)o.geometry.dispose();if(o.material===terrainMat||o.material===waterMat)return;if(o.material?.map&&o.material.isSpriteMaterial)o.material.map.dispose();if(o.material?.isSpriteMaterial||o.isLineSegments||o.material?.isMeshBasicMaterial)o.material.dispose();});g.removeFromParent();
+ g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.geometry.userData.sharedAsset&&o.geometry!==unitBox&&o.geometry!==sphereGeo&&o.geometry!==coneGeo&&o.geometry!==cylGeo)o.geometry.dispose();if(o.material===terrainMat||o.material===waterMat||o.material?.userData.sharedAsset)return;if(o.material?.map&&o.material.isSpriteMaterial)o.material.map.dispose();if(o.material?.isSpriteMaterial||o.isLineSegments||o.material?.isMeshBasicMaterial||o.material?.isShaderMaterial)o.material.dispose();});g.removeFromParent();
 }
 function terrain(){
  if(fallback)return;
@@ -293,7 +309,9 @@ function syncObjects(){
   if(game.free){a.position.y=o.y;a.rotation.y=Math.PI-o.phase;a.rotation.z=o.bank||0;}
   if(!game.free&&o.type==='fighter')a.rotation.z=Math.sin(o.flight*2+o.phase)*.18;
   if(o.type==='boss')a.rotation.z=Math.sin(o.flight*.53)*.09;
+  for(const prop of a.children)if(prop.name==='propeller')prop.rotation.z=game.elapsed*27+o.phase;
   if(o.type==='power')a.rotation.y=game.elapsed*1.9;
+  const wake=a.getObjectByName('boatWake');if(wake){wake.material.uniforms.time.value=game.elapsed;wake.visible=quality>0;}
   if(o.variant==='drone')a.rotation.y=.12*Math.sin(game.elapsed*2+o.phase);
  }
  for(const [id,a] of records)if(!alive.has(id)){disposeGroup(a);records.delete(id);}
@@ -309,7 +327,7 @@ function glowMap(){
 function explosion(x,d,kind='fighter',height){
  if(fallback&&game.free)return;
  if(fallback){renderer.burst(x,d,game.elapsed,kind);return;}
- const style=palette(kind,weatherForGame(game)),data=particles(kind==='crash'?'boss':kind,Math.floor(Math.random()*1e6));
+ const style=palette(kind,weatherForGame(game)),allParticles=particles(kind==='crash'?'boss':kind,Math.floor(Math.random()*1e6)),data=allParticles.slice(0,Math.ceil(allParticles.length*burstScales[quality]));
  flashLight.position.set(x,(height??2)+1,-d);flashLight.color.set(style.hot);flashLight.intensity=style.radius*72;const g=new THREE.Group(),pos=new Float32Array(data.length*6),col=new Float32Array(data.length*6);
  for(let i=0;i<data.length;i++){const cc=color(data[i].shade).lerp(color(style.secondary),.25);for(let j=0;j<2;j++){col[i*6+j*3]=cc.r;col[i*6+j*3+1]=cc.g;col[i*6+j*3+2]=cc.b;}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));lines.frustumCulled=false;g.add(lines);
@@ -336,10 +354,10 @@ function drawRain(w){
  if(!rainCtx)return;const width=rainCanvas.width,height=rainCanvas.height;rainCtx.clearRect(0,0,width,height);
  const t=game.elapsed;
  if(w.rain>.03){rainCtx.strokeStyle='rgba(210,235,244,'+(.34*w.rain*(1-w.dust))+')';rainCtx.lineWidth=1.15;
- rainCtx.beginPath();for(let i=0;i<145;i++){const x=((hash(i*57)*width+t*(30+hash(i+3)*60))%width);const y=((hash(i*97)*height+t*(380+hash(i+5)*330))%height);const len=11+hash(i*71)*31;rainCtx.moveTo(x,y);rainCtx.lineTo(x-7,y+len);}rainCtx.stroke();}
+ rainCtx.beginPath();for(let i=0;i<rainCounts[quality];i++){const x=((hash(i*57)*width+t*(30+hash(i+3)*60))%width);const y=((hash(i*97)*height+t*(380+hash(i+5)*330))%height);const len=11+hash(i*71)*31;rainCtx.moveTo(x,y);rainCtx.lineTo(x-7,y+len);}rainCtx.stroke();}
  if(w.snow>.03||w.dust>.03){
   rainCtx.fillStyle=w.snow>w.dust?'rgba(234,250,255,'+.65*w.snow+')':'rgba(237,188,119,'+.28*w.dust+')';
-  for(let i=0;i<120;i++){const x=(hash(i*57)*width+t*(w.dust*155+13+hash(i+3)*25)+Math.sin(t+i)*12)%width,y=(hash(i*97)*height+t*(w.snow*42+w.dust*20+8))%height;rainCtx.beginPath();rainCtx.arc(x,y,.6+hash(i*71)*1.8,0,Math.PI*2);rainCtx.fill();}
+  for(let i=0;i<flakeCounts[quality];i++){const x=(hash(i*57)*width+t*(w.dust*155+13+hash(i+3)*25)+Math.sin(t+i)*12)%width,y=(hash(i*97)*height+t*(w.snow*42+w.dust*20+8))%height;rainCtx.beginPath();rainCtx.arc(x,y,.6+hash(i*71)*1.8,0,Math.PI*2);rainCtx.fill();}
  }
  if(w.rain>.6){const phase=t%11;if(phase>8.0&&phase<8.18){rainCtx.fillStyle='rgba(220,237,255,'+(.22*Math.sin((phase-8)*Math.PI/.18)*w.rain)+')';rainCtx.fillRect(0,0,width,height);}}
 
@@ -347,7 +365,7 @@ function drawRain(w){
 function applyQuality(){
  quality=Math.min(governor.level,cfg.tier);
  if(fallback)renderer.setQuality(quality);
- else{renderer.shadowMap.enabled=cfg.shadow&&quality>=2;sun.castShadow=cfg.shadow&&quality>=2;
+ else{waterMat.uniforms.uQuality.value=quality;setWaterQuality(waterMat,quality);renderer.shadowMap.enabled=cfg.shadow&&quality>=2;sun.castShadow=cfg.shadow&&quality>=2;
  const n=[512,512,1024,1536,2048][quality];
  if(sun.shadow.mapSize.x!==n){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(n,n);}
  }
@@ -384,7 +402,7 @@ function init(){
  aircraft=makeAircraft();scene.add(aircraft);planeShadow=makeShadow();
  if(lan){wingman=makeAircraft();wingman.traverse(o=>{if(o.isMesh&&(o.material===white||o.material===orange))o.material=boostMat});wingman.visible=false;scene.add(wingman)}
  shieldRing=new THREE.Mesh(new THREE.TorusGeometry(2.55,.055,8,48),boostMat);shieldRing.rotation.x=Math.PI/2;scene.add(shieldRing);if(lan){wingShield=shieldRing.clone();wingShield.visible=false;scene.add(wingShield)}
- governor=new Governor(fallback);if(!fallback)timer=gpuTimer(renderer.getContext());
+ governor=new Governor(fallback,{memory:navigator.deviceMemory,cores:navigator.hardwareConcurrency,mobile:matchMedia("(pointer:coarse)").matches,pixels:innerWidth*innerHeight*(devicePixelRatio||1)**2});if(!fallback)timer=gpuTimer(renderer.getContext());
  if(!fallback){
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   Object.assign(sun.shadow.camera,{left:-54,right:54,top:54,bottom:-54,near:.5,far:220});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.07;sun.shadow.bias=-.0002;

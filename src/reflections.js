@@ -5,7 +5,6 @@ export function riverMirror(renderer,scene,camera,mat,sky,shadow){
  let last=-1,previous=-1;
  return function reflect(q,time){
   const u=mat.uniforms;
-  u.uQuality.value=q;
   if(q<3){u.uReflection.value=0;if(previous>=3)target.setSize(1,1);previous=q;return}
   renderer.getDrawingBufferSize(size);
   const factor=Math.min(q===4?.58:.36,(q===4?1536:896)/Math.max(size.x,size.y));

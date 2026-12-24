@@ -1,8 +1,23 @@
 import * as THREE from "@@vendor/three.module.min.js@@";
-function tex(path,normal=false){const t=new THREE.TextureLoader().load(path);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.colorSpace=normal?THREE.NoColorSpace:THREE.SRGBColorSpace;return t;}
+const textureFiles={normalTex:'water-normal.png',dayTex:'water-day.webp',nightTex:'water-night.webp',rainTex:'water-rain.webp',clouds:'clouds.webp',duskTex:'water-dusk.webp',snowTex:'water-snow.webp',dustTex:'water-dust.webp'};
+function tex(path,normal=false,onLoad,onError){const t=new THREE.TextureLoader().load(path,onLoad,undefined,onError);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.colorSpace=normal?THREE.NoColorSpace:THREE.SRGBColorSpace;return t;}
+const assetPath=(name,high)=>globalThis.rgAssets['./textures/'+(high?'':'low/')+name]||globalThis.rgAssets['./textures/'+name];
+export function setWaterQuality(material,q){
+ const high=q>=3;
+ if(material.userData.texturePending===high)return;
+ if(material.userData.textureHigh===high){if(material.userData.texturePending!==null&&material.userData.texturePending!==undefined){material.userData.textureGeneration++;material.userData.texturePending=null;}return;}
+ const generation=(material.userData.textureGeneration||0)+1;material.userData.textureGeneration=generation;material.userData.texturePending=high;
+ let textures={};
+ const loads=Object.entries(textureFiles).map(([key,name])=>new Promise((resolve,reject)=>{textures[key]=tex(assetPath(name,high),key==='normalTex',resolve,reject);}));
+ Promise.all(loads).then(()=>{
+  if(material.userData.textureGeneration!==generation){Object.values(textures).forEach(t=>t.dispose());return}
+  Object.entries(textures).forEach(([key,t])=>{material.uniforms[key].value.dispose();material.uniforms[key].value=t;});
+  material.userData.textureHigh=high;material.userData.texturePending=null;
+ }).catch(()=>{Object.values(textures).forEach(t=>t.dispose());if(material.userData.textureGeneration===generation)material.userData.texturePending=null;});
+}
 export function createWaterMaterial(){
- return new THREE.ShaderMaterial({
-  uniforms:{uMist:{value:1},uOrigin:{value:new THREE.Vector2()},uHeading:{value:0},uQuality:{value:3},uReflection:{value:0},uMirrorMatrix:{value:new THREE.Matrix4()},uMirror:{value:null},uTime:{value:0},uNight:{value:0},uRain:{value:0},uDusk:{value:0},uSnow:{value:0},uDust:{value:0},fogColor:{value:new THREE.Color(0xb3d6c6)},normalTex:{value:tex(globalThis.rgAssets['./textures/water-normal.png'],true)},dayTex:{value:tex(globalThis.rgAssets['./textures/water-day.webp'])},nightTex:{value:tex(globalThis.rgAssets['./textures/water-night.webp'])},rainTex:{value:tex(globalThis.rgAssets['./textures/water-rain.webp'])},clouds:{value:tex(globalThis.rgAssets['./textures/clouds.webp'])},duskTex:{value:tex(globalThis.rgAssets['./textures/water-dusk.webp'])},snowTex:{value:tex(globalThis.rgAssets['./textures/water-snow.webp'])},dustTex:{value:tex(globalThis.rgAssets['./textures/water-dust.webp'])}},
+ const material=new THREE.ShaderMaterial({
+  uniforms:{uMist:{value:1},uOrigin:{value:new THREE.Vector2()},uHeading:{value:0},uQuality:{value:3},uReflection:{value:0},uMirrorMatrix:{value:new THREE.Matrix4()},uMirror:{value:null},uTime:{value:0},uNight:{value:0},uRain:{value:0},uDusk:{value:0},uSnow:{value:0},uDust:{value:0},fogColor:{value:new THREE.Color(0xb3d6c6)},...Object.fromEntries(Object.entries(textureFiles).map(([key,name])=>[key,{value:tex(assetPath(name,false),key==='normalTex')}]))},
   side:THREE.DoubleSide,
   vertexShader:`
    uniform float uMist,uTime,uRain;attribute vec3 color;attribute float aEdge;attribute float aSea;
@@ -24,7 +39,7 @@ export function createWaterMaterial(){
     vec2 p=vWater;vec2 uv=p/30.+vec2(t*.012,t*.019);
     vec2 uv2=mat2(.8,-.6,.6,.8)*p/15.+vec2(-t*.012,t*.008);
     vec3 n1=texture2D(normalTex,uv).rgb*2.-1.;
-    vec3 n2=texture2D(normalTex,uv2).rgb*2.-1.;
+    vec3 n2=uQuality>0.5?texture2D(normalTex,uv2).rgb*2.-1.:n1;
     vec2 slope=(n1.xy*.72+n2.xy*.28)*mix(.53,1.05,vSea)*(1.+uRain*.40);
     if(uQuality>2.5)slope+=(texture2D(normalTex,uv2*2.9+vec2(.02*t,-.04*t)).xy-.5)*.11;
     float cs=cos(uHeading),sn=sin(uHeading);
@@ -46,9 +61,9 @@ export function createWaterMaterial(){
     cloudColor=mix(cloudColor,vec3(.40,.47,.49),uRain);
     sky=mix(sky,cloudColor,cl.a*.77*smoothstep(-.1,.12,r.y));
     vec3 base=texture2D(dayTex,uv).rgb;
-    base=mix(base,texture2D(nightTex,uv).rgb,uNight);
-    base=mix(base,texture2D(rainTex,uv).rgb,uRain);
-    base=mix(base,texture2D(duskTex,uv).rgb,uDusk);base=mix(base,texture2D(snowTex,uv).rgb,uSnow);base=mix(base,texture2D(dustTex,uv).rgb,uDust);
+    if(uNight>.002)base=mix(base,texture2D(nightTex,uv).rgb,uNight);
+    if(uRain>.002)base=mix(base,texture2D(rainTex,uv).rgb,uRain);
+    if(uDusk>.002)base=mix(base,texture2D(duskTex,uv).rgb,uDusk);if(uSnow>.002)base=mix(base,texture2D(snowTex,uv).rgb,uSnow);if(uDust>.002)base=mix(base,texture2D(dustTex,uv).rgb,uDust);
     base=mix(base,base*.57+vec3(.012,.04,.07),vSea*.22);
     // Turquoise shallow water and darker shadows under the valley banks.
     float edge=abs(vEdge);
@@ -73,8 +88,9 @@ export function createWaterMaterial(){
     lum=mix(lum,vec3(1.,.51,.19),uDusk);water+=lum*(spec*.53+flash*3.35)*(1.-uRain*.88);
     // Breakable white water at rock edges and individual ocean crests.
     float micro=noise(p*vec2(2.4,4.)+vec2(t*.22,t*.35));
-    float shore=smoothstep(.963,.998,edge+.004*sin(p.y*2.+t*1.8))*smoothstep(.29,.64,micro);
-    float crest=smoothstep(.56,.82,length(slope))*smoothstep(.42,.78,micro)*(.2+vSea*.30);
+    float shore=smoothstep(.944,.999,edge+.009*sin(p.y*1.9+t*1.65))*smoothstep(.23,.72,micro);
+    if(uQuality>1.5){float strand=sin((edge-.946)*190.+t*1.2+noise(p*.23)*5.);shore+=smoothstep(.86,.95,edge)*(1.-smoothstep(.96,.995,edge))*smoothstep(.7,.97,strand)*.28;}
+    float crest=smoothstep(.49,.81,length(slope))*smoothstep(.42,.78,micro)*(.14+vSea*.36);
     vec3 foam=mix(vec3(.80,.95,.89),vec3(.20,.35,.52),uNight);
     water=mix(water,foam,clamp(shore*.85+crest,0.,.85));
     // Short, dispersed rain impact rings on the water.
@@ -88,4 +104,5 @@ export function createWaterMaterial(){
     #include <colorspace_fragment>
    }`
  });
+ material.userData.textureHigh=false;return material;
 }

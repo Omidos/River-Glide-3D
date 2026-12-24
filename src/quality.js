@@ -5,7 +5,7 @@ export function resolution(q,w,h,dpr,cpu=false){
  return Math.min(scale*Math.min(cpu?1:1.55,dpr),Math.sqrt(cap/Math.max(1,w*h)),4096/Math.max(1,w,h));
 }
 export class Governor{
- constructor(cpu=false){this.level=cpu?2:4;this.limit=4;this.fps=0;this.cool=0;this.reset()}
+ constructor(cpu=false,device={}){this.level=cpu?1:device.memory&&device.memory<=2?1:device.mobile||device.pixels>5e6||device.cores&&device.cores<=4?2:3;this.limit=4;this.fps=0;this.cool=0;this.reset()}
  reset(){this.seconds=this.count=this.slow=this.good=this.bad=0}
  pressure(state){
   this.limit=({nominal:4,fair:3,serious:1,critical:0})[state]??4;

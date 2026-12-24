@@ -1,3 +1,4 @@
+import {pineGeometry,houseInstances} from "@@blender-assets.js@@";
 import * as T from "@@vendor/three.module.min.js@@";
 import {landmarks,structures,elevation} from "@@flight.js@@";
 import {hash} from "@@engine.js@@";
@@ -32,7 +33,7 @@ export function priority(dx,dz,yaw,rate=0){
  return {dist,facing,score:dist*(1.15-.54*facing)};
 }
 export function stream(g,world,tiles,q,materials,dispose){
- const x=Math.floor(g.x/size),z=Math.floor(g.z/size),radius=3,stage=stageAt(g.d);
+ const x=Math.floor(g.x/size),z=Math.floor(g.z/size),radius=q<=1?2:3,stage=stageAt(g.d);
  const pending=[],keep=new Set(),look=[];
  for(let i=x-radius-1;i<=x+radius+1;i++)for(let j=z-radius-1;j<=z+radius+1;j++){
   const key=i+','+j,{dist,score,facing}=priority((i+.5)*size-g.x,(j+.5)*size-g.z,g.yaw,g.yawRate);
@@ -99,10 +100,10 @@ function build(i,j,q,stage,m,data,detail){
   list.forEach((v,k)=>{
    obj.setMatrixAt(k,v);
    if(list===trees){const light=.73+.68*hash(k+17*i+33*j);obj.setColorAt(k,col.setRGB(light,light,.93*light))}
-  });obj.castShadow=true;group.add(obj);
+  });obj.castShadow=q>=2;group.add(obj);
  }
- instances(trees,new T.LatheGeometry([[0,-.5],[1,-.46],[.51,-.14],[.83,-.18],[.36,.1],[.62,.06],[0,.5]].map(([r,h])=>new T.Vector2(r,h)),6),stage===4?m.snow:m.pine);
- instances(houses,new T.BoxGeometry(2.4,1,2.4),m.house);
+ instances(trees,pineGeometry(q)||new T.LatheGeometry([[0,-.5],[1,-.46],[.51,-.14],[.83,-.18],[.36,.1],[.62,.06],[0,.5]].map(([r,h])=>new T.Vector2(r,h)),6),stage===4?m.snow:m.pine);
+ if(houses.length){const buildings=q>=2?houseInstances(houses):null;if(buildings)group.add(buildings);else instances(houses,new T.BoxGeometry(2.4,1,2.4),m.house);}
  const stone=new T.BufferGeometry(),[v,f]=shapes[0];stone.setAttribute('position',new T.Float32BufferAttribute(v,3));stone.setIndex(f);stone.computeVertexNormals();
  instances(rocks,stone,m.rock);
  const blocks=landmarks((i+.5)*size,(j+.5)*size,60).filter(o=>Math.floor(o.x/size)===i&&Math.floor(o.z/size)===j).flatMap(structures);

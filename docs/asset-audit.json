@@ -1,0 +1,32 @@
+{
+  "aircraft": {
+    "triangles": 3356,
+    "objects": 22,
+    "bytes": 104920
+  },
+  "boat": {
+    "triangles": 1504,
+    "objects": 13,
+    "bytes": 52880
+  },
+  "pine-high": {
+    "triangles": 110,
+    "objects": 1,
+    "bytes": 9668
+  },
+  "pine-mid": {
+    "triangles": 42,
+    "objects": 1,
+    "bytes": 4364
+  },
+  "pine-low": {
+    "triangles": 20,
+    "objects": 1,
+    "bytes": 2644
+  },
+  "house": {
+    "triangles": 656,
+    "objects": 7,
+    "bytes": 24252
+  }
+}

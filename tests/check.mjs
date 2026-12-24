@@ -1,0 +1,41 @@
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';import {execFileSync} from 'node:child_process';
+const root=path.resolve(import.meta.dirname,'..');
+function copy(src,out){fs.mkdirSync(out,{recursive:true});for(let e of fs.readdirSync(src,{withFileTypes:true})){let p=path.join(src,e.name),q=path.join(out,e.name);if(e.isDirectory())copy(p,q);else if(e.name.endsWith('.js')){let s=fs.readFileSync(p,'utf8').replace(/@@([a-z0-9._/-]+)@@/gi,(_,n)=>{let r=path.relative(path.dirname(q),path.join(tmp,n)).replaceAll(path.sep,'/');return r.startsWith('.')?r:'./'+r;});fs.writeFileSync(q,s);execFileSync(process.execPath,['--check',q]);}}}
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'river-check-'));fs.writeFileSync(path.join(tmp,'package.json'),'{"type":"module"}');
+try{
+ copy(path.join(root,'src'),tmp);
+ const load=n=>import(pathToFileURL(path.join(tmp,n)).href);
+ const T=await load('vendor/three.module.min.js');const {parseStaticGLB,model,pineGeometry,houseInstances}=await load('blender-assets.js');
+ globalThis.rgAssets={};let report={assets:{},scenarios:[]};
+ for(const name of ['aircraft','boat','pine-high','pine-mid','pine-low','house']){
+  const b=fs.readFileSync(path.join(root,'assets/models',name+'.glb'));globalThis.rgAssets['./models/'+name+'.glb']='data:model/gltf-binary;base64,'+b.toString('base64');
+  const g=parseStaticGLB(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));let tris=0;for(const m of g.children){
+   assert(m.geometry.userData.sharedAsset);assert(m.material.userData.sharedAsset);assert(m.geometry.index.count%3===0);tris+=m.geometry.index.count/3;
+   assert(m.geometry.attributes.position.array.every(Number.isFinite));assert(m.geometry.attributes.normal.array.every(Number.isFinite));
+   assert(Math.max(...m.geometry.index.array)<m.geometry.attributes.position.count);
+  }
+  const box=new T.Box3().setFromObject(g),size=box.getSize(new T.Vector3()).toArray();assert(size.every(n=>n>0&&n<10));
+  report.assets[name]={triangles:tris,batches:g.children.length,bytes:b.length,bounds:size.map(n=>+n.toFixed(2))};
+ }
+ assert(report.assets['pine-high'].triangles>report.assets['pine-mid'].triangles);assert(report.assets['pine-mid'].triangles>report.assets['pine-low'].triangles);
+ assert(model('aircraft').children.length>=3);assert.equal(pineGeometry(0),pineGeometry(0));assert.equal(houseInstances([new T.Matrix4(),new T.Matrix4()]).children[0].count,2);
+ const {createWaterMaterial,setWaterQuality}=await load('water.js');
+ const origLoad=T.TextureLoader.prototype.load;let disposed=0;
+ T.TextureLoader.prototype.load=function(url,success){const t=new T.Texture();t.userData.url=url;t.addEventListener('dispose',()=>disposed++);queueMicrotask(()=>success?.(t));return t};
+ for(const n of fs.readdirSync(path.join(root,'assets/textures/low')))for(const p of [n,'low/'+n])globalThis.rgAssets['./textures/'+p]=p;
+ const waterQuality=createWaterMaterial();assert.equal(waterQuality.uniforms.normalTex.value.userData.url,'low/water-normal.png');
+ setWaterQuality(waterQuality,4);await new Promise(r=>setImmediate(r));assert.equal(waterQuality.userData.textureHigh,true);
+ setWaterQuality(waterQuality,0);setWaterQuality(waterQuality,4);await new Promise(r=>setImmediate(r));assert.equal(waterQuality.userData.textureHigh,true);
+ setWaterQuality(waterQuality,0);await new Promise(r=>setImmediate(r));assert.equal(waterQuality.userData.textureHigh,false);assert(disposed>=24);
+ T.TextureLoader.prototype.load=origLoad;report.scenarios.push('water texture asynchronous upgrade/downgrade and stale swap cancellation (mock loader)');
+ const {Governor,resolution}=await load('quality.js');let gov=new Governor(false,{mobile:true});assert.equal(gov.level,2);for(let n=0;n<100;n++)gov.sample(.05,25);assert.equal(gov.level,0);for(let n=0;n<1800;n++)gov.sample(1/60,8);assert(gov.level>0);gov.pressure('critical');assert.equal(gov.level,0);assert(resolution(0,390,844,3)<resolution(4,390,844,3));report.scenarios.push('governor downgrade/recovery, pressure cap, resolution');
+ const {createGame,stepGame}=await load('engine.js');const {startFlight,fly}=await load('flight.js');
+ for(const [name,start,step] of [['river',()=>createGame('normal',1),stepGame],['open',()=>startFlight('normal',1,false),fly],['peace',()=>startFlight('normal',1,true),fly]]){
+  const g=start();const orig=g.d;for(let i=0;i<1200&&!g.over;i++)step(g,1/90,{fire:i%180<90,left:i%360<70,right:i%360>290,up:i%180<30});assert(g.d>orig);assert(Number.isFinite(g.score));if(name==='peace')assert.equal(g.objects.length,0);report.scenarios.push(name+': distance '+Math.round(g.d-orig)+', score '+g.score);
+ }
+ const {stream}=await load('open-terrain.js'),{grid}=await load('grid.js');const g=startFlight('normal',1,true);const world=new T.Group(),tiles=new Map(),mat=new T.MeshStandardMaterial(),water=new T.MeshStandardMaterial();
+ for(let i=0;i<35;i++)stream(g,world,tiles,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());
+ assert.equal(tiles.size,25);g.x=500;g.z=500;for(let i=0;i<35;i++)stream(g,world,tiles,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());assert.equal(tiles.size,25);assert.equal(world.children.length,25);
+ const gridData=grid(0,0,4,0);assert(gridData.faces.length>0&&gridData.land.every(Number.isFinite));report.scenarios.push('low quality stream 25 tiles; relocation unloads old tiles');
+ console.log(JSON.stringify(report,null,2));
+}finally{fs.rmSync(tmp,{recursive:true,force:true})}
