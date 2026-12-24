@@ -26,6 +26,10 @@ The recovered standalone export did not include a functioning multiplayer server
 
 For an HTTP preview: `python3 -m http.server 8000`, then open http://localhost:8000.
 
+## Blender Graphics Upgrade 3
+
+Completed bridge approaches and raised lift bridges, moving wing/tail controls, turn-dependent wing vapor, distant forest canopy, expanded ports/cities, and recorded continuous aircraft audio. [Details, real screenshots and tests](docs/GRAPHICS-V3.md).
+
 ## Blender Graphics Upgrade 2
 
 Original Blender-rendered forest, mountain panoramas, clouds, aircraft and buildings, terrain materials and higher-detail environments. The software fallback now uses these same raster assets instead of polygon-only vehicles and trees. [Visual before/after and verification](docs/GRAPHICS-V2.md).
@@ -39,4 +43,4 @@ Original Blender-rendered forest, mountain panoramas, clouds, aircraft and build
 - Lower-capability devices start conservatively and adapt using measured frame time; 25 instead of 49 open-world tiles at the two lowest quality levels, reduced distant shadows, 512px water maps on lower tiers and asynchronous swap to 1024px on high tiers.
 - No new third-party dependencies, paid services or external requests at play time.
 
-See [implementation and verification](docs/GRAPHICS-UPGRADE.md), [asset audit](docs/asset-audit.json), and [existing asset credits](assets/CREDITS.txt). Source art is original; no new external media was imported.
+See [implementation and verification](docs/GRAPHICS-UPGRADE.md), [asset audit](docs/asset-audit.json), and [existing asset credits](assets/CREDITS.txt). Source art is original; flight recordings added in upgrade 3 are separately credited and licensed.

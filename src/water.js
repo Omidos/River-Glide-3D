@@ -85,7 +85,7 @@ export function createWaterMaterial(){
     float spec=pow(max(0.,dot(n,h)),52.);
     float flash=pow(max(0.,dot(n,h)),240.);
     vec3 lum=mix(vec3(1.,.96,.79),vec3(.55,.75,1.),uNight);
-    lum=mix(lum,vec3(1.,.51,.19),uDusk);water+=lum*(spec*.53+flash*3.35)*(1.-uRain*.88);
+    lum=mix(lum,vec3(1.,.51,.19),uDusk);water+=lum*(spec*.46+flash*1.95)*(1.-uRain*.88);
     // Breakable white water at rock edges and individual ocean crests.
     float micro=noise(p*vec2(2.4,4.)+vec2(t*.22,t*.35));
     float shore=smoothstep(.944,.999,edge+.009*sin(p.y*1.9+t*1.65))*smoothstep(.23,.72,micro);

@@ -1,3 +1,4 @@
+import {detailedLandmark,detailedPass} from "@@world-detail.js@@";
 import {forestCards} from "@@vegetation.js@@";
 import {forestCoverage} from "@@environment-art.js@@";
 import {pineGeometry,houseInstances} from "@@blender-assets.js@@";
@@ -109,15 +110,15 @@ function build(i,j,q,stage,m,data,detail){
  if(houses.length){const buildings=q>=2?houseInstances(houses):null;if(buildings)group.add(buildings);else instances(houses,new T.BoxGeometry(2.4,1,2.4),m.house);}
  const stone=new T.BufferGeometry(),[v,f]=shapes[0];stone.setAttribute('position',new T.Float32BufferAttribute(v,3));stone.setIndex(f);stone.computeVertexNormals();
  instances(rocks,stone,m.rock);
- const blocks=landmarks((i+.5)*size,(j+.5)*size,60).filter(o=>Math.floor(o.x/size)===i&&Math.floor(o.z/size)===j).flatMap(structures);
+ const blocks=landmarks((i+.5)*size,(j+.5)*size,60).filter(o=>Math.floor(o.x/size)===i&&Math.floor(o.z/size)===j).flatMap(o=>detailedLandmark(o,q));
  for(const portal of passages((i+.5)*size,(j+.5)*size,60)){
-  if(Math.floor(portal.x/size)===i&&Math.floor(portal.z/size)===j)blocks.push(...passBlocks(portal));
+  if(Math.floor(portal.x/size)===i&&Math.floor(portal.z/size)===j)blocks.push(...detailedPass(portal,q));
  }
  if(blocks.length){
   const mat=new T.MeshStandardMaterial({roughness:.72}),parts=new T.InstancedMesh(new T.BoxGeometry(),mat,blocks.length);
   group.userData.customMaterials=[mat];
-  blocks.forEach(({x,y,z,w,t,l,c},k)=>{
-   helper.position.set(x,y+t/2,-z);helper.scale.set(w,t,l);helper.rotation.set(0,0,0);helper.updateMatrix();
+  blocks.forEach(({x,y,z,w,t,l,c,r=0},k)=>{
+   helper.position.set(x,y+t/2,-z);helper.scale.set(w,t,l);helper.rotation.set(0,0,r);helper.updateMatrix();
    parts.setMatrixAt(k,helper.matrix);parts.setColorAt(k,col.set(c).multiplyScalar(c===0x8df8db||c===0xffdc8e?3:1));
   });parts.castShadow=true;group.add(parts);
  }

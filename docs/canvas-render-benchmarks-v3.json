@@ -1,0 +1,62 @@
+{
+  "before_desktop": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 50.7,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 46.1,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 36.5,
+      "pixels": 770000,
+      "quality": 1
+    }
+  ],
+  "after_desktop": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 45.1,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 55.2,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 49.1,
+      "pixels": 770000,
+      "quality": 1
+    }
+  ],
+  "after_portrait": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 39.5,
+      "pixels": 329160,
+      "quality": 0
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 52.2,
+      "pixels": 329160,
+      "quality": 0
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 20.7,
+      "pixels": 329160,
+      "quality": 0
+    }
+  ]
+}

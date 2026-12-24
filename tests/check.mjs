@@ -7,7 +7,7 @@ try{
  const load=n=>import(pathToFileURL(path.join(tmp,n)).href);
  const T=await load('vendor/three.module.min.js');const {parseStaticGLB,model,pineGeometry,houseInstances}=await load('blender-assets.js');
  globalThis.rgAssets={};let report={assets:{},scenarios:[]};
- for(const name of ['aircraft','boat','pine-high','pine-mid','pine-low','house']){
+ for(const name of ['aircraft','boat','pine-high','pine-mid','pine-low','house','aileron-left','aileron-right','elevator-left','elevator-right']){
   const b=fs.readFileSync(path.join(root,'assets/models',name+'.glb'));globalThis.rgAssets['./models/'+name+'.glb']='data:model/gltf-binary;base64,'+b.toString('base64');
   const g=parseStaticGLB(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));let tris=0;for(const m of g.children){
    assert(m.geometry.userData.sharedAsset);assert(m.material.userData.sharedAsset);assert(m.geometry.index.count%3===0);tris+=m.geometry.index.count/3;
@@ -32,6 +32,13 @@ try{
  for(const h of [-2,0,2,12,30,85])for(const x of [-100,0,150])assert(terrainRGB(x,12,h,.7).every(n=>Number.isFinite(n)&&n>=0&&n<=255));
  assert(forestCoverage(2,3)>=0&&forestCoverage(2,3)<=1);assert(slopeLight(0,0,0,0,4,4).light>.9);
  assert.equal(forestCardGeometry().index.count/3,4);report.scenarios.push('shared terrain palette, slope lighting and instanced foliage card geometry');
+ const {bridgeParts,detailedPass,detailedLandmark}=await load('world-detail.js'),{passages,passBlocks}=await load('passes.js');
+ const bp=bridgeParts(32,7.6);assert(bp.some(b=>b.y>6&&b.w>=7.6));assert(bp.filter(b=>b.r!==0).length>4);assert(!bp.some(b=>Math.abs(b.x)<.1&&b.y<5&&b.w>7));
+ const gate=passages(0,142,40).find(p=>!p.tunnel);const detailed=detailedPass(gate,2);assert(detailed.length>passBlocks(gate).length);assert(detailed.some(b=>Math.abs(b.x-gate.x)>gate.width));assert(detailed.every(b=>[b.x,b.y,b.z,b.w,b.t,b.l].every(Number.isFinite)));assert(detailedLandmark({x:0,z:100,type:'port'},2).length>20);
+ const {controlPose,vaporTrail}=await load('flight-detail.js');assert.equal(controlPose({bank:-.8,climb:0}).sprite,'-left');assert.equal(controlPose({bank:0,climb:1}).sprite,'-up');assert.equal(controlPose({bank:0,climb:0}).sprite,'');
+ const plume=vaporTrail(),vg={free:true,scenerySeed:1,x:0,z:0,y:8,elapsed:0,bank:.8,yaw:0};for(let k=0;k<100;k++){vg.elapsed=k*.06;vg.z+=1;plume(vg,{rain:.4});}const trails=plume(vg);assert(trails.every(p=>p.length>8&&p.length<=43&&p.every(q=>q.a>0&&Number.isFinite(q.x))));vg.elapsed=0;assert(plume(vg).every(p=>p.length<=1));
+ for(const name of ['jet-loop','cabin-loop']){const b=fs.readFileSync(path.join(root,'assets/sounds',name+'.wav'));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt32LE(24),22050);assert(b.length>300000&&b.length<500000)}
+ report.scenarios.push('lift bridge clearance + complete approach decks, industrial port details, hinged GLBs, pose selection, bounded world-space vapor, recorded flight loop WAV format');
  const {Governor,resolution}=await load('quality.js');let gov=new Governor(false,{mobile:true});assert.equal(gov.level,2);for(let n=0;n<100;n++)gov.sample(.05,25);assert.equal(gov.level,0);for(let n=0;n<1800;n++)gov.sample(1/60,8);assert(gov.level>0);gov.pressure('critical');assert.equal(gov.level,0);assert(resolution(0,390,844,3)<resolution(4,390,844,3));report.scenarios.push('governor downgrade/recovery, pressure cap, resolution');
  const {createGame,stepGame}=await load('engine.js');const {startFlight,fly}=await load('flight.js');
  for(const [name,start,step] of [['river',()=>createGame('normal',1),stepGame],['open',()=>startFlight('normal',1,false),fly],['peace',()=>startFlight('normal',1,true),fly]]){

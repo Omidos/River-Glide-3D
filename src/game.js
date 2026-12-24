@@ -1,9 +1,12 @@
+import {controlPose,vaporTrail,paintVapor} from "@@flight-detail.js@@";
+import {bridgeParts} from "@@world-detail.js@@";
 import {forestCards,forestLighting} from "@@vegetation.js@@";
 import {spriteAsset,terrainRGB} from "@@environment-art.js@@";
 import {model,pineGeometry} from "@@blender-assets.js@@";
 import {cfg,setup,instruments} from "@@cockpit.js@@";
-import {setVolume} from "@@audio.js@@";
+import {setVolume,flightAudio} from "@@audio.js@@";
 import {palette,plume,debrisPool,cinematic,timeScale} from "@@blast.js@@";
+const gpuVapor=vaporTrail();
 let syncDebris,flashLight,slow=0,lastSlow=-100,finish=0;
 import {cameraMotion,createClouds,createHorizon,origin} from "@@atmosphere.js@@";
 let updateClouds,updateHorizon;
@@ -112,6 +115,9 @@ function makeAircraft(){
  if(upgrade){
   for(const child of [...g.children])if(child.name!=='jet')g.remove(child);
   g.add(upgrade);
+  for(const side of ['left','right'])for(const kind of ['aileron','elevator']){
+   const surface=model(kind+'-'+side);if(!surface)continue;surface.name=kind+'-'+side;surface.position.set(0,kind==='aileron'?.13:.10,kind==='aileron'?.685:1.62);g.add(surface);
+  }
  }
  return g;
 }
@@ -171,15 +177,9 @@ function makeFuel(){
  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));label.position.y=2.30;label.scale.set(2.8,.7,1);g.add(label);return g;
 }
 function makeBridge(o){
- const g=new THREE.Group(),half=o.width/2,gap=o.gap/2;
- for(const side of [-1,1]){
-  const len=half-gap+1.6,x=side*(gap+len/2);
-  box(len,.43,2.4,x,1.05,0,wood,g);
-  for(const z of [-1.02,1.02]){box(len,.22,.17,x,1.57,z,steel,g);for(let xx=gap+.3;xx<half+1.2;xx+=1.9)box(.15,.68,.15,side*xx,1.43,z,steel,g);}
-  for(const xx of [gap+.4,half-.9]){box(.45,1.15,.42,side*xx,.48,0,rock,g);}
-  box(.25,.36,2.48,side*(gap+.1),1.18,0,orange,g);
- }
- return g;
+ const g=new THREE.Group(),parts=bridgeParts(o.width,o.gap),material=new THREE.MeshStandardMaterial({roughness:.72}),mesh=new THREE.InstancedMesh(unitBox,material,parts.length),dummy=new THREE.Object3D(),col=new THREE.Color();
+ parts.forEach((v,i)=>{dummy.position.set(v.x,v.y,-v.z);dummy.rotation.z=v.r;dummy.scale.set(v.w,v.h,v.l);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,col.set(v.c));});
+ mesh.castShadow=true;mesh.receiveShadow=true;g.userData.customMaterials=[material];g.add(mesh);return g;
 }
 function meshFrom(vertices,colors,indices,m){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
@@ -187,6 +187,17 @@ function meshFrom(vertices,colors,indices,m){
 }
 const terrainDetail=new THREE.TextureLoader().load(spriteAsset('terrain-detail')||globalThis.rgAssets['./textures/terrain.webp']);terrainDetail.wrapS=terrainDetail.wrapT=THREE.RepeatWrapping;terrainDetail.colorSpace=THREE.SRGBColorSpace;terrainDetail.anisotropy=4;
 const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,map:terrainDetail,roughness:.92,bumpScale:.10,side:THREE.DoubleSide});
+// A baked 3D canopy tile supplies distant forest micro-detail without adding trees.
+const canopyURL=spriteAsset('forest-canopy');if(canopyURL){
+ const canopyTex=new THREE.TextureLoader().load(canopyURL);canopyTex.wrapS=canopyTex.wrapT=THREE.RepeatWrapping;canopyTex.colorSpace=THREE.SRGBColorSpace;canopyTex.anisotropy=4;
+ terrainMat.onBeforeCompile=shader=>{shader.uniforms.canopyTex={value:canopyTex};shader.fragmentShader='uniform sampler2D canopyTex;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ #if defined(USE_MAP) && defined(USE_COLOR)
+   float forestMask=smoothstep(.01,.10,vColor.g-vColor.r)*smoothstep(.015,.05,vColor.g-vColor.b);
+   vec3 crown=texture2D(canopyTex,vMapUv*.275).rgb;
+   diffuseColor.rgb=mix(diffuseColor.rgb,crown*vec3(.44,.55,.49),forestMask*.66);
+ #endif`);};
+ terrainMat.customProgramCacheKey=()=> 'forest-canopy-v3';
+}
 const snowMat=mat(0xc9e1eb),iceMat=mat(0xbbd8e6,{roughness:.33,metalness:.12}),buildingMat=mat(0x53646e),windowMat=mat(0xf8c77d,{emissive:0xffb34d,emissiveIntensity:1.6});
 const leafMaterial=mat(0xffffff);
 const waterMat=createWaterMaterial();
@@ -501,7 +512,14 @@ function render(dt){
  aircraft.rotation.z=-motion.bank+(game.roll>0?(1-game.roll/.85)*Math.PI*2:0);
  aircraft.rotation.y=game.free?-game.turn*.055:-game.vx*.018;
  aircraft.rotation.x=0.025;
- for(const part of aircraft.children)if(part.name==='jet')part.scale.z=.1+game.speed*.009+.045*Math.sin(game.elapsed*43);
+ const pose=controlPose(game);
+ for(const part of aircraft.children){
+  if(part.name==='jet')part.scale.z=.1+game.speed*.009+.045*Math.sin(game.elapsed*43);
+  else if(part.name.startsWith('aileron-')||part.name.startsWith('elevator-')){
+   const roll=part.name.endsWith('left')?pose.bank:-pose.bank,target=part.name.startsWith('aileron')?roll*.66:pose.pitch*.66;
+   part.rotation.x+=(target-part.rotation.x)*Math.min(1,dt*11);
+  }
+ }
  aircraft.visible=!game.crashTime;planeShadow.visible=aircraft.visible;
  shieldRing.visible=!game.crashTime&&(game.shield>0||game.roll>0);shieldRing.position.set(game.x,2.5,-(game.lead||0));
  planeShadow.position.set(game.x,.09,.75-(game.lead||0));
@@ -521,6 +539,7 @@ function drawFlight(){
   if(v.z<0||v.z>=1)return null;
   return [(v.x+1)*W/2,(1-v.y)*H/2,H/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(1,camera.position.z+f))];
  }
+ if(!fallback&&mode==='play')paintVapor(c,gpuVapor(g,weatherForGame(g)),g.elapsed,project,quality);
  paint(c,fragments,project,!fallback);
  if(mode==='play')instruments(c,g,W,H,governor.fps);
  if(!g.free)return;
@@ -620,7 +639,7 @@ $('newFlight').onclick=()=>{
 function showMenu(next){
  rumble.stop();
  $('newFlight').hidden=lan||next!=='pause';
- if(lan&&next==="pause"){action="pause";poll()}mode=next;gameEl.classList.remove('playing');clearInputs();saveRecord();overlay.hidden=false;$('pause').disabled=true;$('results').hidden=next!=='over';
+ if(lan&&next==="pause"){action="pause";poll()}mode=next;flightAudio(game,false);gameEl.classList.remove('playing');clearInputs();saveRecord();overlay.hidden=false;$('pause').disabled=true;$('results').hidden=next!=='over';
  $('route').disabled=next==='pause';$('match').disabled=next==='pause';$('difficulty').disabled=next==='pause';$('startLevel').disabled=next==='pause';
  if(next==='pause'){$('headline').textContent='Paus';$('subtitle').textContent='Flygningen är pausad. Fortsätt där du slutade.';$('start').textContent='Fortsätt';}
  if(next==='over'){$('headline').textContent='Flygningen slut';$('subtitle').textContent='Försök slå ditt rekord på nästa tur.';$('start').textContent='Spela igen';$('finalScore').textContent=game.score;$('finalDistance').textContent=Math.floor(game.d-game.startDistance)+' m';
@@ -662,7 +681,7 @@ function frame(now){
   if(game.over){finish+=real;if(!game.crashTime||finish>1.3)showMenu('over');}}
   if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').classList.remove('visible');}
  }
- render(Math.max(dt,.001));requestAnimationFrame(frame);
+ flightAudio(game,mode==='play');render(Math.max(dt,.001));requestAnimationFrame(frame);
 }
 $('start').addEventListener('click',startGame);$('pause').addEventListener('click',()=>{if(mode==='play')showMenu('pause')});
 $('difficulty').addEventListener('change',()=>{if(mode!=='play'&&mode!=='pause'){$('speed').textContent=Math.round(presets[$('difficulty').value].initial*3.6);}});

@@ -1,0 +1,123 @@
+// Purely decorative architecture. Coordinates match the legacy renderer;
+// no collision, mission, scoring, or flight parameters are modified.
+import {elevation,structures} from "@@flight.js@@";
+import {passBlocks} from "@@passes.js@@";
+import {hash} from "@@engine.js@@";
+const stone=0x9b9b8b,steel=0x586e70,edge=0xa7aca2,road=0x41494b,rail=0x859793;
+const bridgeCache=new Map(),landmarkCache=new Map(),passCache=new Map();
+function cache(map,k,v){if(map.size>96)map.delete(map.keys().next().value);map.set(k,v);return v;}
+export function bridgeParts(width,gap){
+ const key=width+':'+gap;if(bridgeCache.has(key))return bridgeCache.get(key);
+ const out=[],half=width/2,opening=gap/2,top=6.9;
+ const box=(x,y,z,w,h,l,c,r=0)=>out.push({x,y,z,w,h,l,c,r}); // y is center
+ const beam=(ax,ay,bx,by,z,t,c)=>box((ax+bx)/2,(ay+by)/2,z,Math.hypot(bx-ax,by-ay),t,t,c,Math.atan2(by-ay,bx-ax));
+ for(const sign of [-1,1]){
+  const a=opening,b=half+1.6,len=b-a,x=sign*(a+len/2);
+  box(x,.84,0,len,.52,2.60,stone);box(x,1.14,0,len,.12,2.37,road);
+  for(const z of [-1.22,1.22]){
+   box(x,1.42,z,len,.11,.14,edge);
+   for(let p=a+.65;p<b;p+=1.55)box(sign*p,1.31,z,.10,.46,.10,rail);
+   for(let p=a+1.6;p<b;p+=3.8)box(sign*p,1.212,0,1.35,.025,.075,0xd4c68e);
+  }
+  for(const u of [a+.55,Math.max(a+1.2,half-1.0)]){
+   box(sign*u,-.2,0,.8,2.0,2.6,stone);box(sign*u,.56,0,1.15,.22,2.95,edge);
+  }
+  // Raised lift span and independent legs. The original playable opening
+  // remains unobstructed at the flight height, including its full width.
+  const tower=sign*(a+.60);
+  for(const z of [-1.05,1.05]){
+   box(tower,3.8,z,.41,7.6,.41,steel);
+   for(let y=1.5;y<6.7;y+=1.7){beam(tower-sign*.48,y,tower+sign*.48,y+1.7,z,.14,steel);beam(tower+sign*.48,y,tower-sign*.48,y+1.7,z,.14,steel);}
+   box(tower,7.55,z,.85,.58,.67,stone);
+  }
+  box(tower,7.67,0,1.18,.52,2.75,edge);
+  box(tower,4.0,0,.24,.20,2.4,steel);
+ }
+ const span=gap+1.3;
+ box(0,top,0,span,.40,2.50,steel);box(0,top+.24,0,span,.10,2.29,road);
+ for(const z of [-1.10,1.10]){
+  box(0,top+1.05,z,span,.19,.19,edge);
+  const n=Math.max(2,Math.ceil(span/1.5));for(let i=0;i<n;i++){
+   const a=-span/2+span*i/n,b=-span/2+span*(i+1)/n;
+   beam(a,top+.24,b,top+1.05,z,.12,steel);beam(a,top+1.05,b,top+.24,z,.095,rail);
+  }
+ }
+ return cache(bridgeCache,key,out);
+}
+export function detailedLandmark(o,quality=2){
+ const key=[o.x,o.z,o.type,quality].join(':');if(landmarkCache.has(key))return landmarkCache.get(key);
+ const base=structures(o),extra=[],h=Math.max(0,elevation(o.x,o.z));
+ const add=(a,b,y,w,t,l,c)=>extra.push({x:o.x+a,z:o.z+b,y,w,t,l,c});
+ if(o.type==='port'){
+  // Layered industrial quay: warehouses, container stacks, bollards, access roads.
+  add(-7,1.7,h+.13,18,.18,4,0x555d5d);add(-15,-4,h+.13,4,.21,13,0x858a80);
+  for(let i=0;i<6;i++){
+   add(-14+i*2.7,.98,h+.73,.23,.47,.23,0x465954);
+   if(quality>0)for(let k=0;k<2+(i%3===0);k++)add(-13+i*2.25,4.4,h+.30+k*.72,2.08,.67,1.34,[0xa34b36,0x315e80,0xbab08a,0x476c55][(i+k)%4]);
+  }
+  add(-12,8,h+.1,7,3.1,4,0x96948a);add(-12,8,h+3.2,7.25,.25,4.25,0x576a75);
+  add(-14,0,h+3.8,1.4,.75,1.35,0xc0ad68);add(-14,0,h+5.25,1.6,.35,1.42,0x596a70);
+  for(let i=0;i<3;i++){add(-10+i*1.35,7.7,h+.15,.8,2.45,.12,0x434d52);add(-10+i*1.35,7.55,h+2.6,.9,.13,.22,0xc2b7a3)}
+  for(let i=0;i<5;i++)add(-8-i*1.45,-1.2,h+.65,.12,.43,.12,0xd5ad57);
+ }else if(o.type==='city'){
+  for(const b of base.filter(b=>b.t>1.8)){
+   const a=b.x-o.x,z=b.z-o.z;const windows=quality>1?3:2;
+   for(let row=1;row<Math.min(7,Math.floor(b.t));row++)for(let col=0;col<windows;col++){
+    const u=(col-(windows-1)/2)*.85,v=b.y+row*.98;
+    add(a+u,z-b.l/2-.015,v,.53,.42,.045,(row+col)%3?0x4a6977:0xd9c699);
+    if(quality>=2)add(a+b.w/2+.015,z+u,v,.045,.42,.53,0x425d6d);
+   }
+   add(a,z,b.y+b.t+.35,1.06,.53,.88,0x5d6866);
+  }
+ }
+ return cache(landmarkCache,key,base.concat(extra));
+}
+
+// Detailed visual bridge deck for the existing free-flight portals. The
+// original physical portal test continues to run unchanged.
+export function detailedPass(p,quality=2){
+ const key=[p.x,p.z,p.half,p.top,p.width,p.length,p.tunnel,quality].join(':');if(passCache.has(key))return passCache.get(key);
+ if(p.tunnel)return cache(passCache,key,passBlocks(p));
+ const a=[],{x,z,half:h,top:t,width:w,length:l}=p;
+ const put=(dx,y,dz,width,height,length,c,r=0)=>a.push({x:x+dx,y,z:z+dz,w:width,t:height,l:length,c,r});
+ const roadY=t+1.75;
+ put(0,t,0,2*w,1.75,l,0x89979b);put(0,roadY,0,2*w,.13,l-.55,0x41494b);
+ for(const side of [-1,1]){
+  const tower=side*(h+1.8);
+  put(tower,-2,0,3.6,t+2,l,0x89979b);
+  put(tower,-1.8,0,5.6,3.1,l+1.4,0xa7a391);put(tower,t-1.6,0,5.2,1.4,l+.65,0xa5aaa0);
+  // Render-only cable-stayed superstructure. Two steel pylons and fan-shaped
+  // stays connect the visible road deck, inspired by industrial port bridges.
+  const crown=roadY+11.5;
+  for(const dz of [-l/2+.63,l/2-.63]){
+   put(tower,roadY,dz,1.62,12.0,1.38,0x829193);
+   put(tower,crown,dz,2.1,1.05,1.7,0xa3aca6);
+   for(const direction of [-1,1])for(let n=1;n<=(quality===0?2:3);n++){
+    const ax=tower,ay=crown-.2*n,bx=tower+direction*n*5.2,by=roadY+.2,dy=by-ay,dx=bx-ax;
+    put((ax+bx)/2,(ay+by)/2-.09,dz,Math.hypot(dx,dy),.17,.18,0x788b8d,Math.atan2(dy,dx));
+   }
+  }
+  put(tower,crown-1.0,0,1.62,.68,l-.62,0x819493);put(tower,roadY+5.9,0,1.62,.65,l-.62,0x718486);
+  // More piers anchor the long approaches rather than leaving unsupported deck.
+  for(const off of [h+13,w-4]){const u=side*off,y=Math.min(0,elevation(x+u,z));put(u,y-1,0,2.4,t-y+1,l*.83,0x8c999a);put(u,t-1.45,0,4.2,1.45,l,0x647b80);}
+  for(const dz of [-l/2+.24,l/2-.24]){
+   put(0,roadY+.15,dz,2*w,.60,.25,0x6a807f);
+   for(let i=0;i<Math.floor(w/2);i+=(quality===0?3:1)){const u=side*(2+i*2);put(u,roadY+.18,dz,.16,.68,.18,0xb8b9a7);}
+  }
+  for(let i=0;i<w;i+=(quality===0?8:4))put(side*(i+.8),roadY+.14,0,1.5,.018,.12,0xd7c285);
+  // Sloped, stepped approach spans, reaching the sampled landscape; placed
+  // outside the playable portal so its width and height remain untouched.
+  const steps=quality===0?6:9,run=81/steps,land=Math.max(0,elevation(x+side*(w+steps*run),z))+.15;
+  const endpoint=k=>k===0?roadY:Math.max(elevation(x+side*(w+run*k),z)+.18,roadY+(land-roadY)*k/steps);
+  for(let k=0;k<steps;k++){
+   const u=side*(w+run*(k+.5)),ground=Math.max(0,elevation(x+u,z)),y0=endpoint(k),y1=endpoint(k+1),y=(y0+y1)/2;
+   const slope=Math.atan2(side*(y1-y0),run),span=Math.hypot(run,y1-y0);
+   put(u,y-.83,0,span+.16,.83,l-.28,0x89979b,slope);put(u,y,0,span+.16,.12,l-.7,0x484e50,slope);
+   if(y-ground>1.8)put(u,ground-1,0,2.15,y-ground+.15,l*.72,0x87938c);
+   for(const dz of [-l/2+.28,l/2-.28])put(u,y+.12,dz,span+.1,.63,.24,0x6a807f,slope);
+   put(u,y+.13,0,2,.018,.12,0xd9c38b,slope);
+  }
+  for(const end of [-1,1]){const f=end*(l/2+.05);put(side*(h-2),t-.14,f,3,.32,.2,0x8df8db);for(let i=0;i<4;i++)put(tower,1+i*3.5,f,.32,1.1,.12,0xb6ac89);}
+ }
+ return cache(passCache,key,a);
+}
