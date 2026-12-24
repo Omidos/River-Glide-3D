@@ -1,0 +1,78 @@
+{
+  "free_flight": [
+    {
+      "mode": 1,
+      "medianCanvasRenderMs": 43.1,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": 2,
+      "medianCanvasRenderMs": 73.1,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": 3,
+      "medianCanvasRenderMs": 380.1,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": 4,
+      "medianCanvasRenderMs": 59.5,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": 5,
+      "medianCanvasRenderMs": 36.2,
+      "pixels": 770000,
+      "quality": 1
+    },
+    {
+      "mode": 6,
+      "medianCanvasRenderMs": 41.1,
+      "pixels": 770000,
+      "quality": 1
+    }
+  ],
+  "river": [
+    {
+      "mode": 1,
+      "medianCanvasRenderMs": 31.7,
+      "pixels": 770000,
+      "quality": 0
+    },
+    {
+      "mode": 2,
+      "medianCanvasRenderMs": 30.5,
+      "pixels": 770000,
+      "quality": 0
+    },
+    {
+      "mode": 3,
+      "medianCanvasRenderMs": 23.7,
+      "pixels": 770000,
+      "quality": 0
+    },
+    {
+      "mode": 4,
+      "medianCanvasRenderMs": 30.9,
+      "pixels": 770000,
+      "quality": 0
+    },
+    {
+      "mode": 5,
+      "medianCanvasRenderMs": 20.9,
+      "pixels": 770000,
+      "quality": 0
+    },
+    {
+      "mode": 6,
+      "medianCanvasRenderMs": 19.1,
+      "pixels": 770000,
+      "quality": 0
+    }
+  ]
+}

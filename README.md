@@ -30,6 +30,10 @@ The recovered standalone export did not include a functioning multiplayer server
 
 For an HTTP preview: `python3 -m http.server 8000`, then open http://localhost:8000.
 
+## Blender Graphics Upgrade 4
+
+Six distinct worlds with their own real terrain, landmarks, original Blender props and skylines. Refined aircraft material, seams, fasteners, cockpit and exhaust. [Six-region and aircraft screenshots, implementation and tests](docs/GRAPHICS-V4.md).
+
 ## Blender Graphics Upgrade 3
 
 Completed bridge approaches and raised lift bridges, moving wing/tail controls, turn-dependent wing vapor, distant forest canopy, expanded ports/cities, and recorded continuous aircraft audio. [Details, real screenshots and tests](docs/GRAPHICS-V3.md).

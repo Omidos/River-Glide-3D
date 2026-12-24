@@ -7,7 +7,7 @@ try{
  const load=n=>import(pathToFileURL(path.join(tmp,n)).href);
  const T=await load('vendor/three.module.min.js');const {parseStaticGLB,model,pineGeometry,houseInstances}=await load('blender-assets.js');
  globalThis.rgAssets={};let report={assets:{},scenarios:[]};
- for(const name of ['aircraft','boat','pine-high','pine-mid','pine-low','house','aileron-left','aileron-right','elevator-left','elevator-right']){
+ for(const name of ['aircraft','boat','pine-high','pine-mid','pine-low','house','aileron-left','aileron-right','elevator-left','elevator-right','palm','iceberg','mesa']){
   const b=fs.readFileSync(path.join(root,'assets/models',name+'.glb'));globalThis.rgAssets['./models/'+name+'.glb']='data:model/gltf-binary;base64,'+b.toString('base64');
   const g=parseStaticGLB(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));let tris=0;for(const m of g.children){
    assert(m.geometry.userData.sharedAsset);assert(m.material.userData.sharedAsset);assert(m.geometry.index.count%3===0);tris+=m.geometry.index.count/3;
@@ -40,7 +40,10 @@ try{
  for(const name of ['jet-loop','cabin-loop']){const b=fs.readFileSync(path.join(root,'assets/sounds',name+'.wav'));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt32LE(24),22050);assert(b.length>300000&&b.length<500000)}
  report.scenarios.push('lift bridge clearance + complete approach decks, industrial port details, hinged GLBs, pose selection, bounded world-space vapor, recorded flight loop WAV format');
  const {Governor,resolution}=await load('quality.js');let gov=new Governor(false,{mobile:true});assert.equal(gov.level,2);for(let n=0;n<100;n++)gov.sample(.05,25);assert.equal(gov.level,0);for(let n=0;n<1800;n++)gov.sample(1/60,8);assert(gov.level>0);gov.pressure('critical');assert.equal(gov.level,0);assert(resolution(0,390,844,3)<resolution(4,390,844,3));report.scenarios.push('governor downgrade/recovery, pressure cap, resolution');
- const {createGame,stepGame}=await load('engine.js');const {startFlight,fly}=await load('flight.js');
+ const {createGame,stepGame,riverWidth,riverCenter}=await load('engine.js');const {startFlight,fly,elevation,landmarks}=await load('flight.js');
+ const {regionIndex,regionHeight,spawnRegion,REGIONS}=await load('biomes.js');const maps=[];for(let level=1;level<=6;level++){
+  const g=startFlight('relaxed',level,true);assert.equal(regionIndex(g.x),level-1);assert(g.y>=Math.max(0,elevation(g.x,g.z))+5);const samples=[];for(let j=0;j<12;j++)for(let i=-6;i<=6;i++)samples.push(Math.round(elevation(g.x+i*8,g.z+j*10)*10));maps.push(samples.join(','));assert(samples.every(Number.isFinite));const found=landmarks(g.x,g.z,260);assert(found.length>=2);const start=g.d;for(let k=0;k<450;k++)fly(g,1/90,{});assert(g.d>start&&Number.isFinite(g.y)&&g.y>=Math.max(0,elevation(g.x,g.z))+4.5);assert(g.objects.length===0);report.scenarios.push('region '+level+' '+REGIONS[level-1].name+': different geography, unique landmarks and playable start');
+ }assert.equal(new Set(maps).size,6);for(let n=0;n<=12000;n+=31)assert(riverWidth(n)>=19&&Number.isFinite(riverCenter(n)));
  for(const [name,start,step] of [['river',()=>createGame('normal',1),stepGame],['open',()=>startFlight('normal',1,false),fly],['peace',()=>startFlight('normal',1,true),fly]]){
   const g=start();const orig=g.d;for(let i=0;i<1200&&!g.over;i++)step(g,1/90,{fire:i%180<90,left:i%360<70,right:i%360>290,up:i%180<30});assert(g.d>orig);assert(Number.isFinite(g.score));if(name==='peace')assert.equal(g.objects.length,0);report.scenarios.push(name+': distance '+Math.round(g.d-orig)+', score '+g.score);
  }
@@ -48,5 +51,7 @@ try{
  for(let i=0;i<35;i++)stream(g,world,tiles,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());
  assert.equal(tiles.size,25);g.x=500;g.z=500;for(let i=0;i<35;i++)stream(g,world,tiles,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());assert.equal(tiles.size,25);assert.equal(world.children.length,25);
  const gridData=grid(0,0,4,0);assert(gridData.faces.length>0&&gridData.land.every(Number.isFinite));report.scenarios.push('low quality stream 25 tiles; relocation unloads old tiles');
+ for(let level=1;level<=6;level++){const r=startFlight('relaxed',level,true);const i=Math.floor(r.x/80),j=Math.floor(r.z/80),d=grid(i,j,0,level-1);assert(d.land.every(Number.isFinite)&&d.colors.every(Number.isFinite));const q=new Map(),w=new T.Group();for(let n=0;n<14;n++)stream(r,w,q,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());assert.equal(q.size,25);assert.equal(w.children.length,25);const game=createGame('relaxed',level);const distance=game.d;for(let n=0;n<450;n++)stepGame(game,1/90,{});assert(game.d>distance&&Number.isFinite(game.x));}
+ report.scenarios.push('six regions: streamed tile meshes, new biome GLB instances; river simulation at all six starting levels');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

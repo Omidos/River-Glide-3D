@@ -1,6 +1,7 @@
 // Purely decorative architecture. Coordinates match the legacy renderer;
 // no collision, mission, scoring, or flight parameters are modified.
 import {elevation,structures} from "@@flight.js@@";
+import {regionOf} from "@@biomes.js@@";
 import {passBlocks} from "@@passes.js@@";
 import {hash} from "@@engine.js@@";
 const stone=0x9b9b8b,steel=0x586e70,edge=0xa7aca2,road=0x41494b,rail=0x859793;
@@ -46,7 +47,7 @@ export function bridgeParts(width,gap){
 }
 export function detailedLandmark(o,quality=2){
  const key=[o.x,o.z,o.type,quality].join(':');if(landmarkCache.has(key))return landmarkCache.get(key);
- const base=structures(o),extra=[],h=Math.max(0,elevation(o.x,o.z));
+ const region=regionOf(o.x).stage,base=['port','city','light','secret'].includes(o.type)&&!(region===2&&o.type==='city')?structures(o):[],extra=[],h=Math.max(0,elevation(o.x,o.z));
  const add=(a,b,y,w,t,l,c)=>extra.push({x:o.x+a,z:o.z+b,y,w,t,l,c});
  if(o.type==='port'){
   // Layered industrial quay: warehouses, container stacks, bollards, access roads.
@@ -60,6 +61,10 @@ export function detailedLandmark(o,quality=2){
   for(let i=0;i<3;i++){add(-10+i*1.35,7.7,h+.15,.8,2.45,.12,0x434d52);add(-10+i*1.35,7.55,h+2.6,.9,.13,.22,0xc2b7a3)}
   for(let i=0;i<5;i++)add(-8-i*1.45,-1.2,h+.65,.12,.43,.12,0xd5ad57);
  }else if(o.type==='city'){
+  if(region===2){
+   for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){const a=i*6.6,b=j*7.5,y=elevation(o.x+a,o.z+b);if(y<0||i===0||j===0)continue;const t=7+hash(i*41+j*97)*15;add(a,b,y,4.7,t,4.9,0x405763);add(a,b,y+t,4.9,.35,5.1,0x81929b);if((i+j)%3===0)add(a,b,y+t+.35,1.3,1.6,1.4,0x617981);for(let r=1;r<Math.min(11,Math.floor(t/2));r+=(quality===0?3:quality===1?2:1))for(let col=quality===0?0:-1;col<=(quality===0?0:1);col++)add(a+col*1.25,b-2.47,y+r*2, .70,.67,.085,hash(i*72+j*19+r*5+col)>.45?0xffd08d:0x537a91);}
+   for(let n=-2;n<=2;n++){const a=n*7,y=Math.max(.08,elevation(o.x+a,o.z));add(a,0,y+.04,6.7,.09,2.1,0x354249);add(0,n*8,Math.max(.08,elevation(o.x,o.z+n*8))+.04,2.2,.09,7.9,0x354249);}
+  }
   for(const b of base.filter(b=>b.t>1.8)){
    const a=b.x-o.x,z=b.z-o.z;const windows=quality>1?3:2;
    for(let row=1;row<Math.min(7,Math.floor(b.t));row++)for(let col=0;col<windows;col++){
@@ -69,6 +74,27 @@ export function detailedLandmark(o,quality=2){
    }
    add(a,z,b.y+b.t+.35,1.06,.53,.88,0x5d6866);
   }
+ }else if(o.type==='resort'){
+  // White villas, terracotta roofs, pier and huts in an island resort.
+  for(let i=-2;i<=2;i++){const a=i*4.3,b=3+Math.abs(i)*2.1,y=Math.max(0,elevation(o.x+a,o.z+b));add(a,b,y,3.8,1.9,3.4,0xead8b4);add(a,b,y+1.9,4.15,.42,3.75,0xa45d3f);add(a,b-1.74,y+.55,1.3,.8,.10,0x4a92a4)}
+  add(0,-6,.16,2.9,.45,10,0xb18a5a);for(let j=-4;j<=-1;j++)for(const p of [-1,1])add(p*1.1,j*2,-.8,.22,1.3,.22,0x897456);
+ }else if(o.type==='airport'){
+  const runway=Math.max(.15,h);add(0,0,runway,6.5,.20,45,0x3f4547);for(let j=-19;j<=19;j+=4)add(0,j,runway+.21,.16,.03,1.75,0xe5e7d5);
+  for(const z of [-20,20])for(const x of [-2.2,-1.2,0,1.2,2.2])add(x,z,runway+.22,.35,.035,1.7,0xf2eee5);
+  for(const a of [-7,7]){const y=Math.max(0,elevation(o.x+a,o.z+5));add(a,5,y,5.1,2.4,7,0xb5b6b0);add(a,5,y+2.4,5.4,.36,7.25,0x65727b);add(a,1.45,y+.20,3.6,1.8,.13,0x445661)}
+  add(9,-7,runway,1.8,5.1,1.8,0xc0c0af);add(9,-7,runway+5.1,2.5,1.05,2.5,0x547c88);
+ }else if(o.type==='dam'){
+  for(let i=-4;i<=4;i++){const a=i*4.4,y=Math.max(0,elevation(o.x+a,o.z));add(a,0,y-1,4.5,8,2.7,0x858c8a);add(a,0,y+7,4.6,.6,3.15,0xadb3af);add(a,-1.47,y+.5,.8,5.8,.45,0x536d78)}
+  add(0,-4,h+.2,9,2.4,4,0xa7aaa0);add(0,-4,h+2.6,9.3,.3,4.4,0x596a70);
+ }else if(o.type==='research'){
+  for(let i=-2;i<=2;i++){const a=i*4,b=(i%2)*4,y=Math.max(0,elevation(o.x+a,o.z+b));add(a,b,y+.3,3.4,1.8,5,0xbc4a37);add(a,b,y+2.1,3.6,.22,5.2,0xeff4f1);add(a,b-2.54,y+.85,1.5,.62,.08,0x426b86)}
+  add(8,0,h,1.3,7,1.3,0x8c979b);add(8,0,h+7,3.5,.22,3.5,0xe7ebed);add(-7,-3,h,3.8,.17,3.8,0x536a78);
+ }else if(o.type==='glacier'){
+  for(let k=0;k<8;k++){const a=-15+k*4.1,b=hash(k*73)*7,y=Math.max(-.4,elevation(o.x+a,o.z+b));add(a,b,y,3.8,4+hash(k*17)*8,5.4,0xb4dae6);add(a,b,y+2,1.14,4.1,5.5,0xe2f3f5)}
+ }else if(o.type==='oasis'||o.type==='ruins'){
+  for(let i=-2;i<=2;i++){const a=i*4.6,b=o.type==='ruins'?2:5,y=Math.max(0,elevation(o.x+a,o.z+b)),t=1.6+hash(i*12)*2.6;add(a,b,y,3.9,t,3.5,0xbc925f);add(a,b,y+t,4.1,.24,3.7,0xe2c295);add(a,b-1.8,y+.3,.9,1.1,.08,0x704e35)}
+  if(o.type==='ruins')for(const a of [-8,8]){add(a,0,h,2.4,6.2,2.4,0xa78155);add(a,0,h+6.2,2.9,.55,2.9,0xd1ad76)}
+  else{add(0,-3,h+.03,8,.12,4,0x71a1a0);add(0,-3,h+.17,7.5,.04,3.5,0x3a9d8e)}
  }
  return cache(landmarkCache,key,base.concat(extra));
 }
@@ -77,7 +103,7 @@ export function detailedLandmark(o,quality=2){
 // original physical portal test continues to run unchanged.
 export function detailedPass(p,quality=2){
  const key=[p.x,p.z,p.half,p.top,p.width,p.length,p.tunnel,quality].join(':');if(passCache.has(key))return passCache.get(key);
- if(p.tunnel)return cache(passCache,key,passBlocks(p));
+ if(p.tunnel){const region=regionOf(p.x).stage,parts=passBlocks(p);if(region!==0){const color=region===4?0x9bc7d7:region===5?0xb58758:region===3?0x677e78:0x9a9682;for(const b of parts){if([0x424e59,0x405e56,0x536861].includes(b.c))b.c=color;}if(region===4||region===5){for(let side of [-1,1])for(let n=0;n<6;n++){const w=3.0+hash(n*7+side)*2,h=2.1+hash(n*11+side)*3.2;parts.push({x:p.x+side*(p.half+2+n*3.1),z:p.z+p.length/2+.18,y:p.top-4+n*.26,w,t:h,l:2.6,c:region===4?(n%2?0xc1e1ea:0xaad0df):(n%2?0xbd9161:0x99704a)});}}}return cache(passCache,key,parts);}
  const a=[],{x,z,half:h,top:t,width:w,length:l}=p;
  const put=(dx,y,dz,width,height,length,c,r=0)=>a.push({x:x+dx,y,z:z+dz,w:width,t:height,l:length,c,r});
  const roadY=t+1.75;

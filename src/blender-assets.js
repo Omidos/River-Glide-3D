@@ -27,7 +27,7 @@ export function parseStaticGLB(buffer){
  }
  const mats=(doc.materials||[]).map(m=>{
   const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];
-  return new T.MeshStandardMaterial({name:m.name,color:new T.Color().setRGB(...c.slice(0,3)),metalness:p.metallicFactor??0,roughness:p.roughnessFactor??.65,side:m.doubleSided?T.DoubleSide:T.FrontSide});
+  return new T.MeshStandardMaterial({name:m.name,color:new T.Color().setRGB(...c.slice(0,3)),metalness:p.metallicFactor??0,roughness:p.roughnessFactor??.65,emissive:new T.Color().setRGB(...(m.emissiveFactor||[0,0,0])),emissiveIntensity:m.extensions?.KHR_materials_emissive_strength?.emissiveStrength??1,side:m.doubleSided?T.DoubleSide:T.FrontSide});
  });
  const materialFallback=new T.MeshStandardMaterial({color:0xffffff});
  const batches=new Map(),identity=new T.Matrix4();

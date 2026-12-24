@@ -113,7 +113,7 @@ function makeAircraft(){
  }
   const upgrade=!fallback&&model('aircraft');
  if(upgrade){
-  for(const child of [...g.children])if(child.name!=='jet')g.remove(child);
+  for(const child of [...g.children])if(child.name!=='jet')g.remove(child);else{child.position.z=1.83;child.scale.x=.072;child.scale.y=.072;child.material.opacity=.29;child.material.color.set(0xff9859);}
   g.add(upgrade);
   for(const side of ['left','right'])for(const kind of ['aileron','elevator']){
    const surface=model(kind+'-'+side);if(!surface)continue;surface.name=kind+'-'+side;surface.position.set(0,kind==='aileron'?.13:.10,kind==='aileron'?.685:1.62);g.add(surface);
@@ -244,6 +244,7 @@ function makeChunk(index,lod="near"){
    stones.push({x:riverCenter(d)+side*(riverWidth(d)/2+off),y:landHeight(d,off,side,game.scenerySeed),z:-d,s:.4+hash(seed+12)*1.0,rot:hash(seed+5)*6.28});
   }
  }
+ if(stageAt(start)===1&&trees.length){const palms=model('palm');if(palms){for(const m of palms.children){const batch=new THREE.InstancedMesh(m.geometry,m.material,trees.length);trees.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.setScalar(v.s*.85);dummy.rotation.set(0,v.rot,0);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)});batch.castShadow=quality>=2;g.add(batch);}trees.length=0;}}
  const cards=stageAt(start)!==4?forestCards(lod==="near"?quality:Math.min(1,quality)):null;
  const pineGeo=cards?.geometry||pineGeometry(lod==="near"?quality:Math.min(1,quality));
  const trunks=new THREE.InstancedMesh(cylGeo,trunk,trees.length),cones=new THREE.InstancedMesh(pineGeo||coneGeo,cards?.material||leafMaterial,trees.length*(pineGeo?1:2));
@@ -271,8 +272,8 @@ function makeChunk(index,lod="near"){
  for(const side of [-1,1])for(let i=0;i<(lod==="near"?7:3);i++){
   const seed=index*137+side*89+i*17+game.scenerySeed,d=start+hash(seed)*CHUNK,stage=stageAt(d),off=4+hash(seed+2)*17,x=riverCenter(d)+side*(riverWidth(d)/2+off),y=landHeight(d,off,side,game.scenerySeed);
   if(stage===2){const h=2+hash(seed+6)*8,w=1.5+hash(seed+3)*1.8;box(w,h,w,x,y+h/2,-d,buildingMat,g);for(let z=0;z<3;z++)for(const u of [-.24,.24])box(w*.12,.3,.04,x+w*u,y+h*(.30+z*.22),-d+w*.51,windowMat,g);}
-  if(stage===4){const icebergX=riverCenter(d)+side*(riverWidth(d)/2-4);if(Math.abs(icebergX-riverCenter(d))>29){const a=new THREE.Mesh(coneGeo,iceMat);a.scale.set(2.2,3+hash(seed)*5,2.4);a.position.set(icebergX,1.4,-d);a.rotation.z=(hash(seed+6)-.5)*.4;g.add(a);}}
-  if(stage===5&&i%3===0){box(2.2,1.4,2.2,x,y+.7,-d,rock,g);box(2.8,.14,2.8,x,y+1.5,-d,wood,g);}
+  if(stage===4){const icebergX=riverCenter(d)+side*(riverWidth(d)/2-4);if(Math.abs(icebergX-riverCenter(d))>29){const a=model('iceberg')||new THREE.Mesh(coneGeo,iceMat);a.scale.setScalar(1.0+hash(seed));a.position.set(icebergX,.02,-d);a.rotation.z=(hash(seed+6)-.5)*.27;g.add(a);}}
+  if(stage===5&&i%3===0){const mesa=model('mesa');if(mesa){mesa.position.set(x,y,-d);mesa.scale.setScalar(.9+hash(seed));g.add(mesa)}else box(2.2,1.4,2.2,x,y+.7,-d,rock,g);}
  }
 
  for(const o of islandsForChunk(index)){

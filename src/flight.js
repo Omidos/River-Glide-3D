@@ -1,3 +1,4 @@
+import {regionHeight,regionOf,regionSites,spawnRegion} from "@@biomes.js@@";
 import {checkPass,clearChannel,solid} from "@@passes.js@@";
 import {acquire,difficulty,pilot,visible} from "@@targeting.js@@";
 import {followTurn} from "@@atmosphere.js@@";
@@ -6,18 +7,13 @@ import {createGame,clamp,levelAt} from "@@engine.js@@";
 import {bossAt} from "@@campaign.js@@";
 const {sin,cos,hypot,max,min,abs}=Math;
 // Stable coordinates. Distance flown drives time of day, never terrain position.
-export function elevation(x,z){
- const river=abs(x-26*sin(z*.014)-12*sin(z*.029))-20-7*cos(z*.043);
- const archipelago=sin(x*.036+sin(z*.011))*5+cos(z*.026)*6+sin((x+z)*.055)*2.8+cos(x*.007-z*.009)*5;
- const mountain=max(0,sin(x*.019+z*.007)+cos(z*.016-x*.008)-.68);
- return clearChannel(x,z,min(river*.39,archipelago+mountain*mountain*15+1.6*sin(x*.13)*cos(z*.086)));
-}
+export function elevation(x,z){return clearChannel(x,z,regionHeight(x,z));}
 export function local(g,x,z){
  const a=x-g.x,b=z-g.z,c=cos(g.yaw),s=sin(g.yaw);
  return [a*c-b*s,a*s+b*c];
 }
 export function startFlight(mode,level,peace=false){
- return Object.assign(createGame(mode,level),{free:true,peace,x:0,z:0,y:8,yaw:0,bank:0,trail:0,yawRate:0,turn:0,climb:0,alt:8,
+ const start=spawnRegion(level);return Object.assign(createGame(mode,level),{free:true,peace,x:start.x,z:start.z,y:8+max(0,elevation(start.x,start.z)),yaw:start.yaw,bank:0,trail:0,yawRate:0,turn:0,climb:0,alt:8,
   found:[],speed:8,objects:[],nextWave:22,waves:0,lock:null,guide:0});
 }
 export function lockOn(g){
@@ -124,13 +120,13 @@ export const sites=[
  {x:-68,z:340,name:'Den gömda porten',type:'secret'}
 ];
 export function landmarks(x,z,radius=330){
- const near=sites.filter(o=>hypot(o.x-x,o.z-z)<radius);
+ const near=regionSites(x,z,radius,sites);
  for(let i=Math.floor((x-radius)/240);i<=Math.floor((x+radius)/240);i++)
  for(let j=Math.floor((z-radius)/240);j<=Math.floor((z+radius)/240);j++){
   const a=i*240+110,b=j*240+115;
-  if(hypot(a,b)<380||hypot(a-x,b-z)>radius)continue;
-  const h=elevation(a,b),kind=h<0?'port':h>8?'secret':h>4?'city':'light';
-  near.push({x:a,z:b,type:kind,name:({port:'Havsstationen',city:'Bergsstaden',secret:'Den gömda porten',light:'Kustfyren'})[kind]+' '+i+'·'+j});
+  const r=regionOf(a);if(hypot(a-r.origin,b)<(r.stage===0?380:650)||hypot(a-x,b-z)>radius)continue;
+  const h=elevation(a,b),kind=r.stage===1?(h<0?'light':'resort'):r.stage===2?'city':r.stage===4?(h<0?'glacier':'research'):r.stage===5?(h>8?'ruins':'oasis'):h<0?'port':h>8?'secret':h>4?'city':'light';
+  near.push({x:a,z:b,type:kind,name:({port:'Havsstationen',city:'Bergsstaden',secret:'Den gömda porten',light:'Kustfyren',resort:'Öbyn',research:'Polarstationen',glacier:'Isfälten',ruins:'Ruinerna',oasis:'Oasen'})[kind]+' '+i+'·'+j});
  }
  return near;
 }

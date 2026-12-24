@@ -1,13 +1,15 @@
+import {regionIndex} from "@@biomes.js@@";
 // Portals use the same dimensions for drawing, collision checks and occlusion.
-function offset(row,tunnel){
- return (tunnel?4:0)+Math.round((tunnel?15:11)*Math.sin(row*1.72));
+function offset(row,tunnel,band){
+ const region=regionIndex(band*540),shift=(tunnel?[0,-175,0,-20,125,-110]:[0,175,0,-20,-80,125])[region];
+ return shift+(tunnel?4:0)+Math.round((tunnel?15:11)*Math.sin(row*1.72));
 }
 export function passages(x,z,r=330){
  const out=[];
- for(let i=Math.ceil((x-r-20)/540);i<=Math.floor((x+r+20)/540);i++)
+ for(let i=Math.ceil((x-r-195)/540);i<=Math.floor((x+r+195)/540);i++)
  for(let j=Math.floor((z-r)/720);j<=Math.floor((z+r)/720);j++){
   for(const tunnel of [false,true]){
-   const X=i*540+offset(j,tunnel),Z=j*720+(tunnel?405:142);
+   const X=i*540+offset(j,tunnel,i),Z=j*720+(tunnel?405:142);
    if(Math.abs(Z-z)>r||Math.abs(X-x)>r)continue;
    out.push({id:i+'/'+j+'/'+Number(tunnel),x:X,z:Z,tunnel,half:tunnel?10:14,top:tunnel?15:16,length:tunnel?52:8,width:tunnel?33:47});
   }
@@ -15,7 +17,7 @@ export function passages(x,z,r=330){
  return out;
 }
 export function clearChannel(x,z,height){
- const dz=Math.abs(z-720*Math.floor(z/720)-405),dx=Math.abs(x-540*Math.round(x/540)-offset(Math.floor(z/720),true));
+ const row=Math.floor(z/720),band=Math.round(x/540),dz=Math.abs(z-720*row-405),dx=Math.abs(x-540*band-offset(row,true,band));
  const blend=Math.max(0,Math.min(1,(Math.max(dx-33,dz-50))/28));
  return Math.min(height,-1+blend*48);
 }

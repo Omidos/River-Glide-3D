@@ -1,3 +1,5 @@
+import {regionIndex} from "@@biomes.js@@";
+import {stageAt} from "@@campaign.js@@";
 import {spriteAsset} from "@@environment-art.js@@";
 import {hash,clamp} from "@@engine.js@@";
 export function followTurn(g,dt,steer){
@@ -97,17 +99,15 @@ export function createHorizon(scene,T){
   const m=new T.MeshBasicMaterial({fog:false,side:T.DoubleSide,vertexColors:true});
   const mesh=new T.Mesh(geometry,m);mesh.frustumCulled=false;scene.add(mesh);return mesh;
  });
- const tint=new T.Color();let mountain=null,ready=false;
- const image=spriteAsset('mountain-panorama');
- if(image){
-  const map=new T.TextureLoader().load(image,()=>{ready=true});map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;map.repeat.x=3;map.anisotropy=4;
-  mountain=new T.Mesh(new T.CylinderGeometry(294,294,154,128,1,true),new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.03,fog:false,opacity:.9}));
-  mountain.visible=false;mountain.frustumCulled=false;mountain.renderOrder=-5;scene.add(mountain);
- }
+ const tint=new T.Color();let mountain=null;const textures=new Map(),loaded=new Set();
+ for(const name of ['mountain-panorama','city-panorama','ice-panorama','desert-panorama']){const image=spriteAsset(name);if(!image)continue;const map=new T.TextureLoader().load(image,()=>loaded.add(name));map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;map.repeat.x=3;map.anisotropy=4;textures.set(name,map);}
+ if(textures.size){mountain=new T.Mesh(new T.CylinderGeometry(294,294,154,128,1,true),new T.MeshBasicMaterial({map:textures.get('mountain-panorama'),side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.03,fog:false,opacity:.9}));mountain.visible=false;mountain.frustumCulled=false;mountain.renderOrder=-5;scene.add(mountain);}
  return (g,w,camera,fog)=>{
-  if(mountain&&ready){mountain.visible=true;mountain.position.copy(camera.position);mountain.position.y+=45-(g.free?Math.max(0,g.y-8)*.65:0);
-   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,.33+w.rain*.27+w.night*.42);mountain.material.opacity=.88-w.rain*.12;for(const m of ranges)m.visible=false;return;}
-
+  const region=g.free?regionIndex(g.x):stageAt(g.d),name=['mountain-panorama',null,'city-panorama','mountain-panorama','ice-panorama','desert-panorama'][region];
+  if(region===1){if(mountain)mountain.visible=false;for(const m of ranges)m.visible=false;return;}
+  if(mountain&&loaded.has(name)){const map=textures.get(name);if(mountain.material.map!==map){mountain.material.map=map;mountain.material.needsUpdate=true;}mountain.visible=true;mountain.position.copy(camera.position);mountain.position.y+=region===2?18:45-(g.free?Math.max(0,g.y-8)*.65:0);mountain.scale.y=region===2?.62:1;
+   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,region===2?.10:.33+w.rain*.27+w.night*.42);mountain.material.opacity=.88-w.rain*.12;for(const m of ranges)m.visible=false;return;}
+  if(mountain)mountain.visible=false;for(const m of ranges)m.visible=true;
   const [x,z,yaw]=origin(g);
   ranges.forEach((mesh,l)=>{
    const p=mesh.geometry.attributes.position,colors=mesh.geometry.attributes.color,d=300-l*17;

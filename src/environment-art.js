@@ -6,7 +6,7 @@ const wave=(x,z)=>Math.sin(x*.071+Math.cos(z*.051)*1.7)*.5+Math.sin(z*.097-x*.03
 export function forestCoverage(x,z){
  return smooth(-.65,.42,wave(x*.74,z*.74));
 }
-export function terrainRGB(x,z,h,slope=0,snow=0,dust=0){
+export function terrainRGB(x,z,h,slope=0,snow=0,dust=0,region=0){
  const n=wave(x,z);
  const sand=mix([175,153,111],[218,199,155],.47+n*.25);
  const meadow=mix([65,91,47],[119,142,76],.53+n*.36);
@@ -17,6 +17,11 @@ export function terrainRGB(x,z,h,slope=0,snow=0,dust=0){
  rgb=mix(rgb,rock,Math.max(smooth(16,35,h),smooth(.47,1.35,slope)*smooth(2,8,h)));
  rgb=mix(rgb,mix([151,173,179],[223,232,231],.55+n*.23),snow*smooth(-.2,.8,h));
  rgb=mix(rgb,mix([130,82,48],[206,158,98],.62+n*.32),dust);
+ if(region===1){const beach=mix([205,187,134],[243,225,171],.5+n*.25),trop=mix([37,93,45],[104,146,69],.52+n*.27);rgb=mix(beach,trop,smooth(.4,2.4,h));rgb=mix(rgb,mix([74,74,60],[112,105,87],.5+n*.3),smooth(12,26,h));}
+ if(region===2)rgb=mix([93,102,97],[126,134,119],.5+n*.22);
+ if(region===3)rgb=mix(mix([56,89,61],[97,123,93],.5+n*.33),mix([76,85,87],[132,137,126],.5+n*.25),Math.max(smooth(10,31,h),smooth(.6,1.4,slope)));
+ if(region===4)rgb=mix(mix([156,195,205],[232,240,239],.6+n*.30),[90,128,145],smooth(.5,1.8,slope)*.63);
+ if(region===5)rgb=mix(mix([186,128,65],[227,182,115],.55+n*.26),mix([127,76,45],[183,116,69],.5+n*.27),Math.max(smooth(10,28,h),smooth(.5,1.5,slope)*.88));
  return rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))));
 }
 export function terrainHex(...args){return '#'+terrainRGB(...args).map(v=>v.toString(16).padStart(2,'0')).join('')}

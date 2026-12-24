@@ -14,9 +14,9 @@ global.Image=C.Image;global.Path2D=C.Path2D;global.DOMMatrix=C.DOMMatrix;global.
  const {softwareRenderer}=await imp('software-renderer.js');const {cameraMotion}=await imp('atmosphere.js');let g,canvas;const view={append(val){canvas=val}};
  const quality=Number(process.argv.find(a=>a.startsWith('--quality='))?.split('=')[1]||2);const W=mobile?390:1100,H=mobile?844:700,camera=new T.PerspectiveCamera(mobile?76:62,W/H,.1,375);const renderer=softwareRenderer(view,camera,()=>g);renderer.setPixelRatio(1);renderer.setSize(W,H);renderer.setQuality(quality);
  await new Promise(r=>setTimeout(r,1800));
- const modes=['open','peace','river'],timings=[];
+ const allRegions=process.argv.includes('--regions'),riverRegions=process.argv.includes('--river-regions'),modes=allRegions||riverRegions?[1,2,3,4,5,6]:['open','peace','river'],timings=[];
  for(const mode of modes){
-  g=mode==='river'?createGame('relaxed',1):startFlight('relaxed',1,mode==='peace');
+  g=riverRegions?createGame('relaxed',mode):allRegions?startFlight('relaxed',mode,true):mode==='river'?createGame('relaxed',1):startFlight('relaxed',1,mode==='peace');
   for(let n=0;n<450;n++)(g.free?fly:stepGame)(g,1/90,{});
   function position(){
    if(g.free){const back=Math.max(mobile?14:7.1,4.7/(.69*Math.tan(camera.fov*Math.PI/360)*camera.aspect));const rise=Math.min(8,back*.46),rear=elevation(g.x-back*Math.sin(g.yaw),g.z-back*Math.cos(g.yaw));camera.position.set(0,Math.max(rear+2.6,g.y+rise),back);const m=cameraMotion(g,camera.aspect);camera.position.x=m.side;camera.lookAt(m.lead,g.y+rise-(back+34)*.203+g.climb*4,-34);camera.rotateZ(m.roll)}

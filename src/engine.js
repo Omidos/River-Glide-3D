@@ -3,14 +3,16 @@ import {amount} from "@@stick.js@@";
 export const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export const hash=(n)=>{const a=Math.sin(n*127.1+311.7)*43758.5453123;return a-Math.floor(a)};
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-import {CAMPAIGN,LEVEL_DISTANCE,levelAt,weatherName,weatherAt,missionAt,stageAt,bossAt} from "@@campaign.js@@";
+import {CAMPAIGN,LEVEL_DISTANCE,levelAt,weatherName,weatherAt,missionAt,stageAt,bossAt,blends} from "@@campaign.js@@";
 export {LEVEL_DISTANCE,levelAt,weatherName,weatherAt};
 export const cycle=d=>((d%1500)+1500)%1500;
 export const coastFactor=d=>{const s=cycle(d);return smooth(260,390,s)*(1-.68*smooth(820,1040,s))*(1-smooth(1300,1500,s))};
 export const regionAt=d=>{const s=cycle(d);return s<300||s>=1410?'river':s<920?'sea':'islands'};
 export const regionName=d=>missionAt(d).name;
-export const riverCenter=d=>4.8*Math.sin(d/48)+3.6*Math.sin(d/83)+1.4*Math.sin(d/22);
-export const riverWidth=d=>24+3.3*Math.sin(d/71+1)+1.1*Math.cos(d/29)+coastFactor(d)*130;
+// Use a single stage calculation for most samples; only blend near boundaries.
+function stageValue(d,fn){const i=stageAt(d),within=Math.max(0,d)%LEVEL_DISTANCE;if(within>=150&&within<=LEVEL_DISTANCE-150||d<150)return fn(i);const b=blends(d);let result=0;for(let j=0;j<6;j++)if(b[j])result+=b[j]*fn(j);return result;}
+export const riverCenter=d=>{const base=4.8*Math.sin(d/48)+3.6*Math.sin(d/83)+1.4*Math.sin(d/22);return base+stageValue(d,i=>i===1?8*Math.sin(d/139):i===2?-base*.64:i===3?4.2*Math.sin(d/56):i===4?6*Math.sin(d/102):i===5?5*Math.sin(d/38):0);};
+export const riverWidth=d=>{const sea=coastFactor(d),wave=3.3*Math.sin(d/71+1)+1.1*Math.cos(d/29);return Math.max(19,24+wave+stageValue(d,i=>sea*[130,145,35,63,175,24][i]+[0,18,5,0,9,-4][i]));};
 export const banks=d=>{const c=riverCenter(d),w=riverWidth(d)/2;return {left:c-w,right:c+w,center:c}};
 export const flightHalf=d=>Math.min(riverWidth(d)/2,22);
 export function islandsForChunk(index){

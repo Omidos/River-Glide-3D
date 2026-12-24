@@ -29,11 +29,15 @@ function noise(x,z,seed){const i=Math.floor(x),j=Math.floor(z),u=ease(x-i),v=eas
 export function landHeight(d,offset,side,seed=1){
  if(offset<=0)return .08;
  if(offset<=2)return .08+offset*.13;
- const r=blends(d).reduce((a,b,i)=>a+b*CAMPAIGN[i].relief,0),s=offset-2,z=d+seed*7, x=side*offset+side*47;
+ const profile=blends(d),r=profile.reduce((a,b,i)=>a+b*CAMPAIGN[i].relief,0),s=offset-2,z=d+seed*7, x=side*offset+side*47;
  const hill=Math.min(s,85),rise=ease(s/22);
  const mountain=noise(x*.034,z*.019,seed)*.66+noise(x*.075,z*.049,seed+21)*.24+noise(x*.15,z*.12,seed+41)*.10;
  const ridge=Math.max(0,1-Math.abs(2*mountain-1))*mountain;
- return .34+rise*r*(hill*.12+Math.pow(mountain,1.9)*Math.min(hill,70)*.56+ridge*2.0)+noise(x*.21,z*.15,seed)*.58*rise;
+ const base=.34+rise*r*(hill*.12+Math.pow(mountain,1.9)*Math.min(hill,70)*.56+ridge*2.0)+noise(x*.21,z*.15,seed)*.58*rise;
+ // Distinct bank geometry instead of a common height map with color swaps.
+ const coast=.34+rise*(.8+hill*.036+Math.pow(mountain,3)*Math.min(hill,60)*.40),city=.34+ease(s/7)*(1.2+mountain*2.4),fjord=.34+ease(s/13)*(9+mountain*mountain*hill*.82)+ridge*7*rise,
+ ice=.34+ease(s/12)*(5+Math.pow(mountain,1.4)*hill*.60),mesa=.34+ease(s/14)*(5+Math.floor(mountain*5)*2.5)+ease((s-20)/25)*Math.pow(mountain,1.6)*hill*.41;
+ return profile[0]*base+profile[1]*coast+profile[2]*city+profile[3]*fjord+profile[4]*ice+profile[5]*mesa;
 }
 export function groundColor(d,off,side,seed=1){
  const mix=blends(d),y=landHeight(d,off,side,seed);
