@@ -50,3 +50,39 @@ WebGPU/TSL: `ShaderMaterial` and `onBeforeCompile` do not run on
 `WebGPURenderer`; porting means rewriting water/sky/film materials in TSL.
 The game therefore stays WebGL2 with the grade pass above until that port
 is done deliberately.
+
+## Graphics leap + F/A-18 missions (2026-12-24)
+
+Regression found and fixed: `tools/build.py` wrote GLB models as plain
+`assets/...` paths, but the sync `model()` loader decodes base64 — `atob()`
+threw, so every Blender model (aircraft, hinged ailerons/elevators, houses,
+pines, boat) silently fell back to procedural shapes. GLBs are now always
+embedded as data URIs (textures/sprites/sounds still load from `assets/`);
+a test asserts the embed and the hinged control surfaces.
+
+Tier diagnosis: on integrated GPUs the Governor started at Ultra, crashed
+to Bas under load, and Bas switched film/dust/shadows completely off, then
+recovered slowly. Now DRS absorbs stress first (55–112%), tier drops only
+under sustained stress, recovery is faster, and the film grade, dust and
+shadows stay visible on every tier (cheaper bloom/MSAA on low tiers).
+
+Visible leap: stronger sun key + rim light + lower hemisphere fill, deeper
+sky/fog/water colour, saturated terrain palette, drifting cloud shadows and
+patchiness in the terrain shader, clearcoat physical canopy, env-lit GLB
+materials, stronger bloom/saturation/S-curve, closer chase camera, wider
+speed FOV and faster cruise presets.
+
+Missions (`src/missions.js`, F/A-18 Interceptor inspiration): briefing at
+takeoff, one objective at a time (Intercept, Lågt över vattnet, Eskort,
+Stadsloppet, Bossjakt, Hemkomst), HUD progress and bonus points, fed by
+existing game events in both modes.
+
+Reference notes: raspberry.luruke.com is one hero object with offline
+precomputation (230k-tri LOD0, baked AO/roughness/thickness, object-space +
+detail normal maps, SH light-transport transfer textures, 97,784 fuzz
+strands, subsurface/sheens, Khronos PBR Neutral). viperoneone.com is a full
+F-16/F-35/F/A-18 sim (volumetric takram clouds, shadow caster proxies,
+liveries/paint, glass, 12 combat missions, carrier). We take the lessons
+that fit an open-world browser game at integrated-GPU cost: baked-style
+detail via shaders, cloud shadows, clearcoat/env materials, mission
+structure — not their asset budgets.

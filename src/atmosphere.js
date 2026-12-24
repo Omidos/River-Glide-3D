@@ -106,7 +106,7 @@ export function createHorizon(scene,T){
   const region=g.free?regionIndex(g.x):stageAt(g.d),name=['mountain-panorama',null,'city-panorama','mountain-panorama','ice-panorama','desert-panorama'][region];
   if(region===1){if(mountain)mountain.visible=false;for(const m of ranges)m.visible=false;return;}
   if(mountain&&loaded.has(name)){const map=textures.get(name);if(mountain.material.map!==map){mountain.material.map=map;mountain.material.needsUpdate=true;}mountain.visible=true;mountain.position.copy(camera.position);mountain.position.y+=region===2?18:45-(g.free?Math.max(0,g.y-8)*.65:0);mountain.scale.y=region===2?.62:1;
-   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,region===2?.10:.33+w.rain*.27+w.night*.42);mountain.material.opacity=.88-w.rain*.12;for(const m of ranges)m.visible=false;return;}
+   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,region===2?.06:.15+w.rain*.27+w.night*.42);mountain.material.opacity=.96-w.rain*.12;for(const m of ranges)m.visible=false;return;}
   if(mountain)mountain.visible=false;for(const m of ranges)m.visible=true;
   const [x,z,yaw]=origin(g);
   ranges.forEach((mesh,l)=>{

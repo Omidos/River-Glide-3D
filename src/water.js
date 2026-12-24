@@ -48,10 +48,10 @@ export function createWaterMaterial(){
     vec3 n=normalize(vec3(tilt.x,1.,tilt.y));
     vec3 v=normalize(cameraPosition-vPosition);
     float facing=clamp(dot(n,v),0.,1.);
-    float fresnel=.035+.90*pow(1.-facing,3.8);
+    float fresnel=.045+.95*pow(1.-facing,3.4);
     vec3 r=reflect(-v,n);
     float ry=clamp(r.y,0.,1.);
-    vec3 sky=mix(vec3(.66,.83,.85),vec3(.11,.47,.68),pow(ry,.5));
+    vec3 sky=mix(vec3(.78,.88,.86),vec3(.04,.36,.70),pow(ry,.45));
     sky=mix(sky,mix(vec3(.096,.17,.28),vec3(.012,.029,.08),pow(ry,.5)),uNight);
     sky=mix(sky,mix(vec3(.47,.56,.58),vec3(.18,.24,.31),ry),uRain);
     sky=mix(sky,mix(vec3(.86,.36,.15),vec3(.20,.20,.43),ry),uDusk);sky=mix(sky,vec3(.47,.68,.76),uSnow*.7);sky=mix(sky,vec3(.68,.46,.28),uDust);
@@ -65,6 +65,7 @@ export function createWaterMaterial(){
     if(uRain>.002)base=mix(base,texture2D(rainTex,uv).rgb,uRain);
     if(uDusk>.002)base=mix(base,texture2D(duskTex,uv).rgb,uDusk);if(uSnow>.002)base=mix(base,texture2D(snowTex,uv).rgb,uSnow);if(uDust>.002)base=mix(base,texture2D(dustTex,uv).rgb,uDust);
     base=mix(base,base*.57+vec3(.012,.04,.07),vSea*.22);
+    base=mix(base,vec3(.015,.20,.33),.34*(1.-uNight)*(1.-uDusk*.6));
     // Turquoise shallow water and darker shadows under the valley banks.
     float edge=abs(vEdge);
     base=mix(base,mix(vec3(.08,.38,.32),vec3(.015,.085,.12),uNight),pow(edge,9.)*.60*(1.-uRain*.45));
@@ -85,7 +86,7 @@ export function createWaterMaterial(){
     float spec=pow(max(0.,dot(n,h)),52.);
     float flash=pow(max(0.,dot(n,h)),240.);
     vec3 lum=mix(vec3(1.,.96,.79),vec3(.55,.75,1.),uNight);
-    lum=mix(lum,vec3(1.,.51,.19),uDusk);water+=lum*(spec*.46+flash*1.95)*(1.-uRain*.88);
+    lum=mix(lum,vec3(1.,.51,.19),uDusk);water+=lum*(spec*.62+flash*2.7)*(1.-uRain*.88);
     // Iridescent fresnel rim at grazing angles, strongest at dusk (Feather).
     vec3 irid=.5+.5*cos(6.2831*(fresnel*1.8+vec3(0.,.33,.67)));
     water+=irid*pow(1.-facing,3.)*(.05+.16*uDusk)*(1.-uRain*.6)*(1.-uNight*.5);
@@ -93,7 +94,7 @@ export function createWaterMaterial(){
     float micro=noise(p*vec2(2.4,4.)+vec2(t*.22,t*.35));
     float shore=smoothstep(.944,.999,edge+.009*sin(p.y*1.9+t*1.65))*smoothstep(.23,.72,micro);
     if(uQuality>1.5){float strand=sin((edge-.946)*190.+t*1.2+noise(p*.23)*5.);shore+=smoothstep(.86,.95,edge)*(1.-smoothstep(.96,.995,edge))*smoothstep(.7,.97,strand)*.28;}
-    float crest=smoothstep(.49,.81,length(slope))*smoothstep(.42,.78,micro)*(.14+vSea*.36);
+    float crest=smoothstep(.55,.88,length(slope))*smoothstep(.42,.78,micro)*(.08+vSea*.30);
     vec3 foam=mix(vec3(.80,.95,.89),vec3(.20,.35,.52),uNight);
     water=mix(water,foam,clamp(shore*.85+crest,0.,.85));
     // Short, dispersed rain impact rings on the water.

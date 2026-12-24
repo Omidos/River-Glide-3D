@@ -21,13 +21,15 @@ export class Governor{
   const stress=gpuMs>20||this.fps<48||this.slow/this.count>.14;
   // VIRVEL layer: continuous dynamic resolution inside the tier, adjusted
   // before any tier change so the image never jumps between quality modes.
-  const drsTarget=stress?Math.max(.62,this.drs-.09):gpuMs<15&&this.fps>=57?Math.min(1.12,this.drs+.045):this.drs;
+  const drsTarget=stress?Math.max(.55,this.drs-.09):gpuMs<15&&this.fps>=57?Math.min(1.12,this.drs+.045):this.drs;
   this.drsChanged=Math.abs(drsTarget-this.drs)>.03;this.drs=drsTarget;
   this.bad=stress?this.bad+1:0;
   this.good=gpuMs<15&&this.fps>=57&&this.slow/this.count<.045?this.good+1:0;
-  if((this.fps<32||this.bad>=2)&&this.level>0){
-   this.level=Math.max(0,this.level-(this.fps<24?2:1));this.cool=14;this.good=this.bad=0;
-  }else if(this.good>=6&&!this.cool&&this.level<this.limit){
+  // DRS absorbs stress first (down to 55%); only sustained stress drops the
+  // tier, so film/shadows/effects stay visible instead of switching off.
+  if((this.fps<26||this.bad>=3)&&this.level>0){
+   this.level=Math.max(0,this.level-(this.fps<20?2:1));this.cool=8;this.good=this.bad=0;this.drs=Math.max(this.drs,.8);
+  }else if(this.good>=4&&!this.cool&&this.level<this.limit){
    this.level++;this.good=0;
   }
   this.seconds=this.count=this.slow=0;return true;

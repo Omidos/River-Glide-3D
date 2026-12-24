@@ -39,7 +39,7 @@ try{
  const plume=vaporTrail(),vg={free:true,scenerySeed:1,x:0,z:0,y:8,elapsed:0,bank:.8,yaw:0};for(let k=0;k<100;k++){vg.elapsed=k*.06;vg.z+=1;plume(vg,{rain:.4});}const trails=plume(vg);assert(trails.every(p=>p.length>8&&p.length<=43&&p.every(q=>q.a>0&&Number.isFinite(q.x))));vg.elapsed=0;assert(plume(vg).every(p=>p.length<=1));
  for(const name of ['jet-loop','cabin-loop']){const b=fs.readFileSync(path.join(root,'assets/sounds',name+'.wav'));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt32LE(24),22050);assert(b.length>300000&&b.length<500000)}
  report.scenarios.push('lift bridge clearance + complete approach decks, industrial port details, hinged GLBs, pose selection, bounded world-space vapor, recorded flight loop WAV format');
- const {Governor,resolution}=await load('quality.js');let gov=new Governor(false,{mobile:true});assert.equal(gov.level,2);for(let n=0;n<100;n++)gov.sample(.05,25);assert.equal(gov.level,0);for(let n=0;n<1800;n++)gov.sample(1/60,8);assert(gov.level>0);gov.pressure('critical');assert.equal(gov.level,0);assert(resolution(0,390,844,3)<resolution(4,390,844,3));const drsGov=new Governor(false,{mobile:true});for(let n=0;n<200;n++)drsGov.sample(.05,25);assert(drsGov.drs>=.62&&drsGov.drs<1);for(let n=0;n<3000;n++)drsGov.sample(1/60,8);assert(drsGov.drs>1&&drsGov.drs<=1.12);report.scenarios.push('governor downgrade/recovery, pressure cap, resolution, VIRVEL continuous DRS 62-112% inside tier');
+ const {Governor,resolution}=await load('quality.js');let gov=new Governor(false,{mobile:true});assert.equal(gov.level,2);for(let n=0;n<100;n++)gov.sample(.05,25);assert.equal(gov.level,0);for(let n=0;n<1800;n++)gov.sample(1/60,8);assert(gov.level>0);gov.pressure('critical');assert.equal(gov.level,0);assert(resolution(0,390,844,3)<resolution(4,390,844,3));const drsGov=new Governor(false,{mobile:true});for(let n=0;n<200;n++)drsGov.sample(.05,25);assert(drsGov.drs>=.55&&drsGov.drs<1);for(let n=0;n<3000;n++)drsGov.sample(1/60,8);assert(drsGov.drs>1&&drsGov.drs<=1.12);report.scenarios.push('governor downgrade/recovery, pressure cap, resolution, VIRVEL continuous DRS 55-112% inside tier, DRS before tier drop');
  const {createGame,stepGame,riverWidth,riverCenter}=await load('engine.js');const {startFlight,fly,elevation,landmarks}=await load('flight.js');
  const {arcadeState,arcadeControls}=await load('arcade-boost.js');const av=arcadeState();for(let i=0;i<60;i++)arcadeControls(av,1/60,{boost:true});assert(av.boostActive&&av.boostVisual>.8&&av.boostCharge<80);for(let i=0;i<360;i++)arcadeControls(av,1/60,{boost:true});assert(!av.boostActive&&av.boostLocked);for(let i=0;i<220;i++)arcadeControls(av,1/60,{});assert(av.boostCharge>50&&!av.boostLocked);assert(arcadeControls(av,1/60,{rocket:true}).rocket);assert(!arcadeControls(av,1/60,{rocket:true}).rocket);
  for(const [newGame,tick] of [[()=>createGame('relaxed',1),stepGame],[()=>startFlight('relaxed',1,true),fly]]){const a=newGame(),b=newGame();for(let i=0;i<30;i++){tick(a,1/90,{boost:true,rocket:true});tick(b,1/90,{})}assert(a.d>b.d&&a.boostCharge<b.boostCharge);assert(a.shots.some(s=>s.rocket));assert(!b.shots.some(s=>s.rocket));}report.scenarios.push('arcade boost energy, cooldown, ordinary flight unchanged, new UI-controlled rocket variant in both modes');
@@ -56,10 +56,24 @@ try{
  for(let level=1;level<=6;level++){const r=startFlight('relaxed',level,true);const i=Math.floor(r.x/80),j=Math.floor(r.z/80),d=grid(i,j,0,level-1);assert(d.land.every(Number.isFinite)&&d.colors.every(Number.isFinite));const q=new Map(),w=new T.Group();for(let n=0;n<14;n++)stream(r,w,q,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());assert.equal(q.size,25);assert.equal(w.children.length,25);const game=createGame('relaxed',level);const distance=game.d;for(let n=0;n<450;n++)stepGame(game,1/90,{});assert(game.d>distance&&Number.isFinite(game.x));}
  report.scenarios.push('six regions: streamed tile meshes, new biome GLB instances; river simulation at all six starting levels');
  const {filmStrength,createDust,addIridescence}=await load('film.js');
- assert.equal(filmStrength[0],0);assert(filmStrength[4]>filmStrength[1]);
+ assert(filmStrength[0]>.4);assert(filmStrength[4]>filmStrength[1]); // grade visible on Bas too
+ // Regression: built index must embed GLBs as data URIs or model() atob()
+ // throws and the Blender aircraft + hinged ailerons/elevators vanish.
+ const indexHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ for(const name of ['aircraft','aileron-left','aileron-right','elevator-left','elevator-right'])
+  assert(new RegExp('"\\./models/'+name+'\\.glb":\\s*"data:model/gltf-binary;base64,').test(indexHtml),name+' GLB not embedded in index.html');
+ for(const name of ['aileron-left','aileron-right','elevator-left','elevator-right'])
+  assert(model(name)?.children.length>=1,name+' hinged surface missing');
  const dust=createDust(64);assert.equal(dust.points.geometry.attributes.position.count,64);
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
- report.scenarios.push('film grade tier strength (off on Bas), dust points, iridescent canopy hook');
+ report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
+ const {createMission,missionEvent,missionDistance,missionBriefing,MISSIONS}=await load('missions.js');
+ assert.equal(MISSIONS.length,6);
+ let m=createMission(1,0);assert(missionBriefing(m).includes('Intercept'));
+ assert.equal(missionEvent(m,'hit'),null);missionEvent(m,'hit');assert.equal(missionEvent(m,'bossDown'),'done');
+ m=createMission(3,1000);missionEvent(m,'fuel');assert.equal(missionDistance(m,1500),null);assert.equal(missionDistance(m,1801),'done');
+ m=createMission(5,0);assert.equal(missionEvent(m,'bossDown'),'done');
+ report.scenarios.push('F/A-18 missions: briefing, intercept/escort/boss objectives, bonus completion');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

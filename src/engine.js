@@ -21,7 +21,7 @@ export function islandsForChunk(index){
  if(regionAt(d)!=='islands'||riverWidth(d)<61)return [];
  return [-1,1].filter(side=>hash(index*11+side)>.18).map(side=>({d:d+(hash(index*21+side)-.5)*12,x:riverCenter(d)+side*(30+hash(index*7+side)*2),r:3.2+hash(index*17+side)*1.8,h:1.6+hash(index*3+side)*1.6}));
 }
-export const presets={relaxed:{initial:18,min:11,max:27},normal:{initial:23,min:13,max:34},fast:{initial:30,min:18,max:43}};
+export const presets={relaxed:{initial:22,min:13,max:32},normal:{initial:28,min:16,max:40},fast:{initial:35,min:21,max:50}};
 export function createGame(mode='relaxed',startLevel=1){
  const p=presets[mode]||presets.relaxed;
  const start=clamp(Math.floor(Number(startLevel)||1),1,6);

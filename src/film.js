@@ -7,23 +7,25 @@ import * as THREE from "@@vendor/three.module.min.js@@";
 // WebGPU/TSL note: ShaderMaterial/onBeforeCompile do not run on
 // WebGPURenderer, so the whole game stays WebGL2 until materials are ported
 // to TSL; this pass is the EffectComposer-style chain in miniature.
-export const filmStrength=[0,.55,.8,1,1.15];
+// Floor above zero on every tier: the grade must be visible even on Bas;
+// the Governor's DRS absorbs the cost before effects switch off.
+export const filmStrength=[.5,.72,.92,1.06,1.22];
 export function createFilm(renderer){
  let target=null,failed=false;
  const scene=new THREE.Scene();
  const camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
  const uniforms={
   tDiffuse:{value:null},uTime:{value:0},uStrength:{value:0},
-  uDusk:{value:0},uNight:{value:0},uTexel:{value:new THREE.Vector2(1/1280,1/720)}
+  uDusk:{value:0},uNight:{value:0},uCheap:{value:0},uTexel:{value:new THREE.Vector2(1/1280,1/720)}
  };
  const material=new THREE.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,
   vertexShader:`varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`
-   uniform sampler2D tDiffuse;uniform float uTime,uStrength,uDusk,uNight;uniform vec2 uTexel;
+   uniform sampler2D tDiffuse;uniform float uTime,uStrength,uDusk,uNight,uCheap;uniform vec2 uTexel;
    varying vec2 vUv;
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-   vec3 bright(vec3 c){float l=max(c.r,max(c.g,c.b));return c*smoothstep(.62,1.15,l);}
+   vec3 bright(vec3 c){float l=max(c.r,max(c.g,c.b));return c*smoothstep(.52,1.05,l);}
    void main(){
     vec2 uv=vUv;vec2 d=uv-.5;float r2=dot(d,d);
     // Lens chromatic aberration grows toward the edges (HexGL/Afterlight).
@@ -35,18 +37,20 @@ export function createFilm(renderer){
      float a=float(i)*.785398;
      vec2 off=vec2(cos(a),sin(a))*uTexel*vec2(6.,6.);
      bloom+=bright(texture2D(tDiffuse,uv+off).rgb);wsum+=1.;
-     bloom+=bright(texture2D(tDiffuse,uv+off*2.6).rgb)*.6;wsum+=.6;
+     if(uCheap<.5){bloom+=bright(texture2D(tDiffuse,uv+off*2.6).rgb)*.6;wsum+=.6;}
     }
-    col+=bloom/wsum*(.34+.30*uDusk+.18*uNight)*uStrength;
+    col+=bloom/wsum*(.52+.42*uDusk+.26*uNight)*uStrength;
     // Split-toning: teal shadows, warm highlights; stronger at dusk.
     float lum=dot(col,vec3(.2126,.7152,.0722));
     vec3 shadowTint=mix(vec3(.92,1.02,1.08),vec3(.88,.96,1.12),uDusk);
     vec3 highTint=mix(vec3(1.06,1.0,.92),vec3(1.12,.94,.80),uDusk);
     col*=mix(vec3(1.),mix(shadowTint,highTint,smoothstep(.08,.85,lum)),uStrength);
     // Gentle S-curve for filmic contrast.
-    col=mix(col,col*col*(3.-2.*col),.16*uStrength);
+    col=mix(col,col*col*(3.-2.*col),.30*uStrength);
+    // Saturation lift so the grade reads at a glance, not only in corners.
+    col=mix(vec3(lum),col,1.+.27*uStrength);
     // Vignette.
-    col*=1.-smoothstep(.28,1.05,r2*2.2)*.34*uStrength;
+    col*=1.-smoothstep(.24,1.02,r2*2.2)*.42*uStrength;
     // Animated grain, mostly in shadows (Afterlight bodycam feel, subtle).
     float grain=hash(uv*vec2(1920.,1080.)+fract(uTime)*371.)-.5;
     col+=grain*.028*uStrength*(1.-smoothstep(0.,.7,lum));
@@ -56,21 +60,22 @@ export function createFilm(renderer){
  });
  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);
  quad.frustumCulled=false;scene.add(quad);
- function ensure(){
+ function ensure(quality){
   const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
-  if(!target||target.width!==size.x||target.height!==size.y){
+  const samples=quality>=3?4:quality>=1?2:0;
+  if(!target||target.width!==size.x||target.height!==size.y||target.samples!==samples){
    target?.dispose();
-   target=new THREE.WebGLRenderTarget(size.x,size.y,{samples:4,type:THREE.HalfFloatType});
+   target=new THREE.WebGLRenderTarget(size.x,size.y,{samples,type:THREE.HalfFloatType});
    uniforms.uTexel.value.set(1/size.x,1/size.y);
   }
   uniforms.tDiffuse.value=target.texture;
  }
  return {
   uniforms,
-  render(scene3d,camera3d,strength,time,dusk,night){
+  render(scene3d,camera3d,strength,time,dusk,night,quality=3){
    if(failed||strength<=0){renderer.render(scene3d,camera3d);return;}
    try{
-    ensure();
+    ensure(quality);uniforms.uCheap.value=quality<=1?1:0;
     uniforms.uStrength.value=strength;uniforms.uTime.value=time;
     uniforms.uDusk.value=dusk;uniforms.uNight.value=night;
     renderer.setRenderTarget(target);renderer.render(scene3d,camera3d);

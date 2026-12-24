@@ -8,7 +8,7 @@ export function mixRGB(a,b,c,w){
  return a.map((v,i)=>Math.round(v*w.day+b[i]*w.night+c[i]*w.rain));
 }
 export function cssColor(a,b,c,w){return 'rgb('+mixRGB(a,b,c,w).join(',')+')';}
-export const DAY_FOG=[183,218,217],NIGHT_FOG=[42,62,92],RAIN_FOG=[121,153,159];
+export const DAY_FOG=[124,186,200],NIGHT_FOG=[42,62,92],RAIN_FOG=[121,153,159];
 export function fogColor(w){let m=mixRGB(DAY_FOG,NIGHT_FOG,RAIN_FOG,w);for(const [weight,shade] of [[w.dusk,[218,155,132]],[w.snow,[160,200,215]],[w.dust,[202,159,108]]])m=m.map((v,i)=>v*(1-weight)+shade[i]*weight);return new THREE.Color().setRGB(m[0]/255,m[1]/255,m[2]/255,THREE.SRGBColorSpace);}
 export function createSkyMaterial(){
  const loader=new THREE.TextureLoader(),cloud=loader.load(globalThis.rgAssets['./textures/clouds.webp']);cloud.wrapS=cloud.wrapT=THREE.RepeatWrapping;cloud.colorSpace=THREE.SRGBColorSpace;
@@ -21,7 +21,7 @@ export function createSkyMaterial(){
    float h(vec2 p){return fract(sin(dot(p,vec2(17.31,97.7)))*43758.5453);}
    void main(){
     vec3 n=normalize(vDir);float y=max(n.y,0.);
-    vec3 day=mix(vec3(.69,.85,.85),vec3(.11,.48,.72),pow(y,.45));
+    vec3 day=mix(vec3(.86,.90,.84),vec3(.05,.38,.72),pow(y,.38));day=mix(vec3(.98,.88,.70),day,smoothstep(0.,.14,y));
     vec3 night=mix(vec3(.12,.20,.31),vec3(.009,.025,.075),pow(y,.42));
     vec3 rain=mix(vec3(.44,.55,.57),vec3(.16,.23,.30),pow(y,.45));
     vec3 sky=mix(mix(day,night,uNight),rain,uRain);
@@ -36,7 +36,7 @@ export function createSkyMaterial(){
     cloudColor=mix(cloudColor,vec3(.82,.37,.20)*(.6+cl.r*.55),uDusk);cloudColor=mix(cloudColor,vec3(.75,.49,.26),uDust*.8);
     sky=mix(sky,cloudColor,clamp(amount+uRain*.26*smoothstep(0.,.20,y),0.,.93));
     vec3 s=normalize(vec3(-.25,mix(.39,.085,uDusk),-.9));float sun=max(0.,dot(n,s));
-    sky+=vec3(1.,.85,.58)*(pow(sun,230.)*2.+pow(sun,22.)*.09)*(1.-uNight)*(1.-uRain*.88);
+    sky+=vec3(1.,.85,.58)*(pow(sun,340.)*3.2+pow(sun,90.)*.55+pow(sun,18.)*.13)*(1.-uNight)*(1.-uRain*.88);
     vec3 moon=normalize(vec3(-.18,.37,-.92));float md=dot(n,moon);
     sky+=vec3(.65,.82,1.)*(smoothstep(.9988,.9992,md)*1.6+pow(max(0.,md),100.)*.11)*uNight;
     vec2 stars=floor(vec2(atan(n.z,n.x),asin(n.y))*170.);

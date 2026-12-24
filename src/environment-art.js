@@ -8,10 +8,10 @@ export function forestCoverage(x,z){
 }
 export function terrainRGB(x,z,h,slope=0,snow=0,dust=0,region=0){
  const n=wave(x,z);
- const sand=mix([175,153,111],[218,199,155],.47+n*.25);
- const meadow=mix([65,91,47],[119,142,76],.53+n*.36);
- const pine=mix([38,72,48],[76,108,66],.48+n*.36);
- const rock=mix([97,102,90],[146,142,123],.5+n*.26);
+ const sand=mix([186,152,96],[232,204,146],.47+n*.25);
+ const meadow=mix([44,102,38],[116,168,62],.53+n*.36);
+ const pine=mix([18,74,42],[52,124,62],.48+n*.36);
+ const rock=mix([84,92,96],[158,152,134],.5+n*.26);
  let rgb=mix(sand,meadow,smooth(.25,2.4,h));
  rgb=mix(rgb,pine,smooth(4,13,h)*(.45+.45*forestCoverage(x,z)));
  rgb=mix(rgb,rock,Math.max(smooth(16,35,h),smooth(.47,1.35,slope)*smooth(2,8,h)));
