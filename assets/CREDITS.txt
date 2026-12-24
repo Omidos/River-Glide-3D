@@ -1,0 +1,36 @@
+River Glide 3D
+Bearbetade ljud och 3D-modell under CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Boulder 01, Poly Haven, förenklad geometri
+https://polyhaven.com/a/boulder_01
+Skott, michorvath
+https://freesound.org/people/michorvath/sounds/427597/
+Skott, ajhartman42295
+https://freesound.org/people/ajhartman42295/sounds/668071/
+Explosion, inspelad av Ñado, redigerad av qubodup
+https://freesound.org/people/qubodup/sounds/843249/
+
+Three.js, MIT, se vendor/LICENSE
+
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

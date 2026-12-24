@@ -1,0 +1,86 @@
+// Recorded CC0 effects with procedural fallback.
+import {acoustics,shotGain} from "@@mix.js@@";
+let gunBus,filter,echo,wet,room=acoustics({},true),lastGun=-10,count=0,duckUntil=0;
+export function environment(w,water,tunnel=false){
+ room=acoustics(w,water);
+ if(tunnel)Object.assign(room,{delay:.09,echo:.36,cutoff:5100,tunnel:true});
+ if(!ctx)return;
+ const t=ctx.currentTime;
+ filter.frequency.setTargetAtTime(room.cutoff,t,.12);
+ wet.gain.setTargetAtTime(room.echo,t,.16);
+ echo.delayTime.setTargetAtTime(room.delay,t,.22);
+}
+function priority(seconds){
+ if(!ctx||!enabled)return;
+ const t=ctx.currentTime,g=gunBus.gain;
+ duckUntil=Math.max(t+seconds,duckUntil);
+ g.cancelScheduledValues(t);g.setTargetAtTime(.14,t,.006);
+ g.setTargetAtTime(1,duckUntil,.19);
+}
+let volume=.65;export function setVolume(n){volume=n*.008;if(master&&enabled)master.gain.setTargetAtTime(volume,ctx.currentTime,.02)}
+let ctx,master,noise,enabled=false,lastBeat=-1;
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+function init(){
+ if(ctx)return ctx;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ ctx=new AC();master=ctx.createGain();master.gain.value=volume;const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-12;compressor.knee.value=9;compressor.ratio.value=5;compressor.attack.value=.004;compressor.release.value=.15;master.connect(compressor).connect(ctx.destination);
+ gunBus=ctx.createGain();filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=room.cutoff;
+ echo=ctx.createDelay();wet=ctx.createGain();wet.gain.value=room.echo;echo.delayTime.value=room.delay;
+ filter.connect(gunBus).connect(master);filter.connect(echo).connect(wet).connect(gunBus);
+ noise=ctx.createBuffer(1,ctx.sampleRate*1.1,ctx.sampleRate);const data=noise.getChannelData(0);let prev=0;
+ for(let i=0;i<data.length;i++){prev=(prev+Math.random()*.32-.16)*.79;data[i]=clamp(prev*3+(Math.random()*2-1)*.65,-1,1);}
+ for(const [name,file] of files)file.then(bytes=>bytes&&ctx.decodeAudioData(bytes)).then(buf=>{if(buf)bank.set(name,buf)}).catch(()=>{});
+ return ctx;
+}
+export function audioEnabled(on){enabled=on;if(on){try{init()?.resume();if(master)master.gain.setTargetAtTime(volume,ctx.currentTime,.015);}catch{}}else if(master)master.gain.setTargetAtTime(.0001,ctx.currentTime,.02);}
+function pulse(freq,end,len,type,vol,delay=0){
+ if(!enabled)return;const c=init();if(!c)return;const t=c.currentTime+delay,osc=c.createOscillator(),gain=c.createGain();osc.type=type;
+ osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(28,end),t+len);
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(vol,t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+len);
+ osc.connect(gain).connect(master);osc.start(t);osc.stop(t+len+.01);
+}
+function burst(len,cut,volume,delay=0){
+ if(!enabled)return;const c=init();if(!c)return;const t=c.currentTime+delay,src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+ src.buffer=noise;filter.type='lowpass';filter.frequency.setValueAtTime(cut,t);filter.frequency.exponentialRampToValueAtTime(Math.max(100,cut*.22),t+len);filter.Q.value=.55;
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.004);gain.gain.exponentialRampToValueAtTime(.0001,t+len);
+ src.connect(filter).connect(gain).connect(master);src.start(t,Math.random()*.08);src.stop(t+len+.02);
+}
+const bank=new Map();
+const files=['cannon','cannon2','fighter','drone','boat','impact','boss'].map(name=>[name,fetch(globalThis.rgAssets['./sounds/'+name+'.wav']).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]);
+let alternating=0;
+function play(name,volume,delay=0){
+ if(!enabled)return true;
+ const buf=bank.get(name);if(!buf||!ctx)return false;
+ const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=buf;
+ const shot=name.startsWith('cannon');
+ src.playbackRate.value=(.95+Math.random()*.10)*room.pitch*(shot?1-.008*Math.min(count,9):1);gain.gain.value=volume;
+ src.connect(gain).connect(shot?filter:master);src.start(ctx.currentTime+delay);return true;
+}
+export function gun(twin=false){
+ if(!enabled||!ctx)return;
+ const t=ctx.currentTime,gap=t-lastGun;
+ if(gap<.055)return;
+ count=gap<.43?count+1:0;lastGun=t;
+ const name=alternating++%2?'cannon':'cannon2',v=shotGain(gap,count)*(twin?.8:1);
+ if(!play(name,v)&&t>duckUntil){burst(.09,2400,v*.42);pulse(162,66,.12,'sine',v*.34);}
+ if(twin)play(name==='cannon'?'cannon2':'cannon',v*.53,.045);
+}
+export function splash(){burst(.15,2400,.095);pulse(240,70,.09,'sine',.04)}
+export function boom(kind){
+ priority(kind==='boss'?1.25:.63);
+ if(room.tunnel)play('impact',.42,.115);
+ if(kind==='boss'||kind==='bridge')play('boat',.36,.16+Math.random()*.15);
+ if(kind==='boat')burst(.65,3300,.16,.19);
+ if(!play(kind==='bridge'?'fighter':kind,kind==='boss'?1.13:.92)){
+  burst(.64,1750,.54);pulse(107,38,.51,'sine',.42);
+ }
+}
+export function signal(freq=440,len=.12,vol=.09){pulse(freq,freq*.89,len,'sine',vol);}
+export function impact(){priority(.42);if(play("impact",.85))return;burst(.22,850,.28);pulse(105,35,.28,'sine',.32)}
+export function resetMusic(){lastBeat=-1;}
+export function ambient(elapsed,mission){
+ if(!enabled)return;const beat=Math.floor(elapsed*2.35);if(beat===lastBeat)return;lastBeat=beat;
+ const note=mission.notes[beat%mission.notes.length],freq=440*2**((note-69)/12);
+ pulse(freq,freq*.999,.33,'sine',.021);
+ if(beat%4===0)pulse(freq/2,freq/2,.67,'triangle',.028);
+}

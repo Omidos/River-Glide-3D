@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122b36">
+<link rel="icon" href="data:,"><title>River Glide 3D</title>
+<style>:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:600;--lime:#d8f6a0;--muted:#a1b9b8;--panel:#10292fdc}
+*{box-sizing:border-box}html,body,#game{width:100%;height:100%;margin:0;overflow:hidden;background:#10292f}button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible,#viewport:focus-visible{outline:2px solid #d8f6a0;outline-offset:3px}#game{position:relative;isolation:isolate}#viewport{position:absolute;inset:0;outline:none}#viewport canvas{display:block;width:100%;height:100%;touch-action:none}.top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 26px;background:linear-gradient(180deg,#0b242ee8,#0b242e88 78%,transparent);pointer-events:none;z-index:3}.brand{display:flex;align-items:center;gap:11px;letter-spacing:-.05em;font-size:23px;line-height:1;font-weight:950;white-space:nowrap;color:#f2f6e8}.brand span{color:var(--lime)}.brand small{display:block;font-size:10px;letter-spacing:.23em;color:var(--muted);margin-top:7px}.mark{width:31px;height:34px;display:grid;align-content:center;transform:skewY(-18deg);gap:4px}.mark span{background:var(--lime);height:5px;border-radius:1px}.mark span:nth-child(2){width:82%}.mark span:nth-child(3){width:55%}.metrics{display:flex;align-items:center;gap:30px}.metric{min-width:77px}.metric label{font-size:11px;letter-spacing:.16em;color:#d0e0d9;display:block;margin-bottom:6px;white-space:nowrap}.metric strong{font-family:ui-monospace,monospace;font-size:25px;font-weight:800;letter-spacing:.03em;color:white;line-height:1}.fuel{width:clamp(110px,16vw,240px)}.fuel label{display:flex;justify-content:space-between;gap:10px}.fuel-track{height:12px;border:1px solid #d9e8bc66;border-radius:4px;background:#081e27a8;padding:2px;box-shadow:0 2px 6px #0005}.fuel-track div{height:100%;background:var(--lime);border-radius:1px;transition:width .14s linear;box-shadow:0 0 12px #d8f6a060}.lives{font-size:22px;letter-spacing:3px;color:#ffb477;white-space:nowrap;line-height:1}.actions{display:flex;gap:8px;pointer-events:auto}.icon{width:40px;height:40px;border:1px solid #b1c6be50;background:#102a31b8;border-radius:9px;font-size:21px;display:grid;place-items:center}.icon:hover{background:#36575a}.side-info{position:absolute;top:112px;left:25px;display:flex;flex-direction:column;gap:12px;border-left:2px solid #eef5d580;padding-left:13px;text-shadow:0 2px 4px #092926}.side-info small{display:block;font-size:10px;letter-spacing:.13em;color:#f5f6e5}.side-info span{font-size:26px;font-family:ui-monospace,monospace;font-weight:900;color:#fff}.divider{height:1px;width:50px;background:#ffffff40}.overlay{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:linear-gradient(90deg,#051c2b65,#051c2b25),linear-gradient(0deg,#09263166,transparent);padding:94px 15px 50px}.overlay[hidden]{display:none}.panel{width:min(440px,100%);background:linear-gradient(145deg,#10292fef,#10292fd9);border:1px solid #cfe4c35c;border-radius:20px;padding:32px;text-align:left;box-shadow:0 25px 100px #06172480;backdrop-filter:blur(8px)}.eyebrow{font-size:11px;letter-spacing:.15em;font-weight:800;color:#b9d1c9}.panel h1{font-size:clamp(40px,6.2vw,57px);font-weight:950;letter-spacing:-.085em;line-height:1;margin:13px 0 16px;color:#f6faf1}.panel h1 span{display:inline-block;color:var(--lime);font-size:.51em;letter-spacing:-.07em;margin-left:10px;vertical-align:top;transform:translateY(4px)}.panel p{font-size:16px;line-height:1.55;color:#bfd0cb;max-width:340px;margin:0 0 24px;font-weight:500}.primary{border:0;background:var(--lime);color:#152f2c;font-weight:900;width:100%;padding:16px 20px;font-size:18px;border-radius:10px;box-shadow:0 8px 20px #0003}.primary:hover:not(:disabled){background:#ecffc6}.mode{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#c7d8ce;margin-top:16px}.mode select{border:1px solid #6f8e87;background:#15363c;border-radius:6px;padding:8px 12px;min-width:115px}.instructions{border-top:1px solid #c6dbcb30;padding-top:17px;margin-top:20px;display:flex;gap:11px;flex-wrap:wrap;font-size:12px;color:#c8d9d0}.instructions span{display:flex;align-items:center;gap:4px}kbd{font:600 11px ui-monospace,monospace;background:#153638c9;border:1px solid #9db8a64d;border-radius:4px;padding:3px 5px;color:#e5f1df}.results{display:flex;gap:32px;margin:0 0 20px}.results[hidden]{display:none}.results small{display:block;color:#a1b9b8;letter-spacing:.13em;font-size:11px}.results strong{font:800 25px ui-monospace,monospace;color:#e4ffb2}.touch{display:none;position:absolute;left:14px;right:14px;bottom:40px;justify-content:space-between;z-index:1;pointer-events:none}.touch div{display:flex;gap:6px}.touch button{width:49px;height:52px;background:#11353fbf;border:1px solid #e0f1cd77;border-radius:12px;color:white;font-size:23px;pointer-events:auto;touch-action:none}.touch .fire{width:68px;font-size:12px;color:#182f2c;background:#d8f6a0dd;font-weight:900}.touch button:active,.touch button.held{background:#e8f9c8;color:#182f2c}footer{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 26px;color:#e1eee0;background:linear-gradient(0deg,#152f36c9,transparent);font-size:12px;text-shadow:0 1px 5px #0e292e;pointer-events:none}#zone{font:700 12px ui-monospace,monospace;letter-spacing:.15em}#notice{position:absolute;left:50%;top:23%;transform:translateX(-50%);z-index:1;background:#0c333add;color:#e7ffbd;font-size:15px;font-weight:800;border-radius:30px;padding:10px 18px;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}#notice.visible{opacity:1}
+@media(max-width:850px){.top{gap:12px;padding:14px}.metrics{gap:13px}.brand{font-size:17px}.brand .mark{display:none}.brand small{font-size:9px}.metric{min-width:50px}.metric label{font-size:9px}.metric strong{font-size:19px}.lives{font-size:17px;letter-spacing:1px}.icon{width:34px;height:34px;font-size:17px}.actions{gap:4px}.side-info{left:15px;top:95px}.fuel{width:115px}.best{display:none}}
+@media(max-width:600px){.top{display:grid;grid-template-columns:1fr auto;gap:11px;padding:13px 13px 23px}.metrics{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:12px}.actions{grid-column:2;grid-row:1}.metric strong{font-size:21px}.fuel{flex:1;max-width:160px}.side-info{top:126px}.side-info span{font-size:20px}.overlay{padding:140px 15px 100px}.panel{padding:24px}.panel h1{font-size:44px}.panel p{font-size:15px;margin-bottom:18px}.instructions{display:none}.touch{display:flex;bottom:36px}footer{padding:10px 14px;justify-content:flex-end}footer>span:first-child{display:none}}
+@media(pointer:coarse){.touch{display:flex}}
+@media(max-height:500px){.overlay{padding:66px 10px 25px}.panel{padding:16px 22px}.panel h1{font-size:37px;margin:6px 0}.panel p{font-size:14px;margin-bottom:10px}.instructions{display:none}.mode{margin-top:10px}.primary{padding:11px}.eyebrow{font-size:10px}.top{padding:9px 13px}.side-info{top:80px}}
+
+.combat{position:absolute;top:110px;right:26px;text-align:right;color:#eef8e9;display:grid;gap:6px;font-size:13px;font-weight:700;text-shadow:0 2px 6px #06212d}.combat>span{font-size:14px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.combat #rollStatus{color:#d8f6a0}.combat #weaponStatus{color:#b4ecff}.boss-hud{position:absolute;top:95px;left:50%;transform:translateX(-50%);width:min(360px,44vw);background:#10292fe8;padding:10px 12px;border:1px solid #ffc19383;border-radius:8px;z-index:1}.boss-hud[hidden]{display:none}.boss-hud>div:first-child{display:flex;justify-content:space-between;font-size:11px;color:#ffce9d;letter-spacing:.1em;font-weight:800}.boss-track{height:8px;background:#351e1c;border-radius:4px;overflow:hidden;margin-top:8px}.boss-track i{height:100%;display:block;background:linear-gradient(90deg,#db7047,#ffc87a);width:100%;transition:width .12s}.roll-touch{font-size:24px!important}.instructions{gap:9px}.panel{width:min(465px,100%)}@media(max-width:600px){.combat{top:128px;right:13px;font-size:11px}.combat>span{font-size:12px}.boss-hud{top:110px;width:40vw;padding:6px}.boss-hud>div:first-child{font-size:8px;letter-spacing:0}.touch{gap:5px}.touch button{width:42px}.touch .fire{width:59px}}
+
+#viewport .weather-layer{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1}.level-indicator{display:grid;gap:4px;justify-items:end;color:#f1f5df}.level-indicator b{font-size:13px;font-weight:800}.level-track{width:91px;height:4px;border-radius:4px;background:#1a3b4caf;overflow:hidden}.level-track i{height:100%;background:#c9f49c;display:block;width:0%;transition:width .1s}.start-level{margin-top:8px}.panel{padding:27px 32px}.panel p{margin-bottom:20px}.panel .mode{margin-top:11px}@media(max-height:530px){.panel{padding:14px 20px}.start-level{margin-top:5px}.panel .mode{margin-top:5px}.panel p{margin-bottom:8px}}@media(max-width:600px){.panel{padding:23px}.level-indicator b{font-size:11px}}
+/* Keep the flight path and horizon clear. HUD becomes a compact corner display. */
+#game.playing .top{background:none;padding:14px 18px;align-items:flex-start;justify-content:space-between}
+#game.playing .brand{display:none}
+#game.playing .metrics{display:grid;grid-template-columns:94px 94px;gap:8px 8px;padding:10px 12px;background:#10292fd1;border:1px solid #cfe4c33a;border-radius:11px;backdrop-filter:blur(5px)}
+#game.playing .metric{min-width:0}
+#game.playing .metric label{font-size:11px;letter-spacing:.07em;margin-bottom:4px}
+#game.playing .metric strong{font-size:22px}
+#game.playing .metric.fuel{width:100%;grid-column:1 / -1}
+#game.playing .metric:last-child{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between}
+#game.playing .metric:last-child label{margin:0}
+#game.playing .lives{font-size:18px;letter-spacing:1px}
+#game.playing .side-info{left:18px;top:163px;gap:8px}
+#game.playing .side-info span{font-size:21px}
+#game.playing .combat{right:18px;top:67px}
+#game.playing .boss-hud{top:160px;left:auto;right:18px;transform:none;width:min(215px,37vw)}
+#game.playing #notice{top:auto;bottom:60px;font-size:13px}
+#game.playing footer{background:none}
+@media(max-width:600px){
+ #game.playing .top{padding:9px}
+ #game.playing .metrics{grid-template-columns:70px 70px;padding:7px;gap:5px}
+ #game.playing .metric strong{font-size:17px}
+ #game.playing .metric label{font-size:10px}
+ #game.playing .side-info{top:140px;left:9px}
+ #game.playing .combat{right:9px;top:60px}
+ #game.playing .boss-hud{right:9px;top:131px}
+ #game.playing #notice{bottom:105px}
+}
+#game [hidden]{display:none!important}
+.panel{max-height:calc(100dvh - 110px);overflow:auto}
+#wifi{margin-top:16px;font-size:14px;color:#dcf7aa}#wifi summary{cursor:pointer}#wifi p{font-size:14px;margin:9px 0}#wifi a{color:inherit}
+#connection{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);z-index:2;background:#10292fe8;border-radius:10px;padding:12px 17px;color:white;text-align:center}
+#network{margin-bottom:14px}
+@media(max-height:540px){.overlay{padding:55px 10px 10px}.panel{max-height:calc(100dvh - 68px)}}
+#game.playing #notice{max-width:90vw;text-align:center;white-space:normal}
+/* Keep press-and-hold gestures inside the game. Menus remain scrollable. */
+#game.playing,#game.playing *,#game button,#game button *{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;
+ -webkit-tap-highlight-color:transparent;
+}
+#game.playing{overscroll-behavior:none;touch-action:none}
+#game:not(.playing) .touch{display:none}
+#game svg{pointer-events:none;vertical-align:middle}
+.instructions svg{width:17px;height:17px}
+.touch button{display:grid;place-items:center;padding:0}
+.touch .fire{border-radius:50%;height:62px;width:62px;align-self:center;box-shadow:0 2px 9px #0e292e66}
+.touch .fire svg{width:32px;height:32px}
+.touch .fire.held{background:#fff8ce;transform:scale(.92)}
+.touch div{align-items:center}
+@media(pointer:coarse){footer>span:first-child,.instructions{display:none}}
+@media(max-width:365px){.touch{left:6px;right:6px}.touch div{gap:4px}.touch button{width:39px}.touch .fire{width:52px;height:52px}}
+@media(pointer:coarse){
+ #rollStatus{display:none}
+ #game.rolling .roll-touch{opacity:.55}
+}
+@media(any-pointer:coarse){.touch{display:flex}}
+.touch{
+ align-items:center;
+ left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));
+ bottom:max(30px,calc(env(safe-area-inset-bottom) + 14px));
+}
+#stick{
+ width:clamp(110px,32vmin,158px);aspect-ratio:1;position:relative;
+ border-radius:50%;pointer-events:auto;touch-action:none;flex:none;
+ background:#102a3138;box-shadow:inset 0 0 0 4px #ffffffbc,0 1px 5px #0e292e66;
+}
+#stick span{
+ position:absolute;inset:34%;border-radius:50%;pointer-events:none;
+ background:#102a3166;box-shadow:inset 0 0 0 4px white,0 1px 4px #102a3180;
+ transition:transform .12s ease-out;
+}
+#stick.active span{transition:none;background:#d8f6a05c;box-shadow:inset 0 0 0 4px #e2ffad,0 1px 4px #102a3180}
+@media(max-height:460px) and (any-pointer:coarse){
+ #game.playing .side-info{display:none}
+ #game.playing #notice{bottom:38px;max-width:42vw}
+}
+@media(max-width:600px){
+ #game.playing #notice{bottom:calc(46px + clamp(110px,32vmin,158px) + env(safe-area-inset-bottom))}
+}
+#newFlight{border:1px solid #d8f6a06b;border-radius:12px;background:#183c43;color:white;padding:10px 20px;margin-top:12px}
+#game.playing .combat{top:68px}
+@media(pointer:coarse){#game.playing footer{display:none}}
+</style>
+<style>:root{--lime:#a4ffac;--amber:#ffd478;--ink:#091910;--rule:1px solid #91ff9b38}
+#game,.panel,button,select,#config{font-family:"Lucida Console",Consolas,monospace}
+#game:not(.playing) :is(.top,.combat,.side-info,footer),#game.playing footer,#game.open .side-info{display:none}
+#game .overlay{padding:4vh 6vw;justify-items:start;background:linear-gradient(90deg,#010e07eb,#05170992 36%,transparent 80%)}
+#game .panel{width:min(415px,100%);max-height:92dvh;background:#0218098c;color:var(--lime);border:0;border-left:2px solid #98ff9a82;border-radius:0;box-shadow:none;padding:clamp(16px,3vw,34px);backdrop-filter:blur(6px)}
+#game .panel h1{font-size:clamp(29px,4vw,47px);letter-spacing:-.05em;color:#e5ffe7;line-height:1.1;margin:10px 0}
+#game .panel h1 span{color:var(--lime)}
+#game .panel p{font-size:14px;color:#c3dfca;margin:10px 0}
+#game .mode{color:#caffd5;margin:12px 0}
+#game .panel select,#game .icon,#game #newFlight,#tune,#config select{background:#071d10cf;border:1px solid #91ff9b66;color:var(--lime);border-radius:1px;padding:9px}
+#game .primary,#tune,#game #newFlight{width:100%;margin:5px 0;text-transform:uppercase;letter-spacing:.08em;font-size:15px;min-height:44px;border-radius:0}
+#game .primary{background:linear-gradient(90deg,#ffbc4270,#fbd07015);border-left:4px solid var(--amber);color:#fff3ce;box-shadow:none;text-shadow:0 0 7px #ffd47888}
+#game button:hover,#config button:hover{color:var(--amber);background-color:#b393372e}
+#game.playing .metrics{background:#011e1170;backdrop-filter:none;border:var(--rule);border-radius:0;gap:4px;padding:6px;grid-template-columns:74px 74px}
+#game.playing .metrics :is(strong,label,.lives),#game.playing .combat *{color:#afffbd;text-shadow:0 1px 3px #002c15}
+#game.playing .metrics strong{font-size:15px}
+#game.playing .top{display:flex}
+#config{color:#bbffc5;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:8vh 11vw;border:none;background:linear-gradient(#102419df,#001005f5);backdrop-filter:blur(10px);user-select:none;touch-action:pan-y;font-weight:400}
+#config::backdrop{background:#00150850}
+#config[open]{display:grid;grid-template-columns:30% 1fr;grid-template-rows:auto 1fr auto;gap:5vh 4vw}
+#config :is(h1,h2,button){text-align:left;text-transform:uppercase;color:var(--lime);font-weight:400;letter-spacing:.04em;text-shadow:0 0 9px #60fa764f}
+#config h1{grid-column:1/-1;font-size:clamp(24px,3vw,42px);margin:0}
+#config nav{border-left:var(--rule)}
+#config button{background:none;border:none;padding:11px 16px;display:block;width:100%;font-size:clamp(15px,1.35vw,22px)}
+#config button[aria-pressed=true]{color:#fffce2;background:linear-gradient(90deg,#fba94359,transparent);box-shadow:inset 4px 0 var(--amber)}
+#config h2{font-size:15px;padding-bottom:14px;border-bottom:var(--rule)}
+#config label{display:grid;align-items:center;grid-template-columns:48% 35% 17%;border-bottom:1px solid #92ff9a18;min-height:54px;font-size:clamp(13px,1.1vw,18px)}
+#config input{accent-color:var(--amber);margin:0;width:100%;height:28px;cursor:pointer}
+#config input[type=checkbox]{width:21px;accent-color:var(--lime)}
+#config output{text-align:right}
+#config small{align-self:center;text-align:right;color:#9be5a6}
+@media(max-width:780px),(max-height:510px){
+ #config{padding:4vh 5vw}
+ #config[open]{display:block}
+ #config nav{display:flex;flex-wrap:wrap;margin:12px 0}
+ #config button{width:auto;font-size:13px;padding:10px}
+ #config label{grid-template-columns:44% 36% 20%;min-height:45px}
+ #config select{padding:5px}
+ #config h2{display:none}
+ #config #back{margin-top:10px}
+ #game .overlay{justify-items:center}
+}
+@media(any-pointer:coarse){
+ #game.playing .metrics{display:flex;gap:9px;align-items:center;flex-wrap:wrap;max-width:65vw}
+ #game.playing .metrics .best,#game.playing .metric:last-child label{display:none}
+ #game.playing .metrics .fuel{width:72px}
+ #game.playing .metrics label{font-size:9px}
+}
+</style>
+</head>
+<body>
+<main id="game">
+  <div id="viewport" aria-label="River Glide 3D, spelområde" tabindex="0"></div>
+  <header class="top">
+    <div class="brand"><div class="mark"><span></span><span></span><span></span></div><div>RIVER<span>GLIDE</span><small>3D · AIR STRIKE</small></div></div>
+    <div class="metrics">
+      <div class="metric"><label>POÄNG</label><strong id="score">00000</strong></div>
+      <div class="metric best"><label>REKORD</label><strong id="best">00000</strong></div>
+      <div class="metric fuel"><label>BRÄNSLE <span id="fuelText">100%</span></label><div class="fuel-track"><div id="fuelFill"></div></div></div>
+      <div class="metric"><label>LIV</label><div id="lives" class="lives" aria-label="3 liv">♥ ♥ ♥</div></div>
+    </div>
+    <div class="actions"><button id="sound" class="icon" aria-label="Stäng av ljud" title="Ljud på">♫</button><button id="pause" class="icon" aria-label="Pausa" title="Pausa (P)" disabled>Ⅱ</button><button id="full" class="icon" aria-label="Helskärm" title="Helskärm">⛶</button></div>
+  </header>
+  <div class="side-info"><div><small>FART</small><span id="speed">65</span><small>KM/H</small></div><div class="divider"></div><div><small>FLUGET</small><span id="distance">0</span><small>M</small></div></div>
+  <div id="combat" class="combat"><span id="region">Floddalen</span><div class="level-indicator"><b id="levelName">Nivå 1 · Dag</b><div class="level-track"><i id="levelFill"></i></div></div><div id="rollStatus">Roll redo</div><div id="weaponStatus" hidden></div></div>
+  <div id="bossHUD" class="boss-hud" hidden><div><span id="bossName">BOSS</span><span id="bossHP"></span></div><div class="boss-track"><i id="bossFill"></i></div></div>
+  <div id="connection" hidden></div><div id="notice" role="status" aria-live="polite"></div>
+  <section id="overlay" class="overlay">
+    <div class="panel">
+      <div class="eyebrow">AIR STRIKE</div>
+      <h1 id="headline">River Glide<span>3D</span></h1>
+      <p id="subtitle">Följ floden eller välj din egen kurs.</p>
+      <div id="results" class="results" hidden><div><small>POÄNG</small><strong id="finalScore">0</strong></div><div><small>STRÄCKA</small><strong id="finalDistance">0 m</strong></div></div>
+      <div class="mode" id="network" hidden><label for="match">Wifi</label><select id="match"><option value="coop">Samarbete</option><option value="vs">Duell · först till 5</option></select></div>
+      <div class="mode"><label for="route">Flygläge</label><select id="route"><option value="open" selected>Flyg och skjut</option><option value="peace">Fri flygning</option><option value="river">Flodbanan</option></select></div>
+      <button id="newFlight" hidden>Ny flygning</button>
+      <button id="start" class="primary" disabled>Laddar spelet…</button>
+      <button id="tune">Inställningar</button>
+      <div class="mode"><label for="difficulty">Tempo</label><select id="difficulty"><option value="relaxed">Lugnt</option><option value="normal">Normalt</option><option value="fast">Snabbt</option></select></div>
+      <div class="mode start-level"><label for="startLevel">Startnivå</label><select id="startLevel"><option value="1">1 · Floddalen</option><option value="2">2 · Stilla havet</option><option value="3">3 · Nattattack</option><option value="4">4 · Stormen</option><option value="5">5 · Arktis</option><option value="6">6 · Öknen</option></select></div><div class="instructions"><span><kbd>←</kbd><kbd>→</kbd> Styr</span><span><kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Höjd</span></span><span aria-label="Skjut med mellanslag"><kbd>SPACE</kbd> <svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span><kbd>SHIFT</kbd> Roll</span></div>
+    </div>
+  </section>
+  <div class="touch">
+    <div id="stick" role="group" aria-label="Styrspak"><span aria-hidden="true"></span></div>
+    <div><button data-key="Space" class="fire" aria-label="Skjut"><svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button><button data-key="ShiftLeft" class="roll-touch" aria-label="Roll"><svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6M8 13l4-2 4 2"/></svg></button></div></div>
+  <footer><span><kbd>←</kbd><kbd>→</kbd> Styr · <kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Höjd</span> · <kbd>SPACE</kbd> ◎ · <kbd>SHIFT</kbd> Roll · <kbd>P</kbd> Paus</span><span id="zone">SEKTOR 01</span></footer>
+</main>
+<dialog id="config" aria-label="Inställningar"><h1>Inställningar</h1><nav></nav><section></section><button id="back">Tillbaka</button><small></small></dialog>
+<!-- GAME_BUNDLE --><template id="credits">River Glide 3D
+Bearbetade ljud och 3D-modell under CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Boulder 01, Poly Haven, förenklad geometri
+https://polyhaven.com/a/boulder_01
+Skott, michorvath
+https://freesound.org/people/michorvath/sounds/427597/
+Skott, ajhartman42295
+https://freesound.org/people/ajhartman42295/sounds/668071/
+Explosion, inspelad av Ñado, redigerad av qubodup
+https://freesound.org/people/qubodup/sounds/843249/
+
+Three.js, MIT, se vendor/LICENSE
+
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+</template>
+</body></html>

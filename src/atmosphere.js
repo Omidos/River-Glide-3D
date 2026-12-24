@@ -1,0 +1,115 @@
+import {hash,clamp} from "@@engine.js@@";
+export function followTurn(g,dt,steer){
+ // Roll before turning. The camera follows the bank with a longer time constant.
+ g.turn+=(steer-g.turn)*(-Math.expm1(-(steer===0?6.6:5.8)*dt));
+ g.vx=g.turn*13;
+ g.bank=g.turn*(.83+.08*Math.min(1,g.speed/25));
+ const desired=g.turn*(.92+.19*Math.abs(g.turn));
+ g.yawRate+=(desired-g.yawRate)*(-Math.expm1(-9*dt));
+ g.yaw+=g.yawRate*dt;
+ g.trail+=(g.bank-g.trail)*(-Math.expm1(-4.3*dt));
+}
+export function cameraMotion(g,aspect){
+ const bank=g.free?g.bank:g.vx*.052,trail=g.free?g.trail:bank,gain=clamp(aspect,.45,1);
+ return {bank,roll:g.other?0:-trail*.155,side:gain*(trail*2.15+(bank-trail)*2.8),lead:gain*bank*3.1};
+}
+export function origin(g){return g.free?[g.x,g.z,g.yaw]:[g.x,g.d,0]}
+// Advect two world-anchored cloud layers. Fade cells before recycling them.
+export function cloudField(g,quality){
+ const [x,z,yaw]=origin(g),c=Math.cos(yaw),s=Math.sin(yaw),clouds=[];
+ for(let layer=0;layer<2;layer++){
+  const spacing=layer?138:104,wind=g.elapsed*(layer?1.8:1.04);
+  const a=Math.floor((x-wind)/spacing),b=Math.floor((z+wind*.26)/spacing);
+  for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){
+   const id=i*137.73+j*57.17+layer*718.8;
+   if(hash(id+9)<.17)continue;
+   const dx=(i+.18+.64*hash(id))*spacing+wind-x;
+   const dz=(j+.16+.68*hash(id+1))*spacing-wind*.26-z;
+   const range=Math.hypot(dx,dz);
+   if(range>=302)continue;
+   const cx=dx*c-dz*s,f=dx*s+dz*c;
+   const y=(layer?79:31)+hash(id+2)*(layer?23:19);
+   const width=(layer?96:62)*(.72+hash(id+3)*.65);
+   const opacity=clamp((302-range)/82,0,1)*clamp((Math.hypot(range,y-(g.y??3))-5)/39,0,1);
+   if(!opacity)continue;
+   const n=quality<2?1:quality<4?2:3;
+   for(let k=0;k<n;k++){
+    const u=k===0?0:(k===1?-1:1)*width*.23;
+    const v=k===0?0:width*(hash(id+7*k)-.5)*.51;
+    clouds.push({x:cx+u*c-v*s,f:f+u*s+v*c,y:y+k*1.6,w:width*(k?.59:1),
+     alpha:opacity*(k?.39:.79),variant:Math.floor(hash(id+11+k)*3)});
+   }
+  }
+ }
+ return clouds;
+}
+export function cloudMaps(){
+ return [0,1,2].map(seed=>{
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=160;
+  const ctx=canvas.getContext('2d');
+  for(let i=0;i<120;i++){
+   const k=i+seed*167,u=hash(k*3)-.5,x=192+u*290;
+   const bulge=1-3.1*u*u;
+   const y=108-(i/120)*bulge*(34+28*hash(k*3+1));
+   const r=(12+hash(k*3+2)*32)*(.56+bulge*.54);
+   const grad=ctx.createRadialGradient(x,y,0,x,y,r);
+   const shade=i<36?'153,181,203':i<77?'218,231,237':'255,253,245';
+   grad.addColorStop(0,'rgba('+shade+',.74)');grad.addColorStop(.55,'rgba('+shade+',.44)');grad.addColorStop(1,'rgba('+shade+',0)');
+   ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);
+  }
+  return canvas;
+ });
+}
+export function createClouds(scene,T){
+ const maps=cloudMaps().map(canvas=>{const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;return tex});
+ const sprites=[];
+ return (g,q,w,tilt,cover=1)=>{
+  const cells=cover?cloudField(g,q):[];
+  for(let i=0;i<Math.max(sprites.length,cells.length);i++){
+   const p=cells[i];
+   if(!p){sprites[i].visible=false;continue}
+   if(!sprites[i]){
+    const sprite=new T.Sprite(new T.SpriteMaterial({depthWrite:false,transparent:true,fog:false}));
+    sprites.push(sprite);scene.add(sprite);
+   }
+   const o=sprites[i],m=o.material;
+   o.visible=true;o.position.set(p.x,p.y,-p.f);o.scale.set(p.w,p.w*.4167,1);
+   m.rotation=-tilt;m.map=maps[p.variant];m.opacity=p.alpha*cover;
+   const light=1-.77*w.night-.48*w.rain;
+   m.color.setRGB(light,light*(1-.38*w.dusk),light*(1-.57*w.dusk)+.15*w.night);
+  }
+ }
+}
+// Project progressively more distant terrain onto the outer scenery rings.
+export function ridge(layer,angle,x,z,altitude){
+ const d=[1280,710,405][layer],a=x/d+Math.sin(angle),b=z/d+Math.cos(angle);
+ return .175-.052*layer-altitude/d+.058*Math.sin(12*a+4*b+layer)+.044*Math.cos(18*b-6*a)
+   +.022*Math.sin(45*a+38*b)+.009*Math.cos(117*b+66*a);
+}
+export function createHorizon(scene,T){
+ const n=224;
+ const ranges=[0,1,2].map(layer=>{
+  const geometry=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array((n+1)*6),3);
+  const indices=[];
+  for(let i=0;i<n;i++){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2)}
+  geometry.setAttribute('position',points);geometry.setIndex(indices);
+  const m=new T.MeshBasicMaterial({fog:false,side:T.DoubleSide});
+  const mesh=new T.Mesh(geometry,m);mesh.frustumCulled=false;scene.add(mesh);return mesh;
+ });
+ const tint=new T.Color();
+ return (g,w,camera,fog)=>{
+  const [x,z,yaw]=origin(g);
+  ranges.forEach((mesh,l)=>{
+   const p=mesh.geometry.attributes.position,d=300-l*17;
+   for(let i=0;i<=n;i++){
+    const a=2*Math.PI*i/n,u=Math.sin(a)*d,v=-Math.cos(a)*d;
+    p.setXYZ(i*2,u,d*ridge(l,a,x,z,camera.position.y),v);
+    p.setXYZ(i*2+1,u,-130,v);
+   }
+   p.needsUpdate=true;
+   mesh.rotation.y=yaw;mesh.position.copy(camera.position);
+   mesh.material.color.copy(fog).lerp(tint.set(0x235768),(.24+.18*l)*(1-.6*w.rain))
+    .lerp(tint.set(0xcfe7ef),w.snow*.52).lerp(tint.set(0xa56651),w.dusk*.31);
+  });
+ };
+}
