@@ -86,8 +86,11 @@ export function createClouds(scene,T){
 // Project progressively more distant terrain onto the outer scenery rings.
 export function ridge(layer,angle,x,z,altitude){
  const d=[1280,710,405][layer],a=x/d+Math.sin(angle),b=z/d+Math.cos(angle);
+ // Alpine lesson: one hero peak on the far ring (Matterhorn silhouette)
+ // plus aerial-perspective layering sells real-mountain scale.
+ const hero=layer===0?.16*Math.pow(Math.max(0,Math.sin(3*a+1.7)*Math.cos(2*b-.6)),6):0;
  return .175-.052*layer-altitude/d+.058*Math.sin(12*a+4*b+layer)+.044*Math.cos(18*b-6*a)
-   +.022*Math.sin(45*a+38*b)+.009*Math.cos(117*b+66*a);
+   +.022*Math.sin(45*a+38*b)+.009*Math.cos(117*b+66*a)+hero;
 }
 export function createHorizon(scene,T){
  const n=224;

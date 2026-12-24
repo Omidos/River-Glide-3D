@@ -29,9 +29,9 @@ import {softwareRenderer} from "@@software-renderer.js@@";
 import {createWaterMaterial,setWaterQuality} from "@@water.js@@";
 import {weatherForGame,fogColor,createSkyMaterial} from "@@weather.js@@";
 import {effectStyle,particles} from "@@effects.js@@";
-import {createFilm,createDust,createSunGlow,addIridescence,filmStrength} from "@@film.js@@";
+import {createFilm,createDust,createSunGlow,createSpeedStreaks,addIridescence,filmStrength} from "@@film.js@@";
 const filmUniforms={uTime:{value:0},uDusk:{value:0}};
-let film,dust,sunGlow;
+let film,dust,sunGlow,streaks;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
 import {createMission,missionBriefing,missionEvent,missionDistance,missionLabel} from "@@missions.js@@";
 let mission=null;
@@ -226,13 +226,17 @@ const canopyURL=spriteAsset('forest-canopy');if(canopyURL){
    diffuseColor.rgb*=0.90+mh*.14+mh2*.10;
    float patchiness=fract(sin(dot(floor(mp*.021),vec2(41.3,289.1)))*24634.6);
    diffuseColor.rgb*=mix(vec3(.94,1.0,.90),vec3(1.05,1.02,.88),patchiness);
+   // Snow sparkle (Ski the Alps): sun glints on bright snowfields.
+   float snowLum=dot(diffuseColor.rgb,vec3(.333));
+   float glint=step(.9965,fract(sin(dot(floor(mp*2.7)+floor(uTime*2.5),vec2(127.1,311.7)))*43758.5453));
+   diffuseColor.rgb+=glint*smoothstep(.62,.92,snowLum)*vec3(.55,.58,.60);
    vec2 cp=vMapUv*vec2(3.1,3.1)+vec2(uTime*.004,uTime*.0016);
    float cn=fract(sin(dot(floor(cp),vec2(127.1,311.7)))*43758.5453);
    float cn2=fract(sin(dot(floor(cp*2.7)+7.,vec2(269.5,183.3)))*28001.8384);
    float cloudShade=smoothstep(.62,.92,cn*.65+cn2*.35);
    diffuseColor.rgb*=1.-cloudShade*.30*uCloudShadow;
  #endif`);};
- terrainMat.customProgramCacheKey=()=> 'forest-canopy-v5-cloudshadow';
+ terrainMat.customProgramCacheKey=()=> 'forest-canopy-v6-alpine';
 }
 const snowMat=mat(0xc9e1eb),iceMat=mat(0xbbd8e6,{roughness:.33,metalness:.12}),buildingMat=mat(0x5d707c,{metalness:.28,roughness:.55,envMapIntensity:.9}),windowMat=mat(0xffd9a0,{emissive:0xffb34d,emissiveIntensity:2.1,metalness:.4,roughness:.25});
 const leafMaterial=mat(0xffffff);
@@ -451,7 +455,7 @@ function init(){
  sun=new THREE.DirectionalLight(0xffe2ae,3.4);sun.position.set(-37,57,-63);scene.add(sun);
  rim=new THREE.DirectionalLight(0xbfe0ff,.85);rim.position.set(46,26,58);scene.add(rim);
  if(!fallback){updateClouds=createClouds(scene,THREE);updateHorizon=createHorizon(scene,THREE);skyMat=createSkyMaterial();skyMesh=new THREE.Mesh(new THREE.SphereGeometry(325,32,18),skyMat);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10;scene.add(skyMesh);}
- if(!fallback){film=createFilm(renderer);dust=createDust();scene.add(dust.points);sunGlow=createSunGlow();scene.add(sunGlow.group);}
+ if(!fallback){film=createFilm(renderer);dust=createDust();scene.add(dust.points);sunGlow=createSunGlow();scene.add(sunGlow.group);streaks=createSpeedStreaks();scene.add(streaks.lines);}
  rainCanvas=document.createElement('canvas');rainCanvas.className='weather-layer';rainCtx=rainCanvas.getContext('2d');view.append(rainCanvas);
  world=new THREE.Group();scene.add(world);
  if(!fallback){
@@ -574,6 +578,7 @@ function render(dt){
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
  if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.07+Math.max(0,w.dusk))*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.8;sunGlow.streak.material.opacity=glow*.45;}
+ if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
  timer?.end();drawRain(w);drawFlight();
 }

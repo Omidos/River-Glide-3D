@@ -22,6 +22,15 @@ export function terrainRGB(x,z,h,slope=0,snow=0,dust=0,region=0){
  if(region===3)rgb=mix(mix([56,89,61],[97,123,93],.5+n*.33),mix([76,85,87],[132,137,126],.5+n*.25),Math.max(smooth(10,31,h),smooth(.6,1.4,slope)));
  if(region===4)rgb=mix(mix([156,195,205],[232,240,239],.6+n*.30),[90,128,145],smooth(.5,1.8,slope)*.63);
  if(region===5)rgb=mix(mix([186,128,65],[227,182,115],.55+n*.26),mix([127,76,45],[183,116,69],.5+n*.27),Math.max(smooth(10,28,h),smooth(.5,1.5,slope)*.88));
+ // Alpine lesson (Ski the Alps): real mountains read through altitude +
+ // slope, not texture. Rock strata bands on steep faces, a snowline that
+ // only holds on gentler high ground, and valley-floor ambient occlusion.
+ const strata=.5+.5*Math.sin(h*1.35+n*4.2);
+ rgb=mix(rgb,rgb.map(v=>v*(.78+.30*strata)),smooth(.45,1.25,slope)*smooth(3,10,h)*.55);
+ const snowline=smooth(23,37,h)*(1-smooth(.85,1.7,slope))*(region===5?.25:region===2?.35:1);
+ rgb=mix(rgb,mix([196,216,232],[246,250,252],.45+n*.3),snowline*.92);
+ const valleyAO=1-.16*(1-smooth(.2,3.2,h));
+ rgb=rgb.map(v=>v*valleyAO);
  return rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))));
 }
 export function terrainHex(...args){return '#'+terrainRGB(...args).map(v=>v.toString(16).padStart(2,'0')).join('')}

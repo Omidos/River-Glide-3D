@@ -159,3 +159,42 @@ export function addIridescence(material,uniforms,strength=.5){
  material.customProgramCacheKey=()=>'iridescent-canopy-v1';
  return material;
 }
+// Speed streaks (Ski the Alps lesson): near-camera particles rushing past
+// sell velocity more than FOV alone. One LineSegments draw call; positions
+// wrap in the vertex shader, length/alpha scale with airspeed + boost.
+export function createSpeedStreaks(count=150){
+ const pos=new Float32Array(count*2*3),seed=new Float32Array(count*2),end=new Float32Array(count*2);
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2,r=3.5+Math.random()*16;
+  const x=Math.cos(a)*r,y=Math.sin(a)*r*.55,z=Math.random()*120;
+  for(let k=0;k<2;k++){const j=i*2+k;pos[j*3]=x;pos[j*3+1]=y;pos[j*3+2]=z;seed[j]=Math.random();end[j]=k;}
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ geo.setAttribute('aSeed',new THREE.BufferAttribute(seed,1));
+ geo.setAttribute('aEnd',new THREE.BufferAttribute(end,1));
+ const uniforms={uTime:{value:0},uSpeed:{value:0},uAlpha:{value:0}};
+ const mat=new THREE.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`
+   attribute float aSeed,aEnd;uniform float uTime,uSpeed;varying float vA;
+   void main(){
+    vec3 p=position;
+    float travel=mod(p.z+uTime*(26.+uSpeed*3.2)*(0.7+aSeed*0.6),120.);
+    p.z=18.-travel;
+    p.z+=aEnd*(1.2+uSpeed*.16)*(0.6+aSeed);
+    vA=(1.-aEnd*.85)*smoothstep(0.,14.,travel)*(1.-smoothstep(88.,120.,travel));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   uniform float uAlpha;varying float vA;
+   void main(){
+    gl_FragColor=vec4(vec3(.88,.95,1.),vA*uAlpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ });
+ const lines=new THREE.LineSegments(geo,mat);
+ lines.frustumCulled=false;lines.renderOrder=6;
+ return {lines,uniforms};
+}

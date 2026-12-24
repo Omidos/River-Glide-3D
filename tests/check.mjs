@@ -55,8 +55,12 @@ try{
  const gridData=grid(0,0,4,0);assert(gridData.faces.length>0&&gridData.land.every(Number.isFinite));report.scenarios.push('low quality stream 25 tiles; relocation unloads old tiles');
  for(let level=1;level<=6;level++){const r=startFlight('relaxed',level,true);const i=Math.floor(r.x/80),j=Math.floor(r.z/80),d=grid(i,j,0,level-1);assert(d.land.every(Number.isFinite)&&d.colors.every(Number.isFinite));const q=new Map(),w=new T.Group();for(let n=0;n<14;n++)stream(r,w,q,0,{land:mat,water,pine:mat,rock:mat,snow:mat,house:mat},o=>o.removeFromParent());assert.equal(q.size,25);assert.equal(w.children.length,25);const game=createGame('relaxed',level);const distance=game.d;for(let n=0;n<450;n++)stepGame(game,1/90,{});assert(game.d>distance&&Number.isFinite(game.x));}
  report.scenarios.push('six regions: streamed tile meshes, new biome GLB instances; river simulation at all six starting levels');
- const {filmStrength,createDust,addIridescence}=await load('film.js');
+ const {filmStrength,createDust,createSpeedStreaks,addIridescence}=await load('film.js');
  assert(filmStrength[0]>.4);assert(filmStrength[4]>filmStrength[1]); // grade visible on Bas too
+ const streaks=createSpeedStreaks(10);assert.equal(streaks.lines.geometry.attributes.position.count,20);assert(streaks.uniforms.uAlpha.value===0);
+ const peak=terrainRGB(40,80,42,.25,0,0,0),valley=terrainRGB(40,80,1,.25,0,0,0);
+ assert(peak[2]>200&&peak[0]+peak[1]+peak[2]>valley[0]+valley[1]+valley[2]); // alpine snowline
+ report.scenarios.push('Ski the Alps lessons: alpine snowline/strata terrain, snow sparkle, speed streaks');
  // Regression: built index must embed GLBs as data URIs or model() atob()
  // throws and the Blender aircraft + hinged ailerons/elevators vanish.
  const indexHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');

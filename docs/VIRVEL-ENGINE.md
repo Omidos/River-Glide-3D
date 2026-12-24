@@ -86,3 +86,19 @@ liveries/paint, glass, 12 combat missions, carrier). We take the lessons
 that fit an open-world browser game at integrated-GPU cost: baked-style
 detail via shaders, cloud shadows, clearcoat/env materials, mission
 structure — not their asset budgets.
+
+## Ski the Alps lessons (2026-12-24)
+
+Reference: games.appbrain.com/game/ski — real Alpine terrain rebuilt from
+swisstopo 2 m elevation data + OpenStreetMap/OpenSkiData pistes and lifts,
+three.js, conditions (golden hour, fog sea, powder, storm, full moon).
+The wow is real geography + altitude/slope shading + near-camera speed
+particles, not raw polygon count. Taken in, on the existing base:
+
+- Alpine terrain shading (`src/environment-art.js`): rock strata bands on
+  steep faces, a snowline that only holds on gentler high ground, and
+  valley-floor ambient occlusion — altitude/slope colour like real DEMs.
+- Snow sparkle glints in the terrain shader (`src/game.js`).
+- Speed streaks (`src/film.js` createSpeedStreaks): one LineSegments draw
+  call rushing past the camera, alpha/length from airspeed + boost.
+- Hero peak on the far horizon ring (`src/atmosphere.js` ridge()).
