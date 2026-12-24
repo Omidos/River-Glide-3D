@@ -8,7 +8,7 @@ A Swedish-language open-world flying arcade game. This repository restores the o
 
 ## Play
 
-Open **index.html** in a modern WebGL2-capable browser. No Blender, server, install, or network connection is needed to play the single-player offline game. The existing Canvas software fallback remains available.
+Open **index.html** in a modern WebGL2-capable browser (keep the `assets/` folder beside it, or build the self-contained file with `RG_EMBED=1 python3 tools/build.py`). No Blender, server or install is needed. The existing Canvas software fallback remains available.
 
 - **Flyg och skjut**: exploration with optional aerial combat.
 - **Fri flygning**: peaceful exploration.
@@ -56,3 +56,12 @@ Original Blender-rendered forest, mountain panoramas, clouds, aircraft and build
 - No new third-party dependencies, paid services or external requests at play time.
 
 See [implementation and verification](docs/GRAPHICS-UPGRADE.md), [asset audit](docs/asset-audit.json), and [existing asset credits](assets/CREDITS.txt). Source art is original; flight recordings added in upgrade 3 are separately credited and licensed.
+
+## Combined version
+
+The Blender open-world game is the base. On top of it: continuous dynamic
+resolution (62–112 %) inside the quality tiers, speed-predictive streaming
+lookahead, speed FOV feel and navigation strobes — see
+[docs/VIRVEL-ENGINE.md](docs/VIRVEL-ENGINE.md). Assets load from `assets/`
+instead of being embedded in `index.html`; `RG_EMBED=1 python3 tools/build.py`
+builds the self-contained file.

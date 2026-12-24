@@ -120,6 +120,8 @@ function makeAircraft(){
   }
  }
  if(!fallback){
+  // Navigation strobes: red left, green right, blinking in the render loop.
+  for(const d of [-1,1]){const nav=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshBasicMaterial({color:d<0?0xff3b30:0x2ee66b,transparent:true,opacity:.9}));nav.name=d<0?'nav-left':'nav-right';nav.position.set(d*2.35,.16,.62);g.add(nav);}
   // Stylized translucent exhaust sheets, purely a visual arcade boost effect.
   const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(Math.PI/2);
   const flameMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{power:{value:0},time:{value:0}},vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 vUV;uniform float power,time;void main(){float t=vUV.y;float u=abs(vUV.x-.5)*2.;float width=.8*pow(1.-t,.65)+.08;float a=1.-smoothstep(width*.18,width,u);float flicker=.84+.16*sin(time*43.+t*52.);vec3 c=mix(vec3(1.,.51,.13),vec3(.30,.38,1.),smoothstep(.10,.62,t));c=mix(c,vec3(1.,.94,.76),pow(max(0.,1.-u),5.)*(1.-t));gl_FragColor=vec4(c,a*pow(1.-t,.65)*power*flicker*.85);}`});
@@ -395,7 +397,7 @@ function applyQuality(){
 function resize(){
  if(!renderer)return;
  const w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight;
- renderer.setPixelRatio(cfg.scale/100*resolution(quality,w,h,devicePixelRatio||1,fallback));renderer.setSize(w,h,false);if(rainCanvas){rainCanvas.width=w;rainCanvas.height=h;}camera.aspect=w/h;
+ renderer.setPixelRatio(cfg.scale/100*(governor?.drs||1)*resolution(quality,w,h,devicePixelRatio||1,fallback));renderer.setSize(w,h,false);if(rainCanvas){rainCanvas.width=w;rainCanvas.height=h;}camera.aspect=w/h;
  // On narrow screens, increase the vertical field of view to keep the river wide enough.
  camera.fov=camera.aspect<.8?cfg.fov+14:cfg.fov;camera.updateProjectionMatrix();
 }
@@ -483,7 +485,7 @@ function render(dt){
  hemi.intensity=1.76-w.night*.66-w.rain*.49;if(scene.environment)scene.environmentIntensity=.58-w.night*.40-w.rain*.19;hemi.color.copy(color(0xfff6df).lerp(color(0x779dcc),w.night).lerp(color(0xb3c6d1),w.rain));sun.intensity=3.0-w.night*2.45-w.rain*1.95;sun.color.copy(color(0xffe6b2).lerp(color(0xbcd9ff),w.night).lerp(color(0xc8d7dd),w.rain).lerp(color(0xff8860),w.dusk).lerp(color(0xbadfff),w.snow));sun.position.y=57-w.dusk*48;
  const follow=.30+coastFactor(game.d)*.50;const targetX=riverCenter(game.d)*(1-follow)+game.x*follow;
  camX+=(targetX-camX)*Math.min(1,dt*4);
- const narrow=camera.aspect<.8;const fov=cfg.fov+(narrow?14:0)+6*(game.boostVisual||0);if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
+ const narrow=camera.aspect<.8;const fov=cfg.fov+(narrow?14:0)+6*(game.boostVisual||0)+Math.min(3,Math.max(0,(game.speed-18)*.12));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
  const motion=cameraMotion(game,camera.aspect);motion.roll*=cfg.tilt/100;
  const [east,north,yaw]=origin(game);
  waterMat.uniforms.uHeading.value=yaw;
@@ -522,6 +524,7 @@ function render(dt){
  const pose=controlPose(game);
  for(const part of aircraft.children){
   if(part.name==='jet')part.scale.z=.1+game.speed*.009+.045*Math.sin(game.elapsed*43);
+  else if(part.name.startsWith('nav-'))part.material.opacity=(game.elapsed%1.15)<.09?1:.28;
   else if(part.name==='boost-jet'){const v=game.boostVisual||0,length=.5+2.6*v;part.visible=v>.015;part.position.z=1.81+length/2;part.scale.set(.37+.20*v,.37+.20*v,length);for(const f of part.children){f.material.uniforms.power.value=v;f.material.uniforms.time.value=game.elapsed;}}
   else if(part.name.startsWith('aileron-')||part.name.startsWith('elevator-')){
    const roll=part.name.endsWith('left')?pose.bank:-pose.bank,target=part.name.startsWith('aileron')?roll*.66:pose.pitch*.66;
@@ -675,8 +678,8 @@ function frame(now){
  restFrame=now;
  if(mode==='ready'&&game.free)terrain();
  if(mode==='play'&&last&&governor.sample((now-last)/1000,timer?.ms)){
-   if(quality!==Math.min(governor.level,cfg.tier))applyQuality();
-   $('zone').textContent=(fallback?'Canvas':'WebGL')+' · '+governor.fps+' FPS · '+tiers[quality];
+   if(quality!==Math.min(governor.level,cfg.tier)||governor.drsChanged)applyQuality();
+   $('zone').textContent=(fallback?'Canvas':'WebGL')+' · '+governor.fps+' FPS · '+tiers[quality]+' · '+Math.round(governor.drs*100)+'%';
  }
  const real=last?Math.min(.12,Math.max(0,(now-last)/1000)):0;last=now;
  const dt=real*timeScale(slow);

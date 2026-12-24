@@ -5,7 +5,7 @@ export function resolution(q,w,h,dpr,cpu=false){
  return Math.min(scale*Math.min(cpu?1:1.55,dpr),Math.sqrt(cap/Math.max(1,w*h)),4096/Math.max(1,w,h));
 }
 export class Governor{
- constructor(cpu=false,device={}){this.level=cpu?1:device.memory&&device.memory<=2?1:device.mobile||device.pixels>5e6||device.cores&&device.cores<=4?2:3;this.limit=4;this.fps=0;this.cool=0;this.reset()}
+ constructor(cpu=false,device={}){this.level=cpu?1:device.memory&&device.memory<=2?1:device.mobile||device.pixels>5e6||device.cores&&device.cores<=4?2:3;this.limit=4;this.fps=0;this.cool=0;this.drs=1;this.reset()}
  reset(){this.seconds=this.count=this.slow=this.good=this.bad=0}
  pressure(state){
   this.limit=({nominal:4,fair:3,serious:1,critical:0})[state]??4;
@@ -19,6 +19,10 @@ export class Governor{
   this.fps=Math.round(this.count/this.seconds);
   this.cool=Math.max(0,this.cool-this.seconds);
   const stress=gpuMs>20||this.fps<48||this.slow/this.count>.14;
+  // VIRVEL layer: continuous dynamic resolution inside the tier, adjusted
+  // before any tier change so the image never jumps between quality modes.
+  const drsTarget=stress?Math.max(.62,this.drs-.09):gpuMs<15&&this.fps>=57?Math.min(1.12,this.drs+.045):this.drs;
+  this.drsChanged=Math.abs(drsTarget-this.drs)>.03;this.drs=drsTarget;
   this.bad=stress?this.bad+1:0;
   this.good=gpuMs<15&&this.fps>=57&&this.slow/this.count<.045?this.good+1:0;
   if((this.fps<32||this.bad>=2)&&this.level>0){

@@ -39,8 +39,12 @@ export function priority(dx,dz,yaw,rate=0){
 export function stream(g,world,tiles,q,materials,dispose){
  const x=Math.floor(g.x/size),z=Math.floor(g.z/size),radius=q<=1?2:3,stage=regionIndex(g.x);
  const pending=[],keep=new Set(),look=[];
+ // VIRVEL layer: prepare the world where the aircraft is heading, not only
+ // where it is. Lead grows with speed and boost, capped inside one tile.
+ const lead=Math.min(28,(g.speed||0)*1.1*(1+(g.boostVisual||0)));
+ const px=g.x+Math.sin(g.yaw)*lead,pz=g.z+Math.cos(g.yaw)*lead;
  for(let i=x-radius-1;i<=x+radius+1;i++)for(let j=z-radius-1;j<=z+radius+1;j++){
-  const key=i+','+j,{dist,score,facing}=priority((i+.5)*size-g.x,(j+.5)*size-g.z,g.yaw,g.yawRate);
+  const key=i+','+j,{dist,score,facing}=priority((i+.5)*size-px,(j+.5)*size-pz,g.yaw,g.yawRate);
   const old=tiles.get(key);
   const detail=dist<105||facing>.38&&dist<230? q:Math.max(0,q-(facing>0?1:2));
   const id=[key,q,stage].join(':');
