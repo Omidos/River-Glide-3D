@@ -1,3 +1,4 @@
+import {arcadeControls} from "@@arcade-boost.js@@";
 import {regionHeight,regionOf,regionSites,spawnRegion} from "@@biomes.js@@";
 import {checkPass,clearChannel,solid} from "@@passes.js@@";
 import {acquire,difficulty,pilot,visible} from "@@targeting.js@@";
@@ -38,6 +39,7 @@ function wave(g){
 export function fly(g,dt,k={}){
  if(g.over)return;
  g.elapsed+=dt;
+ const bonus=arcadeControls(g,dt,g.crashTime?{}:k);
  if(g.crashTime>0){
   g.crashTime=Math.max(0,g.crashTime-dt);
   if(!g.crashTime){
@@ -51,7 +53,7 @@ export function fly(g,dt,k={}){
  followTurn(g,dt,steer);
  g.climb+=((amount(k.up)- amount(k.down))-g.climb)*(1-Math.exp(-5*dt));
  g.alt=clamp(g.alt+dt*g.climb*13,5,85);
- g.speed=8+(g.p.initial-8)*clamp((t-6)/32,0,1);
+ g.speed=(8+(g.p.initial-8)*clamp((t-6)/32,0,1))*bonus.speed;
  const s=sin(g.yaw),c=cos(g.yaw),step=dt*g.speed;
  g.x+=s*step;g.z+=c*step;g.d+=step;g.level=levelAt(g.d);
  const h=max(0,elevation(g.x,g.z)),ahead=max(0,elevation(g.x+s*10,g.z+c*10),elevation(g.x+s*19,g.z+c*19));
@@ -88,6 +90,7 @@ export function fly(g,dt,k={}){
   g.fireTimer=.21;g.events.push({type:'fire'});
   g.shots.push({id:++g.serial,x:g.x,d:g.z,y:g.y,target:g.lock,vx:s*105,vd:c*105,vy:0,ttl:1.75});
  }
+ if(bonus.rocket){g.shots.push({id:++g.serial,x:g.x,d:g.z,y:g.y,target:g.lock,vx:s*105,vd:c*105,vy:0,ttl:1.75,rocket:true});g.events.push({type:'rocket'});}
  for(const b of [...g.shots,...g.hostile]){
   b.ttl-=dt;
   const o=b.speed?null:g.objects.find(o=>o.id===b.target&&!o.dead);
@@ -95,7 +98,8 @@ export function fly(g,dt,k={}){
    const dx=o.x-b.x,dz=o.d-b.d,dy=(o.y||1)-b.y,r=hypot(dx,dz,dy);
    if(r<dt*105+1.4){
     b.ttl=0;
-    if(--o.hp<=0){
+    o.hp-=b.rocket?2:1;
+    if(o.hp<=0){
      o.dead=true;g.bonus+=o.boss?1200:150;
      g.events.push({type:o.boss?'bossDown':'hit',kind:o.variant||o.type,x:o.x,d:o.d,y:o.y||1,boss:o.boss?.index});
     }else g.events.push({type:'bossHit'});

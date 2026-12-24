@@ -145,6 +145,9 @@ export function softwareRenderer(view,camera,getGame){
    const center=point(x,y+.13,d),wing=point(x+2.35,y+.13,d),width=2*Math.abs(wing[0]-center[0]),[iw,ih]=assetDimensions(aircraftImage),height=width*ih/iw;
    if(width>2&&Number.isFinite(width)){
     ctx.save();ctx.translate(center[0],center[1]);ctx.rotate(-roll+cameraMotion(g,camera.aspect).roll);
+    const boost=g.boostVisual||0;if(boost>.015){
+     for(const side of [-1,1]){const x=side*width*.058,y=height*.36,L=width*(.12+.40*boost),r=width*.024;const gr=ctx.createLinearGradient(x,y,x,y+L);gr.addColorStop(0,'#fff5b9');gr.addColorStop(.17,'#ff9944e8');gr.addColorStop(.43,'#a5a1ffdb');gr.addColorStop(.76,'#6379ff80');gr.addColorStop(1,'#615aff00');ctx.save();ctx.globalCompositeOperation='screen';ctx.fillStyle=gr;for(const [spread,alpha,reach] of [[1.8,.17,1.08],[1.08,.38,1],[.50,.79,.78]]){const w=r*spread,len=L*reach;ctx.globalAlpha=boost*alpha;ctx.beginPath();ctx.moveTo(x-w,y);ctx.quadraticCurveTo(x-w*1.5,y+len*.30,x,y+len);ctx.quadraticCurveTo(x+w*1.5,y+len*.30,x+w,y);ctx.closePath();ctx.fill();}ctx.restore();}
+    }
     ctx.drawImage(aircraftImage,-width/2,-height*.51,width,height);
     for(const side of [-1,1]){
      const ax=side*width*.058,ay=height*.39,rad=Math.max(1.2,width*.014);
@@ -345,7 +348,7 @@ export function softwareRenderer(view,camera,getGame){
   }
   for(const b of [...g.shots,...g.hostile]){
    const [x,f]=local(g,b.x,b.d);if(f< -5)continue;
-   line(point(x,b.y,g.d+f),point(x,b.y,g.d+f+1.6),b.speed?'#ff643a':'#fffba5',4);
+   if(b.rocket){const a=point(x,b.y,g.d+f),tail=point(x,b.y,g.d+f-3.1);line(a,tail,'#9278f199',5);line(a,point(x,b.y,g.d+f-.95),'#ffc36d',3);line(a,point(x,b.y,g.d+f+.65),'#fff2c4',2);}else line(point(x,b.y,g.d+f),point(x,b.y,g.d+f+1.6),b.speed?'#ff643a':'#fffba5',4);
   }
   // Draw the same solid portal faces as the GPU. Clip them at the near plane.
   const surfaces=[];
@@ -446,7 +449,7 @@ export function softwareRenderer(view,camera,getGame){
      const foam=(d)=>.10+.08*Math.sin(d*1.48+g.elapsed*1.7);
      if(hash(d0*23+side*2)>.12)strip(d0,d1,d=>c(d)+side*(w(d)-foam(d)),d=>c(d)+side*w(d),()=>.015,()=>.015,weather.night>.55?'#9ccfde7a':'#d7f0dbba');
     }
-    while(ai<all.length&&all[ai].d>=d0){const o=all[ai++];if(o.shot){const a=point(o.x,2.65,o.d-.8),b=point(o.x,2.65,o.d+.8);line(a,b,o.speed?'#ff8059':'#fff4a8',o.speed?4:3);if(o.speed)line(a,b,'#ffded0',1);}
+    while(ai<all.length&&all[ai].d>=d0){const o=all[ai++];if(o.shot){const a=point(o.x,2.65,o.d-.8),b=point(o.x,2.65,o.d+.8);if(o.rocket){line(point(o.x,2.65,o.d-3.6),b,'#9278f199',5);line(a,b,'#ffc36d',4);line(a,b,'#fff2c4',1);}else line(a,b,o.speed?'#ff8059':'#fff4a8',o.speed?4:3);if(o.speed)line(a,b,'#ffded0',1);}
     else if(o.object)object(o);
     else if(o.carrier){block(o.x,.25,o.d,5.5,1.0,21,'#8e999b','#374b53','#4e6165');block(o.x+1.75,1.25,o.d+2.7,1.2,1.4,3.8,'#929da0','#435961','#586b71');for(let i=0;i<8;i++){const q=point(o.x,1.3,o.d-8+i*2.35),r=point(o.x,1.3,o.d-7.5+i*2.35);line(q,r,'#e3e5c4',1.8);}}
     else if(o.building){block(o.x,o.y,o.d,o.w,o.h,o.w,'#84939b','#364954','#516873');for(let z=0;z<3;z++)for(const u of [-.24,.24]){const xx=o.x+o.w*u,yy=o.y+o.h*(.3+z*.22),p=point(xx,yy,o.d-o.w/2-.02);ctx.fillStyle='#ffce78';ctx.fillRect(p[0]-1.2,p[1]-1,2.4,2.2);}}

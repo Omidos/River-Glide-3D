@@ -26,6 +26,7 @@ global.Image=C.Image;global.Path2D=C.Path2D;global.DOMMatrix=C.DOMMatrix;global.
   fs.writeFileSync(out.replace('.png','-'+mode+'.png'),canvas.toBuffer('image/png'));
   const samples=[];for(let i=0;i<5;i++){g.elapsed+=.016;const t=performance.now();renderer.render();samples.push(performance.now()-t)}samples.sort((a,b)=>a-b);timings.push({mode,medianCanvasRenderMs:+samples[2].toFixed(1),pixels:W*H,quality});
  }
+ if(process.argv.includes('--boost')){g=startFlight('relaxed',1,true);for(let n=0;n<360;n++)fly(g,1/90,{});for(let n=0;n<85;n++)fly(g,1/90,{boost:true,rocket:n>65});const back=mobile?14:8,rise=back*.46;camera.position.set(0,g.y+rise,back);camera.lookAt(0,g.y+rise-(back+34)*.203,-34);renderer.render();fs.writeFileSync(out.replace('.png','-boost.png'),canvas.toBuffer('image/png'));}
  if(process.argv.includes('--details')){
   g=startFlight('relaxed',1,true);for(let n=0;n<360;n++)fly(g,1/90,{});positionForTurn();
   function positionForTurn(){const back=Math.max(mobile?14:7.1,4.7/(.69*Math.tan(camera.fov*Math.PI/360)*camera.aspect));const rise=Math.min(8,back*.46),m=cameraMotion(g,camera.aspect);camera.position.set(m.side,g.y+rise,back);camera.lookAt(m.lead,g.y+rise-(back+34)*.203+g.climb*4,-34);camera.rotateZ(m.roll)}

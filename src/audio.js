@@ -93,7 +93,7 @@ export function flightAudio(g,active){
   let bed=flightBeds.get(name);
   if(!bed&&run&&bank.has(name)){const src=ctx.createBufferSource(),eq=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=bank.get(name);src.loop=true;eq.type='lowpass';eq.frequency.value=1800;gain.gain.value=0;src.connect(eq).connect(gain).connect(master);src.start();bed={src,eq,gain};flightBeds.set(name,bed)}
   if(!bed)continue;const speed=clamp((g.speed||0)/40,0,1.3),turn=clamp(Math.abs(g.bank??g.vx*.052),0,1),climb=Math.abs(g.climb||0);
-  const jet=name==='jet-loop';bed.gain.gain.setTargetAtTime(run?(jet?.43+.30*speed:.24+.18*turn+.13*climb):0,t,.11);
+  const jet=name==='jet-loop';bed.gain.gain.setTargetAtTime(run?(jet?.43+.30*speed+.25*(g.boostVisual||0):.24+.18*turn+.13*climb):0,t,.11);
   bed.src.playbackRate.setTargetAtTime(jet?.82+.36*speed+.09*climb:.92+.14*speed,t,.22);
   bed.eq.frequency.setTargetAtTime(jet?1350+2600*speed:950+2800*speed+1900*turn,t,.18);
  }

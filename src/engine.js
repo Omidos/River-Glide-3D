@@ -1,3 +1,4 @@
+import {arcadeState,arcadeControls} from "@@arcade-boost.js@@";
 import {amount} from "@@stick.js@@";
 // Distance increases forward in the world. The same simulation drives both renderers.
 export const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -25,7 +26,7 @@ export function createGame(mode='relaxed',startLevel=1){
  const p=presets[mode]||presets.relaxed;
  const start=clamp(Math.floor(Number(startLevel)||1),1,6);
  const startDistance=(start-1)*LEVEL_DISTANCE;
- const g={mode,p,scenerySeed:Math.floor(Math.random()*10000),d:startDistance,startDistance,level:start,x:riverCenter(startDistance),vx:0,speed:p.initial,fuel:100,lives:3,score:0,bonus:0,elapsed:0,shield:0,roll:0,rollCooldown:0,weapon:0,fireTimer:0,objects:[],shots:[],hostile:[],events:[],nextEnemy:startDistance+53,nextFuel:startDistance+95,nextBridge:startDistance+190,nextWave:startDistance+105,nextPower:startDistance+245,nextBoss:startDistance+355,serial:0,over:false,region:regionAt(startDistance)};
+ const g={...arcadeState(),mode,p,scenerySeed:Math.floor(Math.random()*10000),d:startDistance,startDistance,level:start,x:riverCenter(startDistance),vx:0,speed:p.initial,fuel:100,lives:3,score:0,bonus:0,elapsed:0,shield:0,roll:0,rollCooldown:0,weapon:0,fireTimer:0,objects:[],shots:[],hostile:[],events:[],nextEnemy:startDistance+53,nextFuel:startDistance+95,nextBridge:startDistance+190,nextWave:startDistance+105,nextPower:startDistance+245,nextBoss:startDistance+355,serial:0,over:false,region:regionAt(startDistance)};
  fillAhead(g);return g;
 }
 export function spawn(g,type,d,offset=0,extra={}){
@@ -62,7 +63,7 @@ export function fillAhead(g){
 }
 export function damage(g,reason){
  if(g.over||g.shield>0||g.roll>0)return false;
- g.lives=Math.max(0,g.lives-1);g.shield=2.2;g.x=riverCenter(g.d);g.vx=0;g.speed=g.p.initial;
+ g.lives=Math.max(0,g.lives-1);g.shield=2.2;g.x=riverCenter(g.d);g.vx=0;g.speed=g.p.initial;g.cruiseSpeed=g.p.initial;g.boostVisual=0;g.boostActive=false;
  g.fuel=Math.max(35,g.fuel);g.events.push({type:'damage',reason});
  if(g.lives===0){g.over=true;g.events.push({type:'over'});}
  return true;
@@ -81,7 +82,7 @@ export function stepGame(g,dt,k={}){
  g.elapsed+=dt;g.shield=Math.max(0,g.shield-dt);g.fireTimer=Math.max(0,g.fireTimer-dt);g.roll=Math.max(0,g.roll-dt);g.rollCooldown=Math.max(0,g.rollCooldown-dt);g.weapon=Math.max(0,g.weapon-dt);
  if(k.roll&&!g.roll&&!g.rollCooldown){g.roll=.85;g.rollCooldown=7;g.events.push({type:'roll'});}
  const direction=amount(k.right)-amount(k.left),accel=amount(k.up)-amount(k.down);
- g.speed=clamp(g.speed+accel*10*dt,g.p.min,g.p.max);
+ const bonus=arcadeControls(g,dt,k);g.cruiseSpeed=clamp((g.cruiseSpeed??g.speed)+accel*10*dt,g.p.min,g.p.max);g.speed=g.cruiseSpeed*bonus.speed;
  g.vx+=(direction*12-g.vx)*Math.min(1,dt*9);const prior=g.d;g.x+=g.vx*dt;g.d+=g.speed*dt;
  g.fuel=Math.max(0,g.fuel-(.82+g.speed*.021)*dt);
  const level=levelAt(g.d);
@@ -89,6 +90,7 @@ export function stepGame(g,dt,k={}){
  else if(Math.floor(prior/500)!==Math.floor(g.d/500)){g.fuel=Math.min(100,g.fuel+15);g.bonus+=200;g.shield=Math.max(g.shield,2);}
  const region=regionAt(g.d);if(region!==g.region){g.region=region;g.events.push({type:'region',label:({river:'Flod',sea:'Öppet hav',islands:'Övärlden'})[region]});}
  if(k.fire&&g.fireTimer===0){for(const x of g.weapon>0?[g.x-.85,g.x+.85]:[g.x])g.shots.push({id:++g.serial,x,d:g.d+2,prev:g.d+2});g.fireTimer=g.weapon>0?.19:.22;g.events.push({type:'fire'});}
+ if(bonus.rocket){g.shots.push({id:++g.serial,x:g.x,d:g.d+2,prev:g.d+2,rocket:true});g.events.push({type:'rocket'});}
  for(const s of g.shots){s.prev=s.d;s.d+=84*dt;}
  fillAhead(g);
  for(const o of g.objects){
@@ -116,7 +118,7 @@ export function stepGame(g,dt,k={}){
   for(const s of g.shots){
    if(s.dead||s.prev>o.d+depth||s.d<o.d-depth)continue;
    if(['enemy','fighter','boss'].includes(o.type)&&Math.abs(s.x-o.x)<hitRange){
-    s.dead=true;o.hp=(o.hp||1)-1;
+    s.dead=true;o.hp=(o.hp||1)-(s.rocket?2:1);
     if(o.hp<=0){o.dead=true;g.bonus+=o.type==='boss'?1200:o.type==='fighter'?150:100;g.events.push({type:o.type==='boss'?'bossDown':'hit',kind:o.type==='enemy'?o.variant:o.type,boss:o.boss?.index,x:o.x,d:o.d});
      if(o.type==='boss'){g.fuel=Math.min(100,g.fuel+25);g.shield=Math.max(g.shield,3);}
     }else if(o.type==='boss')g.events.push({type:'bossHit',x:o.x,d:o.d});

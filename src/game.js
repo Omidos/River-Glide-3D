@@ -119,6 +119,12 @@ function makeAircraft(){
    const surface=model(kind+'-'+side);if(!surface)continue;surface.name=kind+'-'+side;surface.position.set(0,kind==='aileron'?.13:.10,kind==='aileron'?.685:1.62);g.add(surface);
   }
  }
+ if(!fallback){
+  // Stylized translucent exhaust sheets, purely a visual arcade boost effect.
+  const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(Math.PI/2);
+  const flameMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{power:{value:0},time:{value:0}},vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 vUV;uniform float power,time;void main(){float t=vUV.y;float u=abs(vUV.x-.5)*2.;float width=.8*pow(1.-t,.65)+.08;float a=1.-smoothstep(width*.18,width,u);float flicker=.84+.16*sin(time*43.+t*52.);vec3 c=mix(vec3(1.,.51,.13),vec3(.30,.38,1.),smoothstep(.10,.62,t));c=mix(c,vec3(1.,.94,.76),pow(max(0.,1.-u),5.)*(1.-t));gl_FragColor=vec4(c,a*pow(1.-t,.65)*power*flicker*.85);}`});
+  for(const d of [-1,1]){const plume=new THREE.Group();plume.name='boost-jet';plume.position.set(d*.265,.055,2.4);for(const r of [0,Math.PI/2]){const m=new THREE.Mesh(geo,flameMat);m.rotation.z=r;plume.add(m);}plume.visible=false;g.add(plume);}
+ }
  return g;
 }
 
@@ -330,7 +336,7 @@ function syncObjects(){
   if(o.variant==='drone')a.rotation.y=.12*Math.sin(game.elapsed*2+o.phase);
  }
  for(const [id,a] of records)if(!alive.has(id)){disposeGroup(a);records.delete(id);}
- const active=new Set();for(const s of [...game.shots,...game.hostile]){active.add(s.id);let a=shotRecords.get(s.id);const hostile=!!s.speed;if(!a){a=new THREE.Mesh(unitBox,hostile?hostileMat:gold);a.scale.set(hostile?.28:.13,hostile?.28:.13,hostile?1.6:1.3);world.add(a);shotRecords.set(s.id,a);}a.position.set(s.x,s.y??2.65,-s.d);if(game.free)a.lookAt(a.position.clone().applyMatrix4(world.matrixWorld).add(p(s.vx,s.vy,-s.vd).transformDirection(world.matrixWorld)));}
+ const active=new Set();for(const s of [...game.shots,...game.hostile]){active.add(s.id);let a=shotRecords.get(s.id);const hostile=!!s.speed;if(!a){if(s.rocket){a=new THREE.Group();ball(.15,.15,.46,0,0,0,white,a);const z=game.free?-1:1;ball(.09,.09,.57,0,0,z*.60,gold,a);ball(.06,.06,.64,0,0,z*1.06,boostMat,a);}else{a=new THREE.Mesh(unitBox,hostile?hostileMat:gold);a.scale.set(hostile?.28:.13,hostile?.28:.13,hostile?1.6:1.3);}world.add(a);shotRecords.set(s.id,a);}a.position.set(s.x,s.y??2.65,-s.d);if(game.free)a.lookAt(a.position.clone().applyMatrix4(world.matrixWorld).add(p(s.vx,s.vy,-s.vd).transformDirection(world.matrixWorld)));}
  for(const [id,a] of shotRecords)if(!active.has(id)){a.removeFromParent();shotRecords.delete(id);}
 }
 function makeShadow(){
@@ -463,7 +469,7 @@ function rawInput(){
   right:padKeys.right||pressed('ArrowRight','KeyD')||Math.max(0,x),
   up:padKeys.up||pressed('ArrowUp','KeyW')||Math.max(0,y),
   down:padKeys.down||pressed('ArrowDown','KeyS')||Math.max(0,-y),
-  fire:padKeys.fire||pressed('Space'),roll:padKeys.roll||pressed('ShiftLeft','ShiftRight','KeyX')
+  fire:padKeys.fire||pressed('Space'),roll:padKeys.roll||pressed('ShiftLeft','ShiftRight','KeyX'),boost:padKeys.boost||pressed('KeyB'),rocket:padKeys.rocket||pressed('KeyR')
  };
 }
 function render(dt){
@@ -477,7 +483,7 @@ function render(dt){
  hemi.intensity=1.76-w.night*.66-w.rain*.49;if(scene.environment)scene.environmentIntensity=.58-w.night*.40-w.rain*.19;hemi.color.copy(color(0xfff6df).lerp(color(0x779dcc),w.night).lerp(color(0xb3c6d1),w.rain));sun.intensity=3.0-w.night*2.45-w.rain*1.95;sun.color.copy(color(0xffe6b2).lerp(color(0xbcd9ff),w.night).lerp(color(0xc8d7dd),w.rain).lerp(color(0xff8860),w.dusk).lerp(color(0xbadfff),w.snow));sun.position.y=57-w.dusk*48;
  const follow=.30+coastFactor(game.d)*.50;const targetX=riverCenter(game.d)*(1-follow)+game.x*follow;
  camX+=(targetX-camX)*Math.min(1,dt*4);
- const narrow=camera.aspect<.8;
+ const narrow=camera.aspect<.8;const fov=cfg.fov+(narrow?14:0)+6*(game.boostVisual||0);if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
  const motion=cameraMotion(game,camera.aspect);motion.roll*=cfg.tilt/100;
  const [east,north,yaw]=origin(game);
  waterMat.uniforms.uHeading.value=yaw;
@@ -516,6 +522,7 @@ function render(dt){
  const pose=controlPose(game);
  for(const part of aircraft.children){
   if(part.name==='jet')part.scale.z=.1+game.speed*.009+.045*Math.sin(game.elapsed*43);
+  else if(part.name==='boost-jet'){const v=game.boostVisual||0,length=.5+2.6*v;part.visible=v>.015;part.position.z=1.81+length/2;part.scale.set(.37+.20*v,.37+.20*v,length);for(const f of part.children){f.material.uniforms.power.value=v;f.material.uniforms.time.value=game.elapsed;}}
   else if(part.name.startsWith('aileron-')||part.name.startsWith('elevator-')){
    const roll=part.name.endsWith('left')?pose.bank:-pose.bank,target=part.name.startsWith('aileron')?roll*.66:pose.pitch*.66;
    part.rotation.x+=(target-part.rotation.x)*Math.min(1,dt*11);
@@ -569,7 +576,7 @@ function clearInputs(){stick.reset();keys.clear();touchKeys.clear();for(const he
 function hud(){
  gameEl.classList.toggle('open',!!game.free);
 
- gameEl.classList.toggle('rolling',game.rollCooldown>0);
+ gameEl.classList.toggle('rolling',game.rollCooldown>0);gameEl.classList.toggle('boosting',!!game.boostActive);gameEl.classList.toggle('rocket-cooling',game.rocketCooldown>0);$('boostFill').style.width=(game.boostCharge??100)+'%';$('boostReadout').textContent=game.boostActive?'BOOST':Math.round(game.boostCharge??100)+'%';$('boostTrack').setAttribute('aria-valuenow',String(Math.round(game.boostCharge??100)));$('rocketReadout').textContent=game.rocketCooldown>0?game.rocketCooldown.toFixed(1)+' s':'Redo';
 
  $('score').textContent=String(game.score).padStart(5,'0');$('best').textContent=String(Math.max(high,game.score)).padStart(5,'0');
  $('fuelText').textContent=Math.ceil(game.fuel)+'%';$('fuelFill').style.width=game.fuel+'%';$('fuelFill').style.background=game.fuel<24?'#ff8b6a':'#d8f6a0';
@@ -616,7 +623,7 @@ function events(){
    if(cfg.vibrate)rumble.pulse(e,usingPad?pad:null,touchMode,performance.now());
   if(e.type==='locked')beep(800,.055,'sine',.032);
   if(e.type==='clear'){notice('✦  +'+e.points);beep(900,.13)}
-  if(e.type==='fire')gun(game.weapon>0);
+  if(e.type==='fire')gun(game.weapon>0);if(e.type==='rocket')gun(true);
   if(e.type==='hit'){explosion(e.x,e.d,e.kind,e.y);boom(e.kind);}
   if(e.type==='fuel'){notice('Bränsle påfyllt +35%');beep(880,.2,'sine',.065);}
   if(e.type==='bridge'){notice('Bro passerad +150');beep(650,.13);}
@@ -688,7 +695,7 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
 $('difficulty').addEventListener('change',()=>{if(mode!=='play'&&mode!=='pause'){$('speed').textContent=Math.round(presets[$('difficulty').value].initial*3.6);}});
 $('sound').addEventListener('click',()=>{soundOn=!soundOn;audioEnabled(soundOn);$('sound').textContent=soundOn?'♫':'♪';$('sound').style.opacity=soundOn?'1':'.62';$('sound').setAttribute('aria-label',soundOn?'Stäng av ljud':'Sätt på ljud');$('sound').title=soundOn?'Ljud på':'Ljud av';if(soundOn)beep();});$('sound').style.opacity='1';$('sound').textContent='♫';$('sound').setAttribute('aria-label','Stäng av ljud');$('sound').title='Ljud på';
 $('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await gameEl.requestFullscreen();}catch{notice('Helskärm stöds inte här');}});
-const handled=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','KeyX','KeyP','Escape','Enter']);
+const handled=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','KeyX','KeyB','KeyR','KeyP','Escape','Enter']);
 window.addEventListener('keydown',e=>{if($('config').open||!handled.has(e.code))return;usingPad=false;if(e.target.tagName==='SELECT'&&mode!=='play')return;
  if(mode==='play'||e.code==='KeyP'||e.code==='Escape')e.preventDefault();
 

@@ -6,7 +6,7 @@ export function readPad(pad){
  return {
   left:x<-.26||held(14),right:x>.26||held(15),
   up:y<-.26||held(12),down:y>.26||held(13),
-  fire:held(7)||held(0),roll:held(1)||held(4),
+  fire:held(7)||held(0),roll:held(1)||held(4),boost:held(5),rocket:held(2),
   combat:held(3),pause:held(9)
  };
 }
@@ -31,7 +31,7 @@ export function feedback(nav){
   protectedUntil=mobileUntil=0;actuator=null;
  }
  function pulse(event,pad,touch,now){
-  const shot=event.type==='fire',boss=event.type==='bossDown'||event.type==='crash';
+  const shot=event.type==='fire'||event.type==='rocket',boss=event.type==='bossDown'||event.type==='crash';
   if(!shot&&!boss&&event.type!=='hit')return;
   const big=boss||(!shot&&effectStyle(event.kind).radius>=6);
   const duration=shot?42:boss?370:big?190:110;

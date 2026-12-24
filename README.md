@@ -13,7 +13,7 @@ Open **index.html** in a modern WebGL2-capable browser. No Blender, server, inst
 - **Flyg och skjut**: exploration with optional aerial combat.
 - **Fri flygning**: peaceful exploration.
 - **Flodbanan**: classic river campaign.
-- Arrow keys or WASD, Space for the existing shoot action, Shift for roll, P/Escape to pause. Touch and gamepad controls remain as in the original.
+- Arrow keys or WASD, Space to shoot, Shift for roll, hold B for rechargeable afterburner, R for the separate arcade rocket action, P/Escape to pause. Touch and gamepad controls include the same actions.
 - The settings panel controls graphics ceiling, render scale, reflections, clouds, and the existing accessibility/camera controls.
 
 The recovered standalone export did not include a functioning multiplayer server. LAN mode is disabled in that export; the original single-player and local fallback behavior is preserved. No new multiplayer backend is claimed.
@@ -29,6 +29,10 @@ The recovered standalone export did not include a functioning multiplayer server
 - `node tests/browser-smoke.cjs index.html after`: optional Chromium/Playwright smoke test when Chromium is installed (set CHROMIUM_PATH or let Playwright use its installed browser). It captures desktop/mobile-sized tests, not physical hardware benchmarks.
 
 For an HTTP preview: `python3 -m http.server 8000`, then open http://localhost:8000.
+
+## Arcade flight upgrade 5
+
+Rechargeable afterburner with animated jet trails and a separate arcade rocket action. [Controls and verification](docs/ARCADE-BOOST.md).
 
 ## Blender Graphics Upgrade 4
 
