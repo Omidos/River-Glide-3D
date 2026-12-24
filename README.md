@@ -4,26 +4,6 @@
 
 [![Spela direkt på GitHub Pages](https://img.shields.io/badge/SPELA%20NU-GitHub%20Pages-24834c?style=for-the-badge)](https://omidos.github.io/River-Glide-3D/)
 
-## VIRVEL Engine (2026-12-24) — nuvarande demo
-
-Demon på GitHub Pages visar nu **VIRVEL-versionen**: vår detalj/flygkänsla
-kombinerad med den öppna världen (stadsdistrikt, skyline, vindkraftverk,
-öar, båttrafik, gatljus, fem landmärken med POI-upptäckt +250 och
-afterburner), driven av den egna motorn **VIRVEL** (Variabel Intelligent
-Rendering för Värld, Energi & Ljus): perceptuell frame-budget, kontinuerlig
-dynamisk upplösning 62–112 %, prediktiv chunk-streaming, instancing med
-CPU-culling och automatisk kvalitetsinställning efter enhet/FPS/värme —
-från svag mobil till stark dator i samma fil. Se
-[docs/VIRVEL-ENGINE.md](docs/VIRVEL-ENGINE.md).
-
-**Blender-versionen är bevarad.** Den tidigare demon (Blender Graphics
-Upgrade 1–5) finns kvar exakt som den var i commit
-[`df35dbd`](https://github.com/Omidos/River-Glide-3D/tree/df35dbd01053585cba6d3ff856cac7b0b12eb015)
-i historiken, och alla dess filer (`assets/`, `blender/`, `src/`, `tools/`,
-`tests/`, övriga `docs/`) ligger orörda kvar på `main`. Endast
-`index.html` byttes till VIRVEL-versionen, plus denna README och
-`docs/VIRVEL-ENGINE.md`.
-
 A Swedish-language open-world flying arcade game. This repository restores the original standalone game, then upgrades its graphics without changing its simulation.
 
 ## Play
