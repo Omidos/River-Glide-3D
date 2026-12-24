@@ -42,6 +42,14 @@ let fallback=false,renderer,scene,camera,world,aircraft,planeShadow,shieldRing,s
 const token=/^#(host|join)=([a-f0-9]{24})$/.exec(location.hash);
 const lan=false;
 let wingman,wingShield,action='',polling=false,round=0,awaiting=false;
+// Hidden surprise: type MUSE (or OMID), or tap the score five times.
+const egg={seq:'',taps:0,active:false,awarded:false,mesh:null};
+function activateEgg(){
+ if(egg.active)return;egg.active=true;
+ if(!fallback&&aircraft){egg.mesh=aircraft.clone(true);egg.mesh.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0xffd76e,metalness:.85,roughness:.25,emissive:0xcc8800,emissiveIntensity:.45});});scene.add(egg.mesh);}
+ if(!egg.awarded){egg.awarded=true;game.bonus+=1000;}
+ notice('✦ Du hittade Muse! +1000 ✦');beep(1175,.25,'sine',.07);setTimeout(()=>beep(1568,.3,'sine',.06),140);
+}
 function controls(){
  const free=!lan&&$('route').value!=='river';
  for(const el of document.querySelectorAll('.axes'))el.textContent=free?'Höjd':'Fart';
@@ -550,6 +558,7 @@ function render(dt){
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
+ if(egg.mesh){egg.mesh.visible=aircraft.visible;egg.mesh.position.copy(aircraft.position).add(p(3.4,.55+Math.sin(game.elapsed*2.1)*.22,.9));egg.mesh.rotation.copy(aircraft.rotation);}
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?0:.10+.30*w.dusk+.12*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
@@ -710,12 +719,14 @@ function frame(now){
  }
  flightAudio(game,mode==='play');render(Math.max(dt,.001));requestAnimationFrame(frame);
 }
+$('score').addEventListener('click',()=>{if(++egg.taps>=5)activateEgg();});
 $('start').addEventListener('click',startGame);$('pause').addEventListener('click',()=>{if(mode==='play')showMenu('pause')});
 $('difficulty').addEventListener('change',()=>{if(mode!=='play'&&mode!=='pause'){$('speed').textContent=Math.round(presets[$('difficulty').value].initial*3.6);}});
 $('sound').addEventListener('click',()=>{soundOn=!soundOn;audioEnabled(soundOn);$('sound').textContent=soundOn?'♫':'♪';$('sound').style.opacity=soundOn?'1':'.62';$('sound').setAttribute('aria-label',soundOn?'Stäng av ljud':'Sätt på ljud');$('sound').title=soundOn?'Ljud på':'Ljud av';if(soundOn)beep();});$('sound').style.opacity='1';$('sound').textContent='♫';$('sound').setAttribute('aria-label','Stäng av ljud');$('sound').title='Ljud på';
 $('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await gameEl.requestFullscreen();}catch{notice('Helskärm stöds inte här');}});
 const handled=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','KeyX','KeyB','KeyR','KeyP','Escape','Enter']);
-window.addEventListener('keydown',e=>{if($('config').open||!handled.has(e.code))return;usingPad=false;if(e.target.tagName==='SELECT'&&mode!=='play')return;
+window.addEventListener('keydown',e=>{if(/^[a-z]$/i.test(e.key)){egg.seq=(egg.seq+e.key.toUpperCase()).slice(-4);if(egg.seq==='MUSE'||egg.seq==='OMID')activateEgg();}
+ if($('config').open||!handled.has(e.code))return;usingPad=false;if(e.target.tagName==='SELECT'&&mode!=='play')return;
  if(mode==='play'||e.code==='KeyP'||e.code==='Escape')e.preventDefault();
 
  if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat){if(mode==='play')showMenu('pause');else if(mode==='pause'&&e.code==='KeyP')startGame();}return;}
