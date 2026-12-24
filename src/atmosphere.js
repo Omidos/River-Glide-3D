@@ -1,3 +1,4 @@
+import {spriteAsset} from "@@environment-art.js@@";
 import {hash,clamp} from "@@engine.js@@";
 export function followTurn(g,dt,steer){
  // Roll before turning. The camera follows the bank with a longer time constant.
@@ -62,7 +63,7 @@ export function cloudMaps(){
 }
 export function createClouds(scene,T){
  const maps=cloudMaps().map(canvas=>{const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;return tex});
- const sprites=[];
+ const sprites=[];let realisticCloud=null,cloudReady=false;const url=spriteAsset('cloud-volume');if(url){realisticCloud=new T.TextureLoader().load(url,()=>{cloudReady=true});realisticCloud.colorSpace=T.SRGBColorSpace;}
  return (g,q,w,tilt,cover=1)=>{
   const cells=cover?cloudField(g,q):[];
   for(let i=0;i<Math.max(sprites.length,cells.length);i++){
@@ -74,7 +75,7 @@ export function createClouds(scene,T){
    }
    const o=sprites[i],m=o.material;
    o.visible=true;o.position.set(p.x,p.y,-p.f);o.scale.set(p.w,p.w*.4167,1);
-   m.rotation=-tilt;m.map=maps[p.variant];m.opacity=p.alpha*cover;
+   m.rotation=-tilt;const next=cloudReady?realisticCloud:maps[p.variant];if(m.map!==next){m.map=next;m.needsUpdate=true}m.opacity=p.alpha*cover;
    const light=1-.77*w.night-.48*w.rain;
    m.color.setRGB(light,light*(1-.38*w.dusk),light*(1-.57*w.dusk)+.15*w.night);
   }
@@ -92,21 +93,30 @@ export function createHorizon(scene,T){
   const geometry=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array((n+1)*6),3);
   const indices=[];
   for(let i=0;i<n;i++){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2)}
-  geometry.setAttribute('position',points);geometry.setIndex(indices);
-  const m=new T.MeshBasicMaterial({fog:false,side:T.DoubleSide});
+  geometry.setAttribute('position',points);geometry.setAttribute('color',new T.BufferAttribute(new Float32Array((n+1)*6),3));geometry.setIndex(indices);
+  const m=new T.MeshBasicMaterial({fog:false,side:T.DoubleSide,vertexColors:true});
   const mesh=new T.Mesh(geometry,m);mesh.frustumCulled=false;scene.add(mesh);return mesh;
  });
- const tint=new T.Color();
+ const tint=new T.Color();let mountain=null,ready=false;
+ const image=spriteAsset('mountain-panorama');
+ if(image){
+  const map=new T.TextureLoader().load(image,()=>{ready=true});map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;map.repeat.x=3;map.anisotropy=4;
+  mountain=new T.Mesh(new T.CylinderGeometry(294,294,154,128,1,true),new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.03,fog:false,opacity:.9}));
+  mountain.visible=false;mountain.frustumCulled=false;mountain.renderOrder=-5;scene.add(mountain);
+ }
  return (g,w,camera,fog)=>{
+  if(mountain&&ready){mountain.visible=true;mountain.position.copy(camera.position);mountain.position.y+=45-(g.free?Math.max(0,g.y-8)*.65:0);
+   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,.33+w.rain*.27+w.night*.42);mountain.material.opacity=.88-w.rain*.12;for(const m of ranges)m.visible=false;return;}
+
   const [x,z,yaw]=origin(g);
   ranges.forEach((mesh,l)=>{
-   const p=mesh.geometry.attributes.position,d=300-l*17;
+   const p=mesh.geometry.attributes.position,colors=mesh.geometry.attributes.color,d=300-l*17;
    for(let i=0;i<=n;i++){
     const a=2*Math.PI*i/n,u=Math.sin(a)*d,v=-Math.cos(a)*d;
     p.setXYZ(i*2,u,d*ridge(l,a,x,z,camera.position.y),v);
-    p.setXYZ(i*2+1,u,-130,v);
+    p.setXYZ(i*2+1,u,-130,v);const slope=ridge(l,a+.012,x,z,camera.position.y)-ridge(l,a-.012,x,z,camera.position.y),shade=1+Math.max(-.14,Math.min(.10,slope*1.9));colors.setXYZ(i*2,shade*.92,shade*.95,shade);colors.setXYZ(i*2+1,1.20,1.23,1.23);
    }
-   p.needsUpdate=true;
+   p.needsUpdate=true;colors.needsUpdate=true;
    mesh.rotation.y=yaw;mesh.position.copy(camera.position);
    mesh.material.color.copy(fog).lerp(tint.set(0x235768),(.24+.18*l)*(1-.6*w.rain))
     .lerp(tint.set(0xcfe7ef),w.snow*.52).lerp(tint.set(0xa56651),w.dusk*.31);

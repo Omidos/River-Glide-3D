@@ -1,3 +1,5 @@
+import {forestCards} from "@@vegetation.js@@";
+import {forestCoverage} from "@@environment-art.js@@";
 import {pineGeometry,houseInstances} from "@@blender-assets.js@@";
 import * as T from "@@vendor/three.module.min.js@@";
 import {landmarks,structures,elevation} from "@@flight.js@@";
@@ -80,12 +82,12 @@ function build(i,j,q,stage,m,data,detail){
   const seed=i*16571+j*613+a*3.12,x=(i+hash(seed))*size,z=(j+hash(seed+1))*size,h=elevation(x,z),s=.6+hash(seed+2)*1.1;
   if(h<.5)continue;
   const town=Math.sin(x*.031)+Math.cos(z*.035)>1.4&&h<7;
-  const groupType=town?houses:stage===5||h>19||a%8===0?rocks:trees;
+  const groupType=town?houses:stage===5||h>25||a%8===0||hash(seed+34)>.48+.52*forestCoverage(x,z)?rocks:trees;
   helper.position.set(x,h+(town?.7:groupType===trees?1.35:0)*s,-z);
   helper.scale.set(s,town?2*s:groupType===trees?3.9*s:s,s);
   helper.rotation.y=town?0:seed;helper.updateMatrix();groupType.push(helper.matrix.clone());
   // Small groves near the water give low passes a fast-moving foreground.
-  if(groupType===trees&&q>0&&a%3===0){
+  if(groupType===trees&&q>0&&a%2===0){
    for(let v=1;v<=Math.min(q,3);v++){
     const angle=seed+v*2.39,xx=x+Math.sin(angle)*2.5,zz=z+Math.cos(angle)*2.5;
     const ground=elevation(xx,zz),k=.52+hash(seed+v*13)*.6;
@@ -102,7 +104,8 @@ function build(i,j,q,stage,m,data,detail){
    if(list===trees){const light=.73+.68*hash(k+17*i+33*j);obj.setColorAt(k,col.setRGB(light,light,.93*light))}
   });obj.castShadow=q>=2;group.add(obj);
  }
- instances(trees,pineGeometry(q)||new T.LatheGeometry([[0,-.5],[1,-.46],[.51,-.14],[.83,-.18],[.36,.1],[.62,.06],[0,.5]].map(([r,h])=>new T.Vector2(r,h)),6),stage===4?m.snow:m.pine);
+ const cards=stage!==4?forestCards(q):null;
+ instances(trees,cards?.geometry||pineGeometry(q)||new T.LatheGeometry([[0,-.5],[1,-.46],[.51,-.14],[.83,-.18],[.36,.1],[.62,.06],[0,.5]].map(([r,h])=>new T.Vector2(r,h)),6),cards?.material||(stage===4?m.snow:m.pine));
  if(houses.length){const buildings=q>=2?houseInstances(houses):null;if(buildings)group.add(buildings);else instances(houses,new T.BoxGeometry(2.4,1,2.4),m.house);}
  const stone=new T.BufferGeometry(),[v,f]=shapes[0];stone.setAttribute('position',new T.Float32BufferAttribute(v,3));stone.setIndex(f);stone.computeVertexNormals();
  instances(rocks,stone,m.rock);

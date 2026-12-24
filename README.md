@@ -26,6 +26,10 @@ The recovered standalone export did not include a functioning multiplayer server
 
 For an HTTP preview: `python3 -m http.server 8000`, then open http://localhost:8000.
 
+## Blender Graphics Upgrade 2
+
+Original Blender-rendered forest, mountain panoramas, clouds, aircraft and buildings, terrain materials and higher-detail environments. The software fallback now uses these same raster assets instead of polygon-only vehicles and trees. [Visual before/after and verification](docs/GRAPHICS-V2.md).
+
 ## Blender Graphics Upgrade 1
 
 - Original fictional swept-wing player aircraft and boat, PBR materials, bevels, panel accents, cockpit glazing.

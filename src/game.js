@@ -1,3 +1,5 @@
+import {forestCards,forestLighting} from "@@vegetation.js@@";
+import {spriteAsset,terrainRGB} from "@@environment-art.js@@";
 import {model,pineGeometry} from "@@blender-assets.js@@";
 import {cfg,setup,instruments} from "@@cockpit.js@@";
 import {setVolume} from "@@audio.js@@";
@@ -183,8 +185,8 @@ function meshFrom(vertices,colors,indices,m){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
  if(colors)geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));if(indices)geo.setIndex(indices);geo.computeVertexNormals();return new THREE.Mesh(geo,m);
 }
-const terrainDetail=new THREE.TextureLoader().load(globalThis.rgAssets['./textures/terrain.webp']);terrainDetail.wrapS=terrainDetail.wrapT=THREE.RepeatWrapping;terrainDetail.colorSpace=THREE.SRGBColorSpace;terrainDetail.anisotropy=4;
-const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,map:terrainDetail,roughness:1,side:THREE.DoubleSide});
+const terrainDetail=new THREE.TextureLoader().load(spriteAsset('terrain-detail')||globalThis.rgAssets['./textures/terrain.webp']);terrainDetail.wrapS=terrainDetail.wrapT=THREE.RepeatWrapping;terrainDetail.colorSpace=THREE.SRGBColorSpace;terrainDetail.anisotropy=4;
+const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,map:terrainDetail,roughness:.92,bumpScale:.10,side:THREE.DoubleSide});
 const snowMat=mat(0xc9e1eb),iceMat=mat(0xbbd8e6,{roughness:.33,metalness:.12}),buildingMat=mat(0x53646e),windowMat=mat(0xf8c77d,{emissive:0xffb34d,emissiveIntensity:1.6});
 const leafMaterial=mat(0xffffff);
 const waterMat=createWaterMaterial();
@@ -197,7 +199,7 @@ function makeChunk(index,lod="near"){
    const d=start+j*STEP,edge=riverCenter(d)+side*riverWidth(d)/2;
    for(let i=0;i<offsets.length;i++){
     const a=offsets[i];v.push(edge+side*a,landHeight(d,a,side,game.scenerySeed),-d);uv.push((edge+side*a)/9,d/9);
-    const base=color(groundColor(d,a,side,game.scenerySeed));c.push(base.r,base.g,base.b);
+    const legacy=color(groundColor(d,a,side,game.scenerySeed)),st=stageAt(d),rgb=terrainRGB(edge+side*a,d,landHeight(d,a,side,game.scenerySeed),.25,+(st===4),+(st===5));const base=legacy.lerp(new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace),.53);c.push(base.r,base.g,base.b);
     if(j<n&&i<offsets.length-1){const k=j*offsets.length+i;idx.push(k,k+1,k+offsets.length+1,k,k+offsets.length+1,k+offsets.length);}
    }
   }
@@ -231,12 +233,13 @@ function makeChunk(index,lod="near"){
    stones.push({x:riverCenter(d)+side*(riverWidth(d)/2+off),y:landHeight(d,off,side,game.scenerySeed),z:-d,s:.4+hash(seed+12)*1.0,rot:hash(seed+5)*6.28});
   }
  }
- const pineGeo=pineGeometry(lod==="near"?quality:Math.min(1,quality));
- const trunks=new THREE.InstancedMesh(cylGeo,trunk,trees.length),cones=new THREE.InstancedMesh(pineGeo||coneGeo,leafMaterial,trees.length*(pineGeo?1:2));
+ const cards=stageAt(start)!==4?forestCards(lod==="near"?quality:Math.min(1,quality)):null;
+ const pineGeo=cards?.geometry||pineGeometry(lod==="near"?quality:Math.min(1,quality));
+ const trunks=new THREE.InstancedMesh(cylGeo,trunk,trees.length),cones=new THREE.InstancedMesh(pineGeo||coneGeo,cards?.material||leafMaterial,trees.length*(pineGeo?1:2));
  trees.forEach((t,i)=>{
   dummy.position.set(t.x,t.y+t.s*.4,t.z);dummy.scale.set(t.s*.11,t.s*.8,t.s*.11);dummy.rotation.set(0,t.rot,0);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
   const cc=color(t.variant?0x5c865b:0x315e48);
-  if(pineGeo){dummy.position.y=t.y+t.s*1.67;dummy.scale.set(t.s*.83,t.s*2.88,t.s*.83);dummy.updateMatrix();cones.setMatrixAt(i,dummy.matrix);cones.setColorAt(i,cc);}
+  if(pineGeo){dummy.position.y=t.y+t.s*(cards?1.52:1.67);dummy.scale.set(t.s*.83,t.s*(cards?3.04:2.88),t.s*.83);dummy.updateMatrix();cones.setMatrixAt(i,dummy.matrix);cones.setColorAt(i,cc);}
   else{dummy.position.y=t.y+t.s*1.32;dummy.scale.set(t.s*.87,t.s*2.05,t.s*.87);dummy.updateMatrix();cones.setMatrixAt(i*2,dummy.matrix);
   dummy.position.y=t.y+t.s*2.05;dummy.scale.set(t.s*.6,t.s*1.64,t.s*.6);dummy.updateMatrix();cones.setMatrixAt(i*2+1,dummy.matrix);
   cones.setColorAt(i*2,cc);cones.setColorAt(i*2+1,cc.clone().multiplyScalar(1.12));}
@@ -248,7 +251,7 @@ function makeChunk(index,lod="near"){
  const rocks=new THREE.InstancedMesh(stone,rock,stones.length);
  stones.forEach((t,i)=>{dummy.position.set(t.x,t.y+t.s*.24,t.z);dummy.scale.set(t.s,t.s*.65,t.s*.85);dummy.rotation.set(.16,t.rot,.1);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);});
  cones.castShadow=rocks.castShadow=lod==="near"&&quality>=2;cones.receiveShadow=rocks.receiveShadow=true;
- g.add(trunks,cones,rocks);
+ if(!cards)g.add(trunks);g.add(cones,rocks);
  if(quality>=2&&trees.length){
   const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),leafMaterial,trees.length);
   trees.forEach((v,i)=>{dummy.position.set(v.x+.6,v.y+.36,v.z+.2);dummy.scale.set(v.s*.86,v.s*.6,v.s*.72);dummy.rotation.set(.15,v.rot,.1);dummy.updateMatrix();shrubs.setMatrixAt(i,dummy.matrix);shrubs.setColorAt(i,color(v.variant?0x5e9248:0x32715a));});
@@ -365,7 +368,7 @@ function drawRain(w){
 function applyQuality(){
  quality=Math.min(governor.level,cfg.tier);
  if(fallback)renderer.setQuality(quality);
- else{waterMat.uniforms.uQuality.value=quality;setWaterQuality(waterMat,quality);renderer.shadowMap.enabled=cfg.shadow&&quality>=2;sun.castShadow=cfg.shadow&&quality>=2;
+ else{waterMat.uniforms.uQuality.value=quality;setWaterQuality(waterMat,quality);const bump=quality>=2?terrainDetail:null;if(terrainMat.bumpMap!==bump){terrainMat.bumpMap=bump;terrainMat.needsUpdate=true;}renderer.shadowMap.enabled=cfg.shadow&&quality>=2;sun.castShadow=cfg.shadow&&quality>=2;
  const n=[512,512,1024,1536,2048][quality];
  if(sun.shadow.mapSize.x!==n){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(n,n);}
  }
@@ -383,13 +386,19 @@ function preferences(key){
  renderer.domElement.style.filter=cfg.post?'contrast('+cfg.contrast+'%) saturate('+cfg.sat+'%) brightness('+cfg.light+'%)':'none';
  if(['tier','scale','shadow','fov'].includes(key))applyQuality();
 }
+function makeEnvironment(){
+ const c=document.createElement('canvas');c.width=256;c.height=128;const ctx=c.getContext('2d');const grad=ctx.createLinearGradient(0,0,0,128);
+ grad.addColorStop(0,'#527ba8');grad.addColorStop(.30,'#9cc8e7');grad.addColorStop(.47,'#e1e9da');grad.addColorStop(.53,'#959e90');grad.addColorStop(1,'#344e46');ctx.fillStyle=grad;ctx.fillRect(0,0,256,128);
+ const sun=ctx.createRadialGradient(74,38,1,74,38,35);sun.addColorStop(0,'#fff8dd');sun.addColorStop(.2,'#ffeaba99');sun.addColorStop(1,'#fff4d400');ctx.fillStyle=sun;ctx.fillRect(39,3,70,70);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.mapping=THREE.EquirectangularReflectionMapping;return texture;
+}
 function init(){
  scene=new THREE.Scene();scene.background=color(0xb3d6c6);scene.fog=new THREE.FogExp2(0xb3d6c6,.009);
  camera=new THREE.PerspectiveCamera(62,1,.1,375);
  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){fallback=true;renderer=softwareRenderer(view,camera,()=>game); console.info('WebGL saknas. Three.js perspektiv med CPU-rendering används.');}
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
- if(!fallback)view.append(renderer.domElement);
+ if(!fallback){view.append(renderer.domElement);try{scene.environment=makeEnvironment();scene.environmentIntensity=.58;}catch{}}
  hemi=new THREE.HemisphereLight(0xfff6df,0x53785d,2.15);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xffe6b2,2.5);sun.position.set(-37,57,-63);scene.add(sun);
  if(!fallback){updateClouds=createClouds(scene,THREE);updateHorizon=createHorizon(scene,THREE);skyMat=createSkyMaterial();skyMesh=new THREE.Mesh(new THREE.SphereGeometry(325,32,18),skyMat);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10;scene.add(skyMesh);}
@@ -450,10 +459,10 @@ function render(dt){
   const [x,z]=local(game,0,0);
   world.rotation.y=game.yaw;world.position.set(x,0,-z);
  }else{world.rotation.y=0;world.position.set(0,0,game.d)}
- const w=weatherForGame(game),fog=fogColor(w);
+ const w=weatherForGame(game),fog=fogColor(w);forestLighting(w);
  waterMat.uniforms.uTime.value=game.elapsed;waterMat.uniforms.uNight.value=w.night;waterMat.uniforms.uRain.value=w.rain;waterMat.uniforms.fogColor.value.copy(fog);for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])waterMat.uniforms[k].value=v;
  scene.fog.color.copy(fog);scene.fog.density=(.007+w.rain*.007+w.night*.002+w.dust*.004)*cfg.mist/100;waterMat.uniforms.uMist.value=cfg.mist/100;
- hemi.intensity=2.1-w.night*.85-w.rain*.55;hemi.color.copy(color(0xfff6df).lerp(color(0x779dcc),w.night).lerp(color(0xb3c6d1),w.rain));sun.intensity=2.7-w.night*2.15-w.rain*1.7;sun.color.copy(color(0xffe6b2).lerp(color(0xbcd9ff),w.night).lerp(color(0xc8d7dd),w.rain).lerp(color(0xff8860),w.dusk).lerp(color(0xbadfff),w.snow));sun.position.y=57-w.dusk*48;
+ hemi.intensity=1.76-w.night*.66-w.rain*.49;if(scene.environment)scene.environmentIntensity=.58-w.night*.40-w.rain*.19;hemi.color.copy(color(0xfff6df).lerp(color(0x779dcc),w.night).lerp(color(0xb3c6d1),w.rain));sun.intensity=3.0-w.night*2.45-w.rain*1.95;sun.color.copy(color(0xffe6b2).lerp(color(0xbcd9ff),w.night).lerp(color(0xc8d7dd),w.rain).lerp(color(0xff8860),w.dusk).lerp(color(0xbadfff),w.snow));sun.position.y=57-w.dusk*48;
  const follow=.30+coastFactor(game.d)*.50;const targetX=riverCenter(game.d)*(1-follow)+game.x*follow;
  camX+=(targetX-camX)*Math.min(1,dt*4);
  const narrow=camera.aspect<.8;

@@ -1,0 +1,73 @@
+{
+  "before_desktop_medium": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 55.8,
+      "pixels": 770000
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 19.4,
+      "pixels": 770000
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 87.2,
+      "pixels": 770000
+    }
+  ],
+  "after_desktop_medium": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 50.2,
+      "pixels": 770000
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 40.7,
+      "pixels": 770000
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 74.2,
+      "pixels": 770000
+    }
+  ],
+  "after_mobile_medium": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 53.5,
+      "pixels": 329160
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 71.6,
+      "pixels": 329160
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 82.2,
+      "pixels": 329160
+    }
+  ],
+  "after_mobile_low": [
+    {
+      "mode": "open",
+      "medianCanvasRenderMs": 31.9,
+      "pixels": 329160,
+      "quality": 0
+    },
+    {
+      "mode": "peace",
+      "medianCanvasRenderMs": 21.9,
+      "pixels": 329160,
+      "quality": 0
+    },
+    {
+      "mode": "river",
+      "medianCanvasRenderMs": 26.1,
+      "pixels": 329160,
+      "quality": 0
+    }
+  ]
+}

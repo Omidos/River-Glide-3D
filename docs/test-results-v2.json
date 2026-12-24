@@ -1,0 +1,73 @@
+{
+  "assets": {
+    "aircraft": {
+      "triangles": 3356,
+      "batches": 5,
+      "bytes": 104920,
+      "bounds": [
+        4.7,
+        1.21,
+        4.23
+      ]
+    },
+    "boat": {
+      "triangles": 1504,
+      "batches": 5,
+      "bytes": 52880,
+      "bounds": [
+        1.96,
+        1.76,
+        3.7
+      ]
+    },
+    "pine-high": {
+      "triangles": 110,
+      "batches": 1,
+      "bytes": 9668,
+      "bounds": [
+        1.89,
+        1,
+        1.9
+      ]
+    },
+    "pine-mid": {
+      "triangles": 42,
+      "batches": 1,
+      "bytes": 4364,
+      "bounds": [
+        1.71,
+        1,
+        1.9
+      ]
+    },
+    "pine-low": {
+      "triangles": 20,
+      "batches": 1,
+      "bytes": 2644,
+      "bounds": [
+        1.77,
+        1,
+        1.73
+      ]
+    },
+    "house": {
+      "triangles": 656,
+      "batches": 4,
+      "bytes": 24252,
+      "bounds": [
+        2.64,
+        1.55,
+        2.6
+      ]
+    }
+  },
+  "scenarios": [
+    "water texture asynchronous upgrade/downgrade and stale swap cancellation (mock loader)",
+    "shared terrain palette, slope lighting and instanced foliage card geometry",
+    "governor downgrade/recovery, pressure cap, resolution",
+    "river: distance 375, score 2724",
+    "open: distance 119, score 23",
+    "peace: distance 119, score 23",
+    "low quality stream 25 tiles; relocation unloads old tiles"
+  ]
+}

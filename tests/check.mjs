@@ -28,6 +28,10 @@ try{
  setWaterQuality(waterQuality,0);setWaterQuality(waterQuality,4);await new Promise(r=>setImmediate(r));assert.equal(waterQuality.userData.textureHigh,true);
  setWaterQuality(waterQuality,0);await new Promise(r=>setImmediate(r));assert.equal(waterQuality.userData.textureHigh,false);assert(disposed>=24);
  T.TextureLoader.prototype.load=origLoad;report.scenarios.push('water texture asynchronous upgrade/downgrade and stale swap cancellation (mock loader)');
+ const {terrainRGB,slopeLight,forestCoverage}=await load('environment-art.js');const {forestCardGeometry}=await load('vegetation.js');
+ for(const h of [-2,0,2,12,30,85])for(const x of [-100,0,150])assert(terrainRGB(x,12,h,.7).every(n=>Number.isFinite(n)&&n>=0&&n<=255));
+ assert(forestCoverage(2,3)>=0&&forestCoverage(2,3)<=1);assert(slopeLight(0,0,0,0,4,4).light>.9);
+ assert.equal(forestCardGeometry().index.count/3,4);report.scenarios.push('shared terrain palette, slope lighting and instanced foliage card geometry');
  const {Governor,resolution}=await load('quality.js');let gov=new Governor(false,{mobile:true});assert.equal(gov.level,2);for(let n=0;n<100;n++)gov.sample(.05,25);assert.equal(gov.level,0);for(let n=0;n<1800;n++)gov.sample(1/60,8);assert(gov.level>0);gov.pressure('critical');assert.equal(gov.level,0);assert(resolution(0,390,844,3)<resolution(4,390,844,3));report.scenarios.push('governor downgrade/recovery, pressure cap, resolution');
  const {createGame,stepGame}=await load('engine.js');const {startFlight,fly}=await load('flight.js');
  for(const [name,start,step] of [['river',()=>createGame('normal',1),stepGame],['open',()=>startFlight('normal',1,false),fly],['peace',()=>startFlight('normal',1,true),fly]]){
