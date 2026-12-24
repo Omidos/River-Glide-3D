@@ -36,7 +36,7 @@ export function createSkyMaterial(){
     cloudColor=mix(cloudColor,vec3(.82,.37,.20)*(.6+cl.r*.55),uDusk);cloudColor=mix(cloudColor,vec3(.75,.49,.26),uDust*.8);
     sky=mix(sky,cloudColor,clamp(amount+uRain*.26*smoothstep(0.,.20,y),0.,.93));
     vec3 s=normalize(vec3(-.25,mix(.39,.085,uDusk),-.9));float sun=max(0.,dot(n,s));
-    sky+=vec3(1.,.85,.58)*(pow(sun,340.)*3.2+pow(sun,90.)*.55+pow(sun,18.)*.13)*(1.-uNight)*(1.-uRain*.88);
+    sky+=vec3(1.,.85,.58)*(pow(sun,340.)*1.5+pow(sun,90.)*.35+pow(sun,18.)*.13)*(1.-uNight)*(1.-uRain*.88);
     vec3 moon=normalize(vec3(-.18,.37,-.92));float md=dot(n,moon);
     sky+=vec3(.65,.82,1.)*(smoothstep(.9988,.9992,md)*1.6+pow(max(0.,md),100.)*.11)*uNight;
     vec2 stars=floor(vec2(atan(n.z,n.x),asin(n.y))*170.);
