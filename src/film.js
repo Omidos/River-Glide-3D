@@ -65,7 +65,7 @@ export function createFilm(renderer){
   const samples=quality>=3?4:quality>=1?2:0;
   if(!target||target.width!==size.x||target.height!==size.y||target.samples!==samples){
    target?.dispose();
-   target=new THREE.WebGLRenderTarget(size.x,size.y,{samples,type:THREE.HalfFloatType});
+   target=new THREE.WebGLRenderTarget(size.x,size.y,{samples,type:quality>=3?THREE.HalfFloatType:THREE.UnsignedByteType});
    uniforms.uTexel.value.set(1/size.x,1/size.y);
   }
   uniforms.tDiffuse.value=target.texture;

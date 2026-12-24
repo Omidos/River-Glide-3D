@@ -503,7 +503,7 @@ function applyQuality(){
  quality=Math.min(governor.level,cfg.tier);
  if(fallback)renderer.setQuality(quality);
  else{waterMat.uniforms.uQuality.value=quality;setWaterQuality(waterMat,quality);const bump=quality>=1?terrainDetail:null;if(terrainMat.bumpMap!==bump){terrainMat.bumpMap=bump;terrainMat.needsUpdate=true;}renderer.shadowMap.enabled=cfg.shadow&&quality>=1;sun.castShadow=cfg.shadow&&quality>=1;
- const n=[512,768,1280,1792,2560][quality];
+ const n=[512,640,1024,1536,2048][quality];
  if(sun.shadow.mapSize.x!==n){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(n,n);}
  }
  resize();
@@ -529,7 +529,7 @@ function makeEnvironment(){
 function init(){
  scene=new THREE.Scene();scene.background=color(0xb3d6c6);scene.fog=new THREE.FogExp2(0xb3d6c6,.009);
  camera=new THREE.PerspectiveCamera(62,1,.1,375);
- try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){fallback=true;renderer=softwareRenderer(view,camera,()=>game); console.info('WebGL saknas. Three.js perspektiv med CPU-rendering används.');}
+ try{renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,stencil:false,depth:true,powerPreference:'high-performance'});}catch(e){fallback=true;renderer=softwareRenderer(view,camera,()=>game); console.info('WebGL saknas. Three.js perspektiv med CPU-rendering används.');}
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  if(!fallback){view.append(renderer.domElement);try{scene.environment=makeEnvironment();scene.environmentIntensity=.78;}catch{}}
@@ -547,10 +547,11 @@ function init(){
  aircraft=makeAircraft();scene.add(aircraft);planeShadow=makeShadow();
  if(lan){wingman=makeAircraft();wingman.traverse(o=>{if(o.isMesh&&(o.material===white||o.material===orange))o.material=boostMat});wingman.visible=false;scene.add(wingman)}
  shieldRing=new THREE.Mesh(new THREE.TorusGeometry(2.55,.055,8,48),boostMat);shieldRing.rotation.x=Math.PI/2;scene.add(shieldRing);if(lan){wingShield=shieldRing.clone();wingShield.visible=false;scene.add(wingShield)}
- governor=new Governor(fallback,{memory:navigator.deviceMemory,cores:navigator.hardwareConcurrency,mobile:matchMedia("(pointer:coarse)").matches,pixels:innerWidth*innerHeight*(devicePixelRatio||1)**2});if(!fallback)timer=gpuTimer(renderer.getContext());
+ let integrated=false;try{const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');const name=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):'';integrated=/intel|iris|uhd|hd graphics|apple m|adreno|mali|powervr/i.test(name);}catch{}
+ governor=new Governor(fallback,{memory:navigator.deviceMemory,cores:navigator.hardwareConcurrency,mobile:matchMedia("(pointer:coarse)").matches,integrated,pixels:innerWidth*innerHeight*(devicePixelRatio||1)**2});if(!fallback)timer=gpuTimer(renderer.getContext());
  if(!fallback){
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:.5,far:220});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.07;sun.shadow.bias=-.0002;
+  Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:.5,far:190});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.07;sun.shadow.bias=-.0002;
   scene.add(sun.target);sun.target.position.set(0,0,-34);
   reflect=riverMirror(renderer,scene,camera,waterMat,skyMesh,planeShadow);
  }
@@ -676,7 +677,7 @@ function drawFlight(){
  }
  if(!fallback&&mode==='play')paintVapor(c,gpuVapor(g,weatherForGame(g)),g.elapsed,project,quality);
  paint(c,fragments,project,!fallback);
- if(mode==='play')instruments(c,g,W,H,governor.fps);
+ if(mode==='play')instruments(c,g,W,H,governor.fps,airport);
  if(!g.free)return;
  if(mission&&(mission.phase==='landing'||mission.phase==='refuel')&&airport){
   const dist=Math.round(Math.hypot(g.x-airport.x,g.z-airport.z));

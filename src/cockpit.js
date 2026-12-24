@@ -55,8 +55,8 @@ export function setup(cpu,apply,stats){
  document.querySelector('#tune').onclick=()=>{menu.querySelector('small').textContent=stats();menu.showModal()};
  menu.querySelector('#back').onclick=()=>menu.close();
 }
-export function instruments(c,g,W,H,fps){
- const s=Math.min(W,H),x=W/2,y=H*.49,r=Math.min(95,s*.105),ink='#a6ffad';
+export function instruments(c,g,W,H,fps,airport=null){
+ const s=Math.min(W,H),x=W/2,y=H*.49,ink='#a6ffad';
  c.save();c.shadowColor='#002b15';c.shadowBlur=3;c.fillStyle=c.strokeStyle=ink;c.lineWidth=1.5;
  c.font='bold 14px monospace';c.textAlign='center';
  if(cfg.fps&&fps)c.fillText(fps+' FPS',x,24);
@@ -65,5 +65,38 @@ export function instruments(c,g,W,H,fps){
  function line(a,b,u,v){c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke()}
  function circle(a,b,r){c.beginPath();c.arc(a,b,r,0,Math.PI*2);c.stroke()}
  circle(x,y,7);line(x-26,y,x-7,y);line(x+7,y,x+26,y);line(x,y-18,x,y-7);
+ // Radar längst upp till vänster, SPD/ALT små och diskreta under den.
+ if(cfg.radar){
+  const r=Math.max(44,Math.min(72,s*.085)),cx=14+r,cy=14+r,range=cfg.range||160;
+  c.save();
+  c.fillStyle='rgba(2,24,17,.55)';c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();
+  c.strokeStyle='rgba(166,255,173,.75)';c.lineWidth=1.4;circle(cx,cy,r);
+  c.strokeStyle='rgba(166,255,173,.28)';circle(cx,cy,r*.66);circle(cx,cy,r*.33);
+  line(cx-r,cy,cx+r,cy);line(cx,cy-r,cx,cy+r);
+  // Roterande svep
+  const sweep=(g.elapsed||0)*1.9%(Math.PI*2);
+  const grad=c.createConicGradient?c.createConicGradient(sweep,cx,cy):null;
+  if(grad){grad.addColorStop(0,'rgba(166,255,173,.30)');grad.addColorStop(.14,'rgba(166,255,173,0)');grad.addColorStop(1,'rgba(166,255,173,0)');c.fillStyle=grad;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();}
+  c.strokeStyle='rgba(200,255,205,.9)';line(cx,cy,cx+Math.sin(sweep)*r,cy-Math.cos(sweep)*r);
+  // Blips: fiender amber/röda, boss större, flygplats grön diamant. Heading-up.
+  const plot=(wx,wz,color,size,diamond)=>{
+   const [u,f]=local(g,wx,wz),d=Math.hypot(u,f);if(d>range)return;
+   const px=cx+u/range*r,py=cy-f/range*r;
+   c.fillStyle=color;c.shadowBlur=5;c.shadowColor=color;
+   if(diamond){c.beginPath();c.moveTo(px,py-size);c.lineTo(px+size,py);c.lineTo(px,py+size);c.lineTo(px-size,py);c.closePath();c.fill();}
+   else{c.beginPath();c.arc(px,py,size,0,Math.PI*2);c.fill();}
+   c.shadowBlur=3;
+  };
+  for(const o of g.objects||[]){if(o.dead||o.passed)continue;plot(o.x,o.d,o.type==='boss'?'#ff5f4a':'#ffb35c',o.type==='boss'?4.4:2.8,false);}
+  if(airport)plot(airport.x,airport.z,'#7dff9a',5,true);
+  // Eget plan i mitten
+  c.fillStyle='#eaffea';c.beginPath();c.moveTo(cx,cy-6);c.lineTo(cx+4.5,cy+5);c.lineTo(cx,cy+2.4);c.lineTo(cx-4.5,cy+5);c.closePath();c.fill();
+  c.restore();
+  // SPD / ALT under radarn
+  c.save();c.textAlign='left';c.font='bold 12px monospace';c.fillStyle='rgba(214,255,220,.92)';
+  c.fillText('SPD '+String(Math.round((g.speed||0)*3.6)).padStart(3,'0')+' km/h',16,cy+r+18);
+  c.fillText('ALT '+String(Math.max(0,Math.round(g.alt||0))).padStart(3,'0')+' m',16,cy+r+34);
+  c.restore();
+ }
  c.restore()
 }

@@ -120,3 +120,12 @@ src/audio.js, ingen kopierad melodi) + fyrverkerier. Nivåerna: Floddalen,
 Stilla havet (tankning), Nattattack, Alperna DEM/Matterhorn, Arktis, Öknen
 Desert Storm, Gryningsräden, Hangarfartyget, Midnight Hammer, Alpräddningen
 (tankning), Isfalken, Finalen på hangarfartyget.
+
+## Radar + auto-grafikoptimering (2026-12-25)
+Radar längst upp till vänster (svep, fiende-blips, boss röd, flygplats grön
+diamant, heading-up), SPD/ALT små under radarn. Auto-grafik: integrerad GPU
+detekteras via WEBGL_debug_renderer_info (Intel/Iris/UHD/Adreno/Mali m.fl.)
+och startar på Hög i stället för Ultra, klättrar snabbare vid headroom; DRS
+finare steg; pixelbudgeter sänkta per tier; skuggkartor mindre + tightare
+skuggkamera; film-target UnsignedByte under Ultra (halv bandbredd mot
+HalfFloat), MSAA i film-target i stället för canvas-AA.
