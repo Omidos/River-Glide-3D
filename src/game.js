@@ -405,14 +405,18 @@ function ensureAirport(){
  const edgeLight=new THREE.MeshBasicMaterial({color:0xffe9a8});
  const greenLight=new THREE.MeshBasicMaterial({color:0x51ff8a});
  const redLight=new THREE.MeshBasicMaterial({color:0xff5040});
- if(carrier){box(30,3,170,0,-1.6,0,mat(0x3c4652,{metalness:.4,roughness:.6}),g);}
+ if(carrier){box(30,3,170,0,-1.6,0,mat(0x3c4652,{metalness:.4,roughness:.6}),g);
+  const deckYellow=new THREE.MeshBasicMaterial({color:0xffd85c});
+  for(const side of [-1,1])box(.45,.33,164,side*13.8,.12,0,deckYellow,g);
+  for(const azOff of [-42,-30,-18,-6])box(24,.36,.38,0,.14,azOff,dark,g); // arresting cables
+ }
  else box(90,.25,190,0,-.05,0,concrete,g); // apron
  box(16,.3,150,0,.1,0,asphalt,g); // runway
  for(let i=0;i<10;i++)box(1.1,.34,7,0,.12,-66+i*14.5,paint,g); // centreline
  for(const end of [-70,70])for(let i=-2;i<=2;i++)box(1.6,.34,9,i*3,.12,end,paint,g); // thresholds
  for(const side of [-1,1]){box(.5,.34,150,side*7.6,.12,0,paint,g);
   for(let i=0;i<12;i++){const l=ball(.32,.32,.32,side*8.6,.45,-72+i*13,edgeLight,g);l.name='edge-light';}}
- for(let i=0;i<7;i++){ball(.4,.4,.4,0,.6,82+i*11,greenLight,g);} // approach lights toward pilot
+ for(let i=0;i<7;i++){const l=ball(.44,.44,.44,0,.6,82+i*11,new THREE.MeshBasicMaterial({color:0x51ff8a}),g);l.name='als-'+i;} // sequenced rabbit approach lights
  for(let i=0;i<4;i++)ball(.35,.35,.35,-11,.5,58+i*4,i<2?redLight:greenLight,g); // PAPI
  // Tower with lit cab
  cylinder(1.6,17,26,8.5,20,concrete,g);
@@ -429,7 +433,7 @@ function ensureAirport(){
  box(20,1.6,.4,-28,3.4,-11.1,mat(0xffd9a0,{emissive:0xffb34d,emissiveIntensity:1.6}),g);
  // Windsock
  cylinder(.12,7,14,3.5,64,steel,g);
- const sock=new THREE.Mesh(coneGeo,orange);sock.scale.set(.8,3.4,.8);sock.rotation.z=Math.PI/2.3;sock.position.set(15.6,6.6,64);g.add(sock);
+ const sock=new THREE.Mesh(coneGeo,orange);sock.scale.set(.8,3.4,.8);sock.rotation.z=Math.PI/2.3;sock.position.set(15.6,6.6,64);sock.name='windsock';g.add(sock);
  // Parked plane silhouettes
  for(const [px,pz] of [[24,44],[-24,-34]]){
   ball(.5,.5,3,px,1.1,pz,white,g);box(7,.25,1.4,px,1.2,pz+.4,white,g);box(.25,1.6,1.2,px,1.9,pz+2.6,red,g);
@@ -657,7 +661,11 @@ function render(dt){
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
- if(airport){const ring=airport.group.getObjectByName('beacon-ring');if(ring){const sc=1+.16*Math.sin(game.elapsed*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(game.elapsed*2.4);}}
+ if(airport){const t=game.elapsed;const ring=airport.group.getObjectByName('beacon-ring');if(ring){const sc=1+.16*Math.sin(t*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(t*2.4);}
+  const beam=airport.group.getObjectByName('beacon');if(beam)beam.material.opacity=.12+.07*Math.sin(t*2.4);
+  const sock=airport.group.getObjectByName('windsock');if(sock)sock.rotation.z=Math.PI/2.3+Math.sin(t*4.2)*.14;
+  const activeAls=Math.floor(t*6)%7;for(let i=0;i<7;i++){const l=airport.group.getObjectByName('als-'+i);if(l){const on=(6-i)===activeAls;l.scale.setScalar(on?1.65:1);l.material.color.setHex(on?0xffffff:0x51ff8a);}}
+ }
  if(egg.mesh){egg.mesh.visible=aircraft.visible;egg.mesh.position.copy(aircraft.position).add(p(3.4,.55+Math.sin(game.elapsed*2.1)*.22,.9));egg.mesh.rotation.copy(aircraft.rotation);}
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
@@ -901,8 +909,9 @@ for(const button of document.querySelectorAll('[data-key]')){
  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 }
 try{init();showBriefing(campaign.level);
- if(hasSeenIntro(localStorage))$('start').focus({preventScroll:true});
+ const qs=new URLSearchParams(location.search);
+ if(hasSeenIntro(localStorage)&&!qs.has('intro'))$('start').focus({preventScroll:true});
  else showIntroThen(()=>showBriefing(campaign.level));
- if(new URLSearchParams(location.search).has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
+ if(qs.has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
   if(airport){game.x=airport.x-Math.sin(game.yaw)*150;game.z=airport.z-Math.cos(game.yaw)*150;game.alt=14;}}
 }catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}

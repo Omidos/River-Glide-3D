@@ -420,6 +420,9 @@ export function playIntro(root,onDone){
     const t=frozenAt??(now-t0)/1000;
     if(introPhase(t)==='done'&&frozenAt===null){finish();return;}
     drawIntroFrame(c,w,h,t);
+    c.save();c.fillStyle='rgba(255,255,255,.16)';c.fillRect(0,0,w,3);
+    const pCol=t<6.2?'#ffd478':t<9.8?'#6effa8':'#d8f6a0';
+    c.fillStyle=pCol;c.fillRect(0,0,w*Math.min(1,t/INTRO_SECONDS),3);c.restore();
     raf=requestAnimationFrame(frame);
   };
   raf=requestAnimationFrame(frame);

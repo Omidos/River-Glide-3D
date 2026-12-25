@@ -83,10 +83,14 @@ export function createWaterMaterial(){
     vec3 light=normalize(vec3(-.25,mix(.39,.11,uDusk),-.9));
     light.xz=toLocal*light.xz;
     vec3 h=normalize(light+v);
-    float spec=pow(max(0.,dot(n,h)),52.);
-    float flash=pow(max(0.,dot(n,h)),240.);
-    vec3 lum=mix(vec3(1.,.96,.79),vec3(.55,.75,1.),uNight);
-    lum=mix(lum,vec3(1.,.51,.19),uDusk);water+=lum*(spec*.62+flash*2.7)*(1.-uRain*.88);
+    float spec=pow(max(0.,dot(n,h)),64.);
+    float flash=pow(max(0.,dot(n,h)),280.);
+    vec3 lum=mix(vec3(1.,.96,.80),vec3(.55,.76,1.),uNight);
+    lum=mix(lum,vec3(1.,.54,.22),uDusk);water+=lum*(spec*.56+flash*2.1)*(1.-uRain*.88);
+    // Subsurface turquoise scatter through backlit sunlit wave crests.
+    float sss=pow(clamp(dot(v,-light),0.,1.),3.5)*clamp(.35+length(slope)*1.4,0.,1.)*(1.-uNight*.9)*(1.-uRain*.75);
+    vec3 sssCol=mix(vec3(.04,.46,.42),vec3(.32,.56,.34),uDusk*.6);
+    water+=sssCol*sss*(.22+.16*vSea);
     // Iridescent fresnel rim at grazing angles, strongest at dusk (Feather).
     vec3 irid=.5+.5*cos(6.2831*(fresnel*1.8+vec3(0.,.33,.67)));
     water+=irid*pow(1.-facing,3.)*(.05+.16*uDusk)*(1.-uRain*.6)*(1.-uNight*.5);

@@ -38,13 +38,15 @@ export function createSkyMaterial(){
     cloudColor=mix(cloudColor,vec3(.82,.37,.20)*(.6+cl.r*.55),uDusk);cloudColor=mix(cloudColor,vec3(.75,.49,.26),uDust*.8);
     sky=mix(sky,cloudColor,clamp(amount+uRain*.26*smoothstep(0.,.20,y),0.,.93));
     vec3 s=normalize(vec3(-.25,mix(.39,.085,uDusk),-.9));float sun=max(0.,dot(n,s));
-    sky+=vec3(1.,.85,.58)*(pow(sun,340.)*1.5+pow(sun,90.)*.35+pow(sun,18.)*.13)*(1.-uNight)*(1.-uRain*.88);
+    float mie=(pow(sun,18.)*.14+pow(sun,5.)*.06*(1.-smoothstep(.05,.45,y)));
+    sky+=vec3(1.,.84,.58)*(pow(sun,360.)*1.45+pow(sun,90.)*.34+mie)*(1.-uNight)*(1.-uRain*.88);
     vec3 moon=normalize(vec3(-.18,.37,-.92));float md=dot(n,moon);
     sky+=vec3(.65,.82,1.)*(smoothstep(.9988,.9992,md)*1.6+pow(max(0.,md),100.)*.11)*uNight;
     vec2 stars=floor(vec2(atan(n.z,n.x),asin(n.y))*170.);
     sky+=vec3(.6,.75,1.)*step(.996,h(stars))*uNight*smoothstep(.03,.24,y)*(1.-amount);
-    float curtain=exp(-pow(abs(n.y-.25-.09*sin(n.x*8.+uTime*.12))*15.,2.))*(.5+.5*sin(n.x*43.+sin(n.x*17.)*4.));
-    sky+=vec3(.05,.46,.30)*curtain*uSnow*smoothstep(.03,.20,y);
+    float a1=exp(-pow(abs(n.y-.25-.09*sin(n.x*8.+uTime*.12))*14.,2.))*(.5+.5*sin(n.x*43.+sin(n.x*17.)*4.+uTime*.22));
+    float a2=exp(-pow(abs(n.y-.34-.07*cos(n.x*6.-uTime*.09))*16.,2.))*(.5+.5*sin(n.x*29.-uTime*.18+cos(n.x*13.)*3.));
+    sky+=(vec3(.05,.52,.34)*a1+vec3(.12,.28,.58)*a2*.75)*uSnow*smoothstep(.03,.20,y);
     gl_FragColor=vec4(sky,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
