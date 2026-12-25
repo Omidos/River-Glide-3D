@@ -3,15 +3,27 @@
 // inspired by the feeling of 1988 flight sims and 80s jet films — nothing
 // copied. Skippable; ?trailer=1 plays the long cut, ?intro=amiga|wire|modern
 // freezes a phase (for screenshots), ?nointro skips entirely.
-export const INTRO_SECONDS = 11;
+export const INTRO_SECONDS = 14;
 export const INTRO_SEEN_KEY = 'river-glide-3d-intro-seen-v1';
 export function hasSeenIntro(storage) { try { return storage?.getItem(INTRO_SEEN_KEY) === '1'; } catch { return false; } }
 export function markIntroSeen(storage) { try { storage?.setItem(INTRO_SEEN_KEY, '1'); } catch {} }
 export function introPhase(t) {
-  if (t < 3.4) return 'amiga';
-  if (t < 6.2) return 'wire';
+  if (t < 2.6) return 'scanner';
+  if (t < 6.4) return 'desert';
+  if (t < 9.2) return 'wire';
   if (t < INTRO_SECONDS) return 'modern';
   return 'done';
+}
+export const NARRATOR_LINES = [
+  [0.4, 'En ensam pilot…'],
+  [2.9, 'Ett plan som tänker snabbare än vinden.'],
+  [6.7, 'Tolv uppdrag. En himmel.'],
+  [9.6, 'Det här är River Glide.'],
+];
+export function narratorLine(t) {
+  let line = '';
+  for (const [at, text] of NARRATOR_LINES) if (t >= at) line = text;
+  return line;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -28,6 +40,87 @@ function jetPath(c, x, y, s, bank) {
     i ? c.lineTo(x + xx * s, y + yy * s) : c.moveTo(x + xx * s, y + yy * s);
   });
   c.closePath();
+}
+
+
+function scannerLight(c, x, y, wdt, t, scale=1) {
+  // Pulsing scanner bar sweeping left-right, own design: amber core, red halo.
+  const sweep = (Math.sin(t * 2.6) * .5 + .5);
+  const sx = x - wdt/2 + sweep * wdt;
+  c.save();
+  c.fillStyle = 'rgba(20,4,4,.9)';
+  c.beginPath(); c.roundRect(x - wdt/2 - 8*scale, y - 9*scale, wdt + 16*scale, 18*scale, 9*scale); c.fill();
+  for (let i = 0; i < 9; i++) {
+    const lx = x - wdt/2 + (i/8) * wdt;
+    const d = Math.abs(lx - sx) / (wdt/2);
+    const glow = Math.max(0, 1 - d * 1.6);
+    c.fillStyle = `rgba(255,${Math.round(40+90*glow)},30,${.18+.82*glow})`;
+    c.shadowColor = 'rgba(255,50,20,.95)'; c.shadowBlur = 26*glow*scale;
+    c.beginPath(); c.arc(lx, y, (4.5+3.5*glow)*scale, 0, 7); c.fill();
+  }
+  c.restore();
+}
+function narratorText(c, w, h, t) {
+  const line = narratorLine(t);
+  if (!line) return;
+  const starts = NARRATOR_LINES.filter(([at]) => t >= at).pop()[0];
+  const a = clamp((t - starts) / .45, 0, 1);
+  c.save(); c.globalAlpha = a; c.textAlign = 'center';
+  c.font = `600 ${Math.max(17, Math.min(w*.032,30))}px Georgia,serif`;
+  c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = 12;
+  c.fillStyle = '#ffe9c9'; c.fillText(line, w/2, h*.88);
+  c.restore();
+}
+function drawScanner(c, w, h, t) {
+  c.fillStyle = '#050203'; c.fillRect(0,0,w,h);
+  // faint desert horizon glow rising
+  const g = c.createLinearGradient(0,h*.45,0,h);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,`rgba(160,50,20,${.12+.3*clamp(t/2.6,0,1)})`);
+  c.fillStyle=g; c.fillRect(0,0,w,h);
+  // jet nose silhouette close-up, scanner across it
+  const s=Math.min(w,h)*1.05, jx=w*.42, jy=h*.5;
+  jetPath(c,jx,jy,s,0);
+  const body=c.createLinearGradient(jx,jy-s*.45,jx,jy+s*.45);
+  body.addColorStop(0,'#2a2f36'); body.addColorStop(.5,'#0c0e12'); body.addColorStop(1,'#050607');
+  c.fillStyle=body; c.fill();
+  c.strokeStyle='rgba(255,140,80,.35)'; c.lineWidth=2; c.stroke();
+  scannerLight(c, jx+s*.62, jy, s*.34, t, Math.max(1,s/420));
+  narratorText(c,w,h,t);
+}
+function drawDesert(c, w, h, t) {
+  const k=clamp((t-2.6)/.5,0,1);
+  const sky=c.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#241040'); sky.addColorStop(.42,'#8c2f3f'); sky.addColorStop(.6,'#e86a2e'); sky.addColorStop(.62,'#3a1c14'); sky.addColorStop(1,'#170c08');
+  c.fillStyle=sky; c.fillRect(0,0,w,h);
+  // huge low sun
+  const sunX=w*.5, sunY=h*.6, R=h*.21;
+  const glow=c.createRadialGradient(sunX,sunY,4,sunX,sunY,h*.7);
+  glow.addColorStop(0,'rgba(255,220,150,.95)'); glow.addColorStop(.3,'rgba(255,130,60,.4)'); glow.addColorStop(1,'rgba(255,100,40,0)');
+  c.fillStyle=glow; c.fillRect(0,0,w,h);
+  c.fillStyle='#ffd98f'; c.beginPath(); c.arc(sunX,sunY,R,0,7); c.fill();
+  // mesas
+  c.fillStyle='#4a2030';
+  [[0,.6,.24,.1],[.72,.6,.3,.13],[.18,.62,.2,.06]].forEach(([x,y,ww,hh])=>{c.fillRect(w*x,h*(y-hh),w*ww,h*hh);});
+  // desert floor + road/runway rushing to horizon
+  c.fillStyle='#2a140d'; c.fillRect(0,h*.62,w,h*.38);
+  c.fillStyle='#14100e'; c.beginPath();
+  c.moveTo(w*.485,h*.62); c.lineTo(w*.515,h*.62); c.lineTo(w*.78,h); c.lineTo(w*.22,h); c.closePath(); c.fill();
+  c.strokeStyle='rgba(255,210,130,.9)'; c.lineWidth=3;
+  for(let i=0;i<9;i++){const p=((i/9+t*.7)%1), y=h*.62+p*p*h*.38, ww=2+p*10;
+    c.beginPath(); c.moveTo(w/2-ww,y); c.lineTo(w/2+ww,y); c.stroke();}
+  // jet low over road, dramatic cut scale pulses
+  const cut = 1 + .12*Math.sin(t*1.7);
+  const s=Math.min(w,h)*.42*cut, jx=w*.5+Math.sin(t*.9)*w*.03, jy=h*.47+Math.sin(t*1.5)*7;
+  jetPath(c,jx,jy,s,Math.sin(t*.8)*.18);
+  const body=c.createLinearGradient(jx,jy-s*.45,jx,jy+s*.45);
+  body.addColorStop(0,'#3d4652'); body.addColorStop(.5,'#14181e'); body.addColorStop(1,'#05070a');
+  c.fillStyle=body; c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=24; c.shadowOffsetY=16; c.fill();
+  c.shadowBlur=0; c.shadowOffsetY=0;
+  c.strokeStyle='rgba(255,170,90,.95)'; c.lineWidth=2; c.stroke();
+  scannerLight(c, jx+s*.68, jy, s*.2, t, Math.max(.7,s/520));
+  // letterbox bars for drama
+  c.fillStyle='#000'; c.fillRect(0,0,w,h*.07*k); c.fillRect(0,h*(1-.07*k),w,h*.07*k);
+  narratorText(c,w,h,t);
 }
 
 function drawAmiga(c, w, h, t) {
@@ -53,7 +146,7 @@ function drawAmiga(c, w, h, t) {
 }
 
 function drawWire(c, w, h, t) {
-  const k = ease(clamp((t - 3.4) / 2.8, 0, 1));
+  const k = ease(clamp((t - 6.4) / 2.8, 0, 1));
   c.fillStyle = '#020812'; c.fillRect(0, 0, w, h);
   const horizon = h * .62;
   c.strokeStyle = `rgba(64,224,255,${.25 + .55 * k})`; c.lineWidth = 1;
@@ -79,11 +172,11 @@ function drawWire(c, w, h, t) {
   }
   c.shadowBlur = 0;
   c.fillStyle = 'rgba(160,240,255,.95)'; c.font = '600 15px ui-monospace,monospace'; c.textAlign = 'center';
-  c.fillText('…SOM VÄXTE TILL EN VÄRLD…', w / 2, h * .86);
+  narratorText(c,w,h,t);
 }
 
 function drawModern(c, w, h, t) {
-  const k = ease(clamp((t - 6.2) / 1.6, 0, 1));
+  const k = ease(clamp((t - 9.2) / 1.6, 0, 1));
   const sky = c.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#1b3a6b'); sky.addColorStop(.45, '#c65d3b'); sky.addColorStop(.62, '#f2a65a'); sky.addColorStop(.63, '#274b5e'); sky.addColorStop(1, '#10222e');
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
@@ -124,6 +217,7 @@ function drawModern(c, w, h, t) {
   const can = c.createLinearGradient(jx, jy - s * .16, jx, jy + s * .05);
   can.addColorStop(0, '#bfe9ff'); can.addColorStop(1, '#1d5f73');
   c.fillStyle = can; c.beginPath(); c.ellipse(jx + s * .34, jy - s * .045, s * .15, s * .04, -.08, 0, 7); c.fill();
+  scannerLight(c, jx+s*.72, jy, s*.18, t, Math.max(.7,s/560));
   // speed streaks
   c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2;
   for (let i = 0; i < 26; i++) {
@@ -131,7 +225,7 @@ function drawModern(c, w, h, t) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(x + 46, y); c.stroke();
   }
   // title
-  const tk = ease(clamp((t - 7.4) / 1.2, 0, 1));
+  const tk = ease(clamp((t - 10.6) / 1.2, 0, 1));
   if (tk > 0) {
     c.save(); c.globalAlpha = tk; c.textAlign = 'center';
     const size = Math.min(w * .105, 92) * (0.92 + .08 * tk);
@@ -142,14 +236,22 @@ function drawModern(c, w, h, t) {
     c.fillText('3 D', w / 2, h * .8 + size * .52);
     c.shadowBlur = 0; c.fillStyle = 'rgba(255,240,220,.95)';
     c.font = `600 ${Math.max(13, size * .2)}px Inter,system-ui,sans-serif`;
-    c.fillText('DRÖMMEN FRÅN AMIGA 500 — NU I 3D', w / 2, h * .8 + size * .92);
+    c.fillText('EN ENSAM PILOT. EN HIMMEL.', w / 2, h * .8 + size * .92);
     c.restore();
   }
 }
 
 export function drawIntroFrame(c, w, h, t) {
   const phase = introPhase(t);
-  if (phase === 'amiga') {
+  if (phase === 'scanner') {
+    drawScanner(c, w, h, t);
+    const fade = clamp((t - 2.25) / .35, 0, 1);
+    if (fade) { c.fillStyle = `rgba(232,106,46,${fade * .8})`; c.fillRect(0, 0, w, h); }
+  } else if (phase === 'desert') {
+    drawDesert(c, w, h, t);
+    const fade = clamp((t - 6.05) / .35, 0, 1);
+    if (fade) { c.fillStyle = `rgba(2,8,18,${fade})`; c.fillRect(0, 0, w, h); }
+  } else if (phase === 'amiga') {
     // render chunky: draw on the fly with pixel snap via low-res buffer
     drawAmiga(c, w, h, t);
     c.fillStyle = 'rgba(0,0,0,.18)';
@@ -158,7 +260,7 @@ export function drawIntroFrame(c, w, h, t) {
     if (fade) { c.fillStyle = `rgba(2,8,18,${fade})`; c.fillRect(0, 0, w, h); }
   } else if (phase === 'wire') {
     drawWire(c, w, h, t);
-    const fade = clamp((t - 5.8) / .4, 0, 1);
+    const fade = clamp((t - 8.85) / .35, 0, 1);
     if (fade) { c.fillStyle = `rgba(242,166,90,${fade * .85})`; c.fillRect(0, 0, w, h); } // flash into modern
   } else if (phase === 'modern') {
     drawModern(c, w, h, t);
@@ -182,17 +284,19 @@ function introMusic() {
     o.connect(g).connect(master); o.start(at); o.stop(at + len + .05);
   };
   const t0 = ctx.currentTime + .05;
-  // sparse chiptune arpeggio in the Amiga phase
-  [57, 61, 64, 69, 64, 61].forEach((n, i) => note(n, t0 + i * .42, .3, 'square', .05));
+  // pulsing synth arpeggio theme (own melody) under scanner + desert
+  const arp=[45,57,60,64,57,60,64,69,57,60,64,60,55,57,60,64];
+  for(let bar=0;bar<4;bar++) arp.forEach((n,i)=>note(n,t0+bar*2.24+i*.14,.13,'square',.045));
+  for(let i=0;i<32;i++) note(i%8<6?33:31,t0+i*.28,.22,'triangle',.11); // driving bass pulse
   // power-chord riff kicks in with the wireframe
   const riff = [45, 45, 52, 45, 48, 45, 52, 55, 45, 45, 52, 45, 50, 48, 43, 43];
   riff.forEach((n, i) => {
-    const at = t0 + 3.4 + i * .21;
+    const at = t0 + 6.4 + i * .21;
     note(n, at, .2, 'sawtooth', .09); note(n + 7, at, .2, 'sawtooth', .06); note(n - 12, at, .24, 'triangle', .1);
   });
   // soaring lead over the modern reveal
-  [69, 72, 76, 81, 79, 76, 72, 76, 81, 84].forEach((n, i) => note(n, t0 + 6.3 + i * .42, .5, 'sawtooth', .055));
-  [45, 48, 43, 45].forEach((n, i) => { const at = t0 + 6.3 + i * 1.05; note(n, at, 1.0, 'triangle', .09); note(n + 7, at, 1.0, 'sawtooth', .04); });
+  [69, 72, 76, 81, 79, 76, 72, 76, 81, 84].forEach((n, i) => note(n, t0 + 9.3 + i * .42, .5, 'sawtooth', .055));
+  [45, 48, 43, 45].forEach((n, i) => { const at = t0 + 9.3 + i * 1.05; note(n, at, 1.0, 'triangle', .09); note(n + 7, at, 1.0, 'sawtooth', .04); });
   return ctx;
 }
 
@@ -226,7 +330,7 @@ export function playIntro(root, onDone) {
   sound.addEventListener('click', e => { e.stopPropagation(); startMusic(); sound.textContent = '🎸 Musik på'; });
   el.addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') finish(); });
   skip.focus({ preventScroll: true });
-  const frozenAt = freeze === 'amiga' ? 2.2 : freeze === 'wire' ? 5.0 : freeze === 'modern' ? 9.6 : null;
+  const frozenAt = freeze === 'scanner' ? 1.6 : freeze === 'desert' ? 4.6 : freeze === 'amiga' ? 4.6 : freeze === 'wire' ? 7.8 : freeze === 'modern' ? 12.4 : null;
   const t0 = performance.now();
   const frame = now => {
     const dpr = Math.min(devicePixelRatio || 1, 2);

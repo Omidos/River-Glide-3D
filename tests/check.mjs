@@ -108,11 +108,11 @@ try{
  assert(ALPS_ATTRIBUTION.includes('AWS Terrain Tiles'));
  report.scenarios.push('real DEM Alperna: Matterhorn peak, valley spawn, mirrored tiling, attribution');
  const {introPhase,INTRO_SECONDS,hasSeenIntro,markIntroSeen}=await load('intro.js');
- assert.equal(introPhase(0),'amiga');assert.equal(introPhase(4),'wire');
- assert.equal(introPhase(8),'modern');assert.equal(introPhase(INTRO_SECONDS+1),'done');
+ assert.equal(introPhase(0),'scanner');assert.equal(introPhase(4),'desert');assert.equal(introPhase(7.5),'wire');
+ assert.equal(introPhase(11),'modern');assert.equal(introPhase(INTRO_SECONDS+1),'done');
  const introMem={v:{},getItem(k){return this.v[k]??null},setItem(k,v){this.v[k]=v}};
  assert.equal(hasSeenIntro(introMem),false,'first visit plays intro');
  markIntroSeen(introMem);assert.equal(hasSeenIntro(introMem),true,'returning visit skips intro, menu offers Se intro');
- report.scenarios.push('epic intro phases: amiga flat -> wireframe -> modern, skippable, first-visit only + menu replay/restart');
+ report.scenarios.push('epic intro phases: scanner -> desert sunset -> wireframe -> modern title, narrator lines, skippable, first-visit only + menu replay/restart');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}
