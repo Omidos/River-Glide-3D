@@ -43,7 +43,10 @@
  #game.playing #notice{bottom:105px}
 }
 #game [hidden]{display:none!important}
-.panel{max-height:calc(100dvh - 110px);overflow:auto}
+.panel{max-height:calc(100dvh - 110px);overflow:auto;display:flex;flex-direction:column}
+.panel .eyebrow{order:0}.panel h1{order:1}.panel #subtitle{order:2}
+.panel #mainMenu{order:3;position:sticky;top:0;z-index:2;background:#021809e6;padding:8px 0}
+.panel #briefing{order:4}.panel #results{order:5}.panel .mode{order:6}.panel .instructions{order:7}
 #wifi{margin-top:16px;font-size:14px;color:#dcf7aa}#wifi summary{cursor:pointer}#wifi p{font-size:14px;margin:9px 0}#wifi a{color:inherit}
 #connection{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);z-index:2;background:#10292fe8;border-radius:10px;padding:12px 17px;color:white;text-align:center}
 #network{margin-bottom:14px}
