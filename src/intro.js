@@ -113,7 +113,7 @@ function drawRaid(c,w,h,t){
   c.fillStyle='rgba(0,0,0,.22)'; for(let y=0;y<h;y+=4)c.fillRect(0,y,w,2);
   if(t>1.4){c.save();c.textAlign='center';c.font=`bold ${Math.max(16,w*.028)}px monospace`;
     c.shadowColor='#000';c.shadowBlur=8;c.fillStyle='#fff';
-    c.fillText('EN DRÖM BÖRJADE UPPFRÅN…',w/2,h*.14);c.restore();}
+    c.fillText('EN DRÖM BÖRJADE UPPIFRÅN…',w/2,h*.14);c.restore();}
 }
 
 // ---------- phase 2: old 3D flat polygons, chase view ----------
@@ -396,10 +396,10 @@ export function playIntro(root,onDone){
   canvas.style.cssText='width:100%;height:100%;display:block';
   const skip=document.createElement('button');
   skip.textContent='Hoppa över ⏭';
-  skip.style.cssText='position:absolute;right:18px;bottom:18px;padding:12px 18px;border-radius:999px;border:1px solid #ffffff66;background:#0b242ecc;color:#fff;font:700 15px system-ui;cursor:pointer';
+  skip.style.cssText='position:absolute;right:18px;top:16px;padding:10px 16px;border-radius:999px;border:1px solid #ffffff66;background:#0b242ecc;color:#fff;font:700 14px system-ui;cursor:pointer';
   const sound=document.createElement('button');
   sound.textContent='🔊 Musik';
-  sound.style.cssText='position:absolute;left:18px;bottom:18px;padding:12px 18px;border-radius:999px;border:1px solid #ffffff66;background:#0b242ecc;color:#fff;font:700 15px system-ui;cursor:pointer';
+  sound.style.cssText='position:absolute;left:18px;top:16px;padding:10px 16px;border-radius:999px;border:1px solid #ffffff66;background:#0b242ecc;color:#fff;font:700 14px system-ui;cursor:pointer';
   el.append(canvas,sound,skip);root.append(el);
   const c=canvas.getContext('2d');
   let music=null,done=false,raf=0;

@@ -25,11 +25,11 @@ export function createFilm(renderer){
    uniform sampler2D tDiffuse;uniform float uTime,uStrength,uDusk,uNight,uCheap;uniform vec2 uTexel;
    varying vec2 vUv;
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-   vec3 bright(vec3 c){float l=max(c.r,max(c.g,c.b));return c*smoothstep(.52,1.05,l);}
+   vec3 bright(vec3 c){float l=max(c.r,max(c.g,c.b));return c*smoothstep(.58,1.08,l);}
    void main(){
     vec2 uv=vUv;vec2 d=uv-.5;float r2=dot(d,d);
     // Lens chromatic aberration grows toward the edges (HexGL/Afterlight).
-    vec2 ca=d*r2*.012*uStrength;
+    vec2 ca=d*r2*.008*uStrength;
     vec3 col=vec3(texture2D(tDiffuse,uv+ca).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-ca).b);
     // Cheap bloom: 8-tap bright blur, no extra render targets.
     vec3 bloom=vec3(0.);float wsum=0.;
