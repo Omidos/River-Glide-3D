@@ -36,6 +36,7 @@ import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.j
 import {LEVELS,loadSave,storeSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel} from "@@missions.js@@";
 let mission=null;
 import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
+import {playIntro} from "@@intro.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
 import {clamp,hash,riverCenter,riverWidth,banks,coastFactor,regionName,islandsForChunk,presets,createGame,stepGame} from "@@engine.js@@";
 const $=id=>document.getElementById(id);
@@ -885,7 +886,7 @@ for(const button of document.querySelectorAll('[data-key]')){
  const release=e=>{held.delete(e.pointerId);if(held.size)return;touchKeys.delete(k);button.classList.remove('held');};
  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 }
-try{init();showBriefing(campaign.level);
+try{init();showBriefing(campaign.level);playIntro(gameEl,()=>{showBriefing(campaign.level);$('start').focus({preventScroll:true});});
  if(new URLSearchParams(location.search).has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
   if(airport){game.x=airport.x-Math.sin(game.yaw)*150;game.z=airport.z-Math.cos(game.yaw)*150;game.alt=14;}}
 }catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}

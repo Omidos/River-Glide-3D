@@ -105,5 +105,9 @@ try{
  assert(Math.abs(alpsHeight(16,248)-alpsHeight(16+1280,248))<.01,'mirrored tiling seamless');
  assert(ALPS_ATTRIBUTION.includes('AWS Terrain Tiles'));
  report.scenarios.push('real DEM Alperna: Matterhorn peak, valley spawn, mirrored tiling, attribution');
+ const {introPhase,INTRO_SECONDS}=await load('intro.js');
+ assert.equal(introPhase(0),'amiga');assert.equal(introPhase(4),'wire');
+ assert.equal(introPhase(8),'modern');assert.equal(introPhase(INTRO_SECONDS+1),'done');
+ report.scenarios.push('epic intro phases: amiga flat -> wireframe -> modern, skippable');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}
