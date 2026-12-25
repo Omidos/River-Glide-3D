@@ -73,7 +73,7 @@ try{
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
  report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
- const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,loadSave,storeSave,missionLabel}=await load('missions.js');
+ const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
  assert.equal(LEVELS.length,12);
  assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
@@ -98,6 +98,8 @@ try{
  storeSave(mem,{level:7,completed:6,score:5000,done:false});
  assert.deepEqual(loadSave(mem),{level:7,completed:6,score:5000,done:false});
  assert.equal(loadSave({getItem:()=>'trasig'}).level,1);
+ assert.deepEqual(resetSave(mem),{level:1,completed:0,score:0,done:false});
+ assert.equal(loadSave(mem).level,1,'restart resets autosave to level 1');
  report.scenarios.push('12-level campaign: briefing->takeoff->mission->landing/refuel/carrier->debrief, crash rules, discreet assist, auto gear, autosave');
  const {alpsHeight,ALPS_ATTRIBUTION}=await load('dem-alps.js');
  assert(alpsHeight(16,248)>38,'Matterhorn peak from real DEM'); // ~4320 m in grid
@@ -105,9 +107,12 @@ try{
  assert(Math.abs(alpsHeight(16,248)-alpsHeight(16+1280,248))<.01,'mirrored tiling seamless');
  assert(ALPS_ATTRIBUTION.includes('AWS Terrain Tiles'));
  report.scenarios.push('real DEM Alperna: Matterhorn peak, valley spawn, mirrored tiling, attribution');
- const {introPhase,INTRO_SECONDS}=await load('intro.js');
+ const {introPhase,INTRO_SECONDS,hasSeenIntro,markIntroSeen}=await load('intro.js');
  assert.equal(introPhase(0),'amiga');assert.equal(introPhase(4),'wire');
  assert.equal(introPhase(8),'modern');assert.equal(introPhase(INTRO_SECONDS+1),'done');
- report.scenarios.push('epic intro phases: amiga flat -> wireframe -> modern, skippable');
+ const introMem={v:{},getItem(k){return this.v[k]??null},setItem(k,v){this.v[k]=v}};
+ assert.equal(hasSeenIntro(introMem),false,'first visit plays intro');
+ markIntroSeen(introMem);assert.equal(hasSeenIntro(introMem),true,'returning visit skips intro, menu offers Se intro');
+ report.scenarios.push('epic intro phases: amiga flat -> wireframe -> modern, skippable, first-visit only + menu replay/restart');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

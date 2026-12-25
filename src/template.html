@@ -106,8 +106,8 @@
 #game .panel h1 span{color:var(--lime)}
 #game .panel p{font-size:14px;color:#c3dfca;margin:10px 0}
 #game .mode{color:#caffd5;margin:12px 0}
-#game .panel select,#game .icon,#game #newFlight,#tune,#config select{background:#071d10cf;border:1px solid #91ff9b66;color:var(--lime);border-radius:1px;padding:9px}
-#game .primary,#tune,#game #newFlight{width:100%;margin:5px 0;text-transform:uppercase;letter-spacing:.08em;font-size:15px;min-height:44px;border-radius:0}
+#game .panel select,#game .icon,#game #newFlight,#tune,#game .menu-btn,#config select{background:#071d10cf;border:1px solid #91ff9b66;color:var(--lime);border-radius:1px;padding:9px}
+#game .primary,#tune,#game #newFlight,#game .menu-btn{width:100%;margin:5px 0;text-transform:uppercase;letter-spacing:.08em;font-size:15px;min-height:44px;border-radius:0}
 #game .primary{background:linear-gradient(90deg,#ffbc4270,#fbd07015);border-left:4px solid var(--amber);color:#fff3ce;box-shadow:none;text-shadow:0 0 7px #ffd47888}
 #game button:hover,#config button:hover{color:var(--amber);background-color:#b393372e}
 #game.playing .metrics{background:#011e1170;backdrop-filter:none;border:var(--rule);border-radius:0;gap:4px;padding:6px;grid-template-columns:74px 74px}
@@ -176,8 +176,14 @@
       <div class="mode" id="network" hidden><label for="match">Wifi</label><select id="match"><option value="coop">Samarbete</option><option value="vs">Duell · först till 5</option></select></div>
       <div class="mode"><label for="route">Flygläge</label><select id="route"><option value="open" selected>Flyg och skjut</option><option value="peace">Fri flygning</option><option value="river">Flodbanan</option></select></div>
       <button id="newFlight" hidden>Ny flygning</button>
-      <button id="start" class="primary" disabled>Laddar spelet…</button>
-      <button id="tune">Inställningar</button>
+      <nav id="mainMenu" aria-label="Huvudmeny" style="display:grid;gap:6px">
+        <button id="start" class="primary" disabled>Laddar spelet…</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button id="restartCampaign" class="menu-btn" title="Börja om kampanjen från nivå 1, med intro">↺ Börja om</button>
+          <button id="watchIntro" class="menu-btn" title="Se introt igen utan att förlora sparade framsteg">🎬 Se intro</button>
+        </div>
+        <button id="tune">⚙ Inställningar</button>
+      </nav>
       <div class="mode"><label for="difficulty">Tempo</label><select id="difficulty"><option value="relaxed">Lugnt</option><option value="normal">Normalt</option><option value="fast">Snabbt</option></select></div>
       <div class="mode start-level"><label for="startLevel">Startnivå</label><select id="startLevel"><option value="1">1 · Floddalen</option><option value="2">2 · Stilla havet</option><option value="3">3 · Nattattack</option><option value="4">4 · Stormen</option><option value="5">5 · Arktis</option><option value="6">6 · Öknen</option></select></div><div class="instructions"><span><kbd>←</kbd><kbd>→</kbd> Styr</span><span><kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Höjd</span></span><span aria-label="Skjut med mellanslag"><kbd>SPACE</kbd> <svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span><kbd>SHIFT</kbd> Roll</span><span><kbd>B</kbd> Efterbrännare</span><span><kbd>R</kbd> Raket</span></div>
     </div>

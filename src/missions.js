@@ -30,6 +30,9 @@ export function storeSave(storage,save){
  try{storage?.setItem(SAVE_KEY,JSON.stringify(save));}catch{}
  return save;
 }
+export function resetSave(storage){
+ const save={level:1,completed:0,score:0,done:false};storeSave(storage,save);return save;
+}
 export function createMission(level=1,startDistance=0){
  const index=Math.max(0,Math.min(LEVELS.length-1,(level|0)-1));
  return {level:index+1,index,def:LEVELS[index],progress:0,startDistance,done:false,announced:false,

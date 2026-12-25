@@ -4,6 +4,9 @@
 // copied. Skippable; ?trailer=1 plays the long cut, ?intro=amiga|wire|modern
 // freezes a phase (for screenshots), ?nointro skips entirely.
 export const INTRO_SECONDS = 11;
+export const INTRO_SEEN_KEY = 'river-glide-3d-intro-seen-v1';
+export function hasSeenIntro(storage) { try { return storage?.getItem(INTRO_SEEN_KEY) === '1'; } catch { return false; } }
+export function markIntroSeen(storage) { try { storage?.setItem(INTRO_SEEN_KEY, '1'); } catch {} }
 export function introPhase(t) {
   if (t < 3.4) return 'amiga';
   if (t < 6.2) return 'wire';
@@ -216,6 +219,7 @@ export function playIntro(root, onDone) {
   const finish = () => {
     if (done) return; done = true; cancelAnimationFrame(raf);
     try { music?.close(); } catch {}
+    markIntroSeen(localStorage);
     el.remove(); onDone();
   };
   skip.addEventListener('click', finish);
