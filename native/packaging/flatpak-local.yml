@@ -1,0 +1,38 @@
+app-id: io.github.Omidos.RiverGlide
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: river-glide
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+modules:
+  - name: river-glide
+    buildsystem: simple
+    only-arches: [x86_64]
+    build-commands:
+      - install -Dm755 river-glide.x86_64 /app/bin/river-glide
+      - install -Dm644 io.github.Omidos.RiverGlide.desktop /app/share/applications/io.github.Omidos.RiverGlide.desktop
+      - install -Dm644 io.github.Omidos.RiverGlide.metainfo.xml /app/share/metainfo/io.github.Omidos.RiverGlide.metainfo.xml
+      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/io.github.Omidos.RiverGlide.svg
+      - install -Dm644 CREDITS.txt /app/share/doc/river-glide/CREDITS.txt
+      - install -Dm644 GODOT-LICENSE.txt /app/share/doc/river-glide/GODOT-LICENSE.txt
+      - install -Dm644 GODOT-COPYRIGHT.txt /app/share/doc/river-glide/GODOT-COPYRIGHT.txt
+    sources:
+      - type: file
+        path: ../dist/river-glide.x86_64
+      - type: file
+        path: io.github.Omidos.RiverGlide.desktop
+      - type: file
+        path: io.github.Omidos.RiverGlide.metainfo.xml
+      - type: file
+        path: ../icon.svg
+      - type: file
+        path: ../assets/CREDITS.txt
+      - type: file
+        path: notices/GODOT-LICENSE.txt
+      - type: file
+        path: notices/GODOT-COPYRIGHT.txt

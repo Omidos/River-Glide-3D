@@ -4,6 +4,8 @@
 
 [![Spela direkt på GitHub Pages](https://img.shields.io/badge/SPELA%20NU-GitHub%20Pages-24834c?style=for-the-badge)](https://omidos.github.io/River-Glide-3D/)
 
+**Linux preview:** [River Glide 3D – Wild Edition (Godot 4)](native/README.md) is a separate native port in development; the web game remains unchanged.
+
 A Swedish-language open-world flying and combat game built with **Three.js (WebGL2)** and **Blender** — designed to look crisp and atmospheric on both mobile devices and laptops with integrated Intel graphics.
 
 ## What's Inside

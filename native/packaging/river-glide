@@ -1,0 +1,8 @@
+#!/bin/sh
+# Native binary; no browser, network service or installation at startup.
+set -eu
+binary=/opt/river-glide/river-glide.x86_64
+if [ "${RIVER_GLIDE_RENDERER:-}" = compatibility ]; then
+  exec "$binary" --rendering-method gl_compatibility "$@"
+fi
+exec "$binary" "$@"

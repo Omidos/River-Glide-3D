@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=River Glide 3D – Wild Edition
+Comment=Explore six landscapes and fly a twelve-mission arcade campaign
+Comment[sv]=Utforska sex landskap och flyg en arkadkampanj med tolv uppdrag
+Exec=river-glide
+Icon=io.github.Omidos.RiverGlide
+Categories=Game;ActionGame;
+Terminal=false
+StartupNotify=true
