@@ -25,7 +25,7 @@ export function createFilm(renderer){
    uniform sampler2D tDiffuse;uniform float uTime,uStrength,uDusk,uNight,uCheap;uniform vec2 uTexel;
    varying vec2 vUv;
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-   vec3 bright(vec3 c){float l=max(c.r,max(c.g,c.b));return c*smoothstep(.58,1.08,l);}
+   vec3 bright(vec3 c){c=max(c,vec3(0.));float l=max(c.r,max(c.g,c.b));return c*smoothstep(.58,1.08,l);}
    void main(){
     vec2 uv=vUv;vec2 d=uv-.5;float r2=dot(d,d);
     // Lens chromatic aberration grows toward the edges (HexGL/Afterlight).
@@ -36,25 +36,31 @@ export function createFilm(renderer){
     for(int i=0;i<8;i++){
      float a=float(i)*.785398;
      vec2 off=vec2(cos(a),sin(a))*uTexel*vec2(6.,6.);
-     bloom+=bright(texture2D(tDiffuse,uv+off).rgb);wsum+=1.;
-     if(uCheap<.5){bloom+=bright(texture2D(tDiffuse,uv+off*2.6).rgb)*.6;wsum+=.6;}
+     bloom+=bright(clamp(texture2D(tDiffuse,uv+off).rgb,0.,2.));wsum+=1.;
+     if(uCheap<.5){bloom+=bright(clamp(texture2D(tDiffuse,uv+off*2.6).rgb,0.,2.))*.6;wsum+=.6;}
     }
-    col+=bloom/wsum*(.52+.42*uDusk+.26*uNight)*uStrength;
-    // Split-toning: teal shadows, warm highlights; stronger at dusk.
+    col+=bloom/wsum*(.38+.26*uDusk+.20*uNight)*uStrength;
+    // Soft highlight rolloff prevents HDR sun/dusk values from overflowing into
+    // negative red/green (which caused the neon green/blue sky blob on mobile).
+    col=col/(1.+col*.42);
+    col=clamp(col,0.,1.);
+    // Split-toning: cool shadows, warm highlights; stronger at dusk.
     float lum=dot(col,vec3(.2126,.7152,.0722));
     vec3 shadowTint=mix(vec3(.92,1.02,1.08),vec3(.88,.96,1.12),uDusk);
     vec3 highTint=mix(vec3(1.06,1.0,.92),vec3(1.12,.94,.80),uDusk);
     col*=mix(vec3(1.),mix(shadowTint,highTint,smoothstep(.08,.85,lum)),uStrength);
-    // Gentle S-curve for filmic contrast.
-    col=mix(col,col*col*(3.-2.*col),.30*uStrength);
-    // Saturation lift so the grade reads at a glance, not only in corners.
-    col=mix(vec3(lum),col,1.+.27*uStrength);
+    // Safe clamped S-curve for filmic contrast (never evaluates above 1.0!).
+    vec3 sc=clamp(col,0.,1.);
+    col=mix(col,sc*sc*(3.-2.*sc),.30*uStrength);
+    // Saturation lift (clamped to keep sky & sun highlights clean).
+    float lum2=dot(col,vec3(.2126,.7152,.0722));
+    col=clamp(mix(vec3(lum2),col,1.+.22*uStrength),0.,1.);
     // Vignette.
     col*=1.-smoothstep(.24,1.02,r2*2.2)*.42*uStrength;
     // Animated grain, mostly in shadows (Afterlight bodycam feel, subtle).
     float grain=hash(uv*vec2(1920.,1080.)+fract(uTime)*371.)-.5;
-    col+=grain*.028*uStrength*(1.-smoothstep(0.,.7,lum));
-    gl_FragColor=vec4(col,1.);
+    col+=grain*.028*uStrength*(1.-smoothstep(0.,.7,lum2));
+    gl_FragColor=vec4(clamp(col,0.,1.),1.);
     #include <colorspace_fragment>
    }`
  });
