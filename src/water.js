@@ -54,7 +54,7 @@ export function createWaterMaterial(){
     vec3 sky=mix(vec3(.78,.88,.86),vec3(.04,.36,.70),pow(ry,.45));
     sky=mix(sky,mix(vec3(.096,.17,.28),vec3(.012,.029,.08),pow(ry,.5)),uNight);
     sky=mix(sky,mix(vec3(.47,.56,.58),vec3(.18,.24,.31),ry),uRain);
-    sky=mix(sky,mix(vec3(.86,.36,.15),vec3(.20,.20,.43),ry),uDusk);sky=mix(sky,vec3(.47,.68,.76),uSnow*.7);sky=mix(sky,vec3(.68,.46,.28),uDust);
+    sky=mix(sky,mix(vec3(.72,.34,.18),vec3(.20,.20,.43),ry),uDusk*.8);sky=mix(sky,vec3(.47,.68,.76),uSnow*.7);sky=mix(sky,vec3(.68,.46,.28),uDust);
     vec2 refUV=(r.xz*toLocal)/max(.20,r.y+.15)*.37+vec2(t*.0013,0.)+uOrigin*.00068;
     vec4 cl=texture2D(clouds,refUV);
     vec3 cloudColor=mix(cl.rgb*1.12,vec3(.12,.17,.25),uNight);
@@ -63,9 +63,10 @@ export function createWaterMaterial(){
     vec3 base=texture2D(dayTex,uv).rgb;
     if(uNight>.002)base=mix(base,texture2D(nightTex,uv).rgb,uNight);
     if(uRain>.002)base=mix(base,texture2D(rainTex,uv).rgb,uRain);
-    if(uDusk>.002)base=mix(base,texture2D(duskTex,uv).rgb,uDusk);if(uSnow>.002)base=mix(base,texture2D(snowTex,uv).rgb,uSnow);if(uDust>.002)base=mix(base,texture2D(dustTex,uv).rgb,uDust);
+    if(uDusk>.002)base=mix(base,texture2D(duskTex,uv).rgb,uDusk*.35); // keep sea blue under sunset sky
+    if(uSnow>.002)base=mix(base,texture2D(snowTex,uv).rgb,uSnow);if(uDust>.002)base=mix(base,texture2D(dustTex,uv).rgb,uDust);
     base=mix(base,base*.57+vec3(.012,.04,.07),vSea*.22);
-    base=mix(base,vec3(.015,.20,.33),.34*(1.-uNight)*(1.-uDusk*.6));
+    base=mix(base,vec3(.015,.20,.33),.42*(1.-uNight)); // deep blue stays at dusk
     // Turquoise shallow water and darker shadows under the valley banks.
     float edge=abs(vEdge);
     base=mix(base,mix(vec3(.08,.38,.32),vec3(.015,.085,.12),uNight),pow(edge,9.)*.60*(1.-uRain*.45));
@@ -86,7 +87,7 @@ export function createWaterMaterial(){
     float spec=pow(max(0.,dot(n,h)),64.);
     float flash=pow(max(0.,dot(n,h)),280.);
     vec3 lum=mix(vec3(1.,.96,.80),vec3(.55,.76,1.),uNight);
-    lum=mix(lum,vec3(1.,.54,.22),uDusk);water+=lum*(spec*.56+flash*2.1)*(1.-uRain*.88);
+    lum=mix(lum,vec3(1.,.54,.22),uDusk);water+=lum*(spec*.56+flash*(2.1-1.55*uDusk))*(1.-uRain*.88); // less dusk flash: no neon checker water
     // Subsurface turquoise scatter through backlit sunlit wave crests.
     float sss=pow(clamp(dot(v,-light),0.,1.),3.5)*clamp(.35+length(slope)*1.4,0.,1.)*(1.-uNight*.9)*(1.-uRain*.75);
     vec3 sssCol=mix(vec3(.04,.46,.42),vec3(.32,.56,.34),uDusk*.6);

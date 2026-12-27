@@ -73,7 +73,7 @@ try{
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
  report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
- const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
+ const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,objectiveLabel,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
  assert.equal(LEVELS.length,12);
  assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
@@ -88,10 +88,21 @@ try{
  for(let i=0;i<30;i++)assert.notEqual(landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:false}),'landed','no landing away from airport');
  let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:true});
  assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1).join(' ').includes('NÄSTA'));
- m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);missionEvent(m,'fuel');
- assert.equal(missionDistance(m,1500),null);assert.equal(missionDistance(m,1801),'done');assert.equal(m.phase,'refuel');
- r=null;for(let i=0;i<40&&r!=='landed';i++)r=landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0});
+ // Level 2 rebuilt: 3 rings in order -> tanker -> guided refuel.
+ m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);
+ assert(objectiveLabel(m).includes('ringen 1/3'),'level 2 first step is ring 1');
+ assert.equal(missionEvent(m,'ring'),null);assert(objectiveLabel(m).includes('ringen 2/3'));
+ assert.equal(missionEvent(m,'ring'),null);
+ assert.equal(missionEvent(m,'ring'),'done');assert.equal(m.phase,'refuel');
+ assert(objectiveLabel(m).includes('tankern'),'refuel step names the tanker');
+ for(let i=0;i<40;i++)assert.notEqual(landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0,nearTanker:false}),'landed','no refuel away from tanker');
+ r=null;for(let i=0;i<40&&r!=='landed';i++)r=landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0,nearTanker:true});
  assert.equal(r,'landed');
+ // Every level: story + one clear objective from the start.
+ for(let lv=1;lv<=12;lv++){const mm=createMission(lv,0);assert(mm.def.story&&mm.def.story.length>20,'level '+lv+' story');
+  assert(objectiveLabel(mm).length>5,'level '+lv+' objective at briefing');
+  startMission(mm);takeoffSample(mm,3.1);assert(objectiveLabel(mm).length>5,'level '+lv+' objective in mission');}
+ report.scenarios.push('guidance: every level has story + one objective label from start; level 2 rings in order -> tanker -> refuel only near tanker');
  m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),'done');
  // autosave round-trip + death keeps same level
  const mem={v:null,getItem(){return this.v},setItem(k,v){this.v=v}};
@@ -107,6 +118,35 @@ try{
  assert(Math.abs(alpsHeight(16,248)-alpsHeight(16+1280,248))<.01,'mirrored tiling seamless');
  assert(ALPS_ATTRIBUTION.includes('AWS Terrain Tiles'));
  report.scenarios.push('real DEM Alperna: Matterhorn peak, valley spawn, mirrored tiling, attribution');
+ const {AIRFIELDS,airfieldForStage,inAirfieldClear,FIELD_RX,FIELD_RZ}=await load('airport.js');
+ // Fixed airfield per region: same coords at level start and after objective.
+ for(let stage=0;stage<6;stage++){
+  const a=airfieldForStage(stage),b=airfieldForStage(stage);
+  assert.equal(a.x,b.x);assert.equal(a.z,b.z);assert.equal(a.name,AIRFIELDS[stage].name);
+  assert(inAirfieldClear(a.x,a.z),'field centre is clear zone stage '+stage);
+  // Terrain flattened inside the field ellipse (carrier = open sea).
+  for(let dx=-FIELD_RX*.8;dx<=FIELD_RX*.8;dx+=16)for(let dz=-FIELD_RZ*.8;dz<=FIELD_RZ*.8;dz+=24){
+   if(Math.hypot(dx/FIELD_RX,dz/FIELD_RZ)>.85)continue;
+   const h=elevation(a.x+dx,a.z+dz);
+   if(a.carrier)assert(h<-2,'carrier sea clear stage '+stage+' h='+h);
+   else assert(Math.abs(h-a.elev)<.65,'flat field stage '+stage+' at '+dx+','+dz+' h='+h+' elev='+a.elev);
+  }
+  // Approach corridor from -z is height-capped on a glide slope.
+  if(!a.carrier)for(const dz of [-160,-220,-280])
+   assert(elevation(a.x,a.z+dz)<a.elev+3+(-dz-FIELD_RZ*.55)*.085+2.5,'approach clear stage '+stage+' dz='+dz);
+ }
+ // No props inside the airfield: stream tiles over Flodbasen, inspect instances.
+ {
+  const a=airfieldForStage(0),w=new T.Group(),tiles=new Map(),mm2=new T.MeshStandardMaterial();
+  const probe={x:a.x,z:a.z,yaw:0,yawRate:0,speed:10,boostVisual:0};
+  for(let i=0;i<40;i++)stream(probe,w,tiles,3,{land:mm2,water:mm2,pine:mm2,rock:mm2,snow:mm2,house:mm2},o=>o.removeFromParent());
+  let checked=0;
+  w.traverse(o=>{if(o.isInstancedMesh){const arr=o.instanceMatrix.array;
+   for(let k=0;k<o.count;k++){const px=arr[k*16+12],pz=-arr[k*16+14];checked++;
+    assert(!inAirfieldClear(px,pz,-6),'prop inside airfield at '+px+','+pz);}}});
+  assert(checked>50,'props inspected around airfield: '+checked);
+ }
+ report.scenarios.push('fixed airfields: same place whole level, terrain flattened in ellipse, approach corridor capped, no props inside field, carrier sea clear');
  const {introPhase,INTRO_SECONDS,hasSeenIntro,markIntroSeen}=await load('intro.js');
  assert.equal(introPhase(0),'raid');assert.equal(introPhase(4.5),'amiga');assert.equal(introPhase(7.5),'wire');
  assert.equal(introPhase(11.5),'approach');assert.equal(introPhase(14.5),'title');assert.equal(introPhase(INTRO_SECONDS+1),'done');

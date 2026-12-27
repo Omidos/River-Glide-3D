@@ -10,6 +10,7 @@ import {stageAt} from "@@campaign.js@@";
 import {shapes} from "@@boulder.js@@";
 import {grid} from "@@grid.js@@";
 import {passages,passBlocks} from "@@passes.js@@";
+import {inAirfieldClear} from "@@airport.js@@";
 const size=80;
 const cache=new Map(),busy=new Set();
 let worker;
@@ -87,7 +88,7 @@ function build(i,j,q,stage,m,data,detail){
  for(let a=0;a<[28,48,80,110,150][q];a++){
   const seed=i*16571+j*613+a*3.12,x=(i+hash(seed))*size,z=(j+hash(seed+1))*size,h=elevation(x,z),s=.6+hash(seed+2)*1.1;
   const kind=biomeProp(x,z,h,a);
-  if(!kind)continue;
+  if(!kind||inAirfieldClear(x,z,4))continue;
   if(special[kind]){helper.position.set(x,kind==='ice'?Math.max(-.35,h):h,-z);helper.scale.setScalar(kind==='ice'?s*1.6:kind==='mesa'?s*1.3:s);helper.rotation.set(0,seed,0);helper.updateMatrix();special[kind].push(helper.matrix.clone());continue;}
   if(h<.5)continue;
   const town=kind==='house'||kind==='default'&&Math.sin(x*.031)+Math.cos(z*.035)>1.4&&h<7;
@@ -100,7 +101,7 @@ function build(i,j,q,stage,m,data,detail){
    for(let v=1;v<=Math.min(q,3);v++){
     const angle=seed+v*2.39,xx=x+Math.sin(angle)*2.5,zz=z+Math.cos(angle)*2.5;
     const ground=elevation(xx,zz),k=.52+hash(seed+v*13)*.6;
-    if(ground<.25)continue;
+    if(ground<.25||inAirfieldClear(xx,zz,4))continue;
     helper.position.set(xx,ground+1.4*k,-zz);
     helper.scale.set(k*1.25,3.8*k,k*1.25);helper.updateMatrix();trees.push(helper.matrix.clone());
    }
@@ -123,6 +124,7 @@ function build(i,j,q,stage,m,data,detail){
  for(const portal of passages((i+.5)*size,(j+.5)*size,60)){
   if(Math.floor(portal.x/size)===i&&Math.floor(portal.z/size)===j)blocks.push(...detailedPass(portal,q));
  }
+ for(let bi=blocks.length-1;bi>=0;bi--)if(inAirfieldClear(blocks[bi].x,blocks[bi].z,2))blocks.splice(bi,1);
  if(blocks.length){
   const mat=new T.MeshStandardMaterial({roughness:.72}),parts=new T.InstancedMesh(new T.BoxGeometry(),mat,blocks.length);
   group.userData.customMaterials=[mat];

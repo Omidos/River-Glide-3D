@@ -4,18 +4,18 @@
 // Pure logic fed by existing game events + flight samples.
 export const SAVE_KEY='river-glide-3d-campaign-v1';
 export const LEVELS=[
- {stage:0,region:'Floddalen',name:'Första interceptet',base:'Flodbasen',callsign:'HÖKEN 1',weather:'Dag, god sikt',threat:'Okända flygplan lågt över floden',brief:'Skjut ner 3 mål över floden och landa hemma.',goal:3,points:600,events:['hit','bossDown'],finish:'land',wow:'Solen över floddalen — ditt första uppdrag, pilot.'},
- {stage:1,region:'Stilla havet',name:'Eskort över havet',base:'Öflygplatsen',callsign:'HÖKEN 2',weather:'Solnedgång, lugn sjö',threat:'Drönare över öarna',brief:'Följ den gröna pilen på radarn: ta 1 bränsledunk och flyg 800 m — sedan lufttankning.',goal:1,points:700,events:['fuel'],distance:800,finish:'refuel',wow:'Gyllene hav, palmer och en konvoj som väntar på dig.'},
- {stage:2,region:'Nattattack',name:'Neonintercept',base:'Stadsflygplatsen',callsign:'NATTUGGLAN',weather:'Natt, neon och dimma',threat:'Drönare mellan skyskraporna',brief:'Klara 3 portar/broar lågt över staden och landa i mörkret.',goal:3,points:800,events:['bridge','clear'],finish:'land',wow:'Staden lyser under dig. Lågt, snabbt, tyst.'},
- {stage:3,region:'Alperna',name:'Matterhorn-rundan',base:'Zermatt dalbana',callsign:'ALPHÖKEN',weather:'Klart, tunn luft',threat:'Boss-esset Åskvingen patrullerar dalen',brief:'Flyg mot Matterhorn. Sänk bossen eller 5 mål, landa i dalen.',goal:5,points:1200,events:['hit'],bossInstant:true,finish:'land',wow:'Matterhorn rakt framför nosen — riktig terräng, riktig wow.'},
- {stage:4,region:'Arktis',name:'Polarpatrull',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöbyar, isvind',threat:'Drönare över Isfjorden',brief:'Patrullera Isfjorden: 3 mål, håll dig lågt över isen, landa mjukt.',goal:3,points:900,events:['hit','bossDown'],finish:'land',wow:'Norrsken, is och tystnad — tills radion knastrar.'},
- {stage:5,region:'Öknen',name:'Desert Storm: Kanjonsvepet',base:'Ökenflygfältet',callsign:'SANDVARGEN',weather:'Sandstorm i väster',threat:'Fiender gömda i kanjonen',brief:'Svep kanjonen lågt: 2 portar/broar, sedan hem.',goal:2,points:900,events:['bridge','clear'],finish:'land',wow:'Ökenstormen rullar in. Du flyger rakt in i den.'},
- {stage:0,region:'Floddalen',name:'Gryningsräden',base:'Flodbasen',callsign:'HÖKEN 1',weather:'Gryning, dimma över vattnet',threat:'Snabba mål i dimman',brief:'4 mål i gryningen, sedan landning i dimman.',goal:4,points:1000,events:['hit','bossDown'],finish:'land',wow:'Dimman lyfter över floden och målen kommer lågt.'},
- {stage:1,region:'Stilla havet',name:'Hangarfartyget kallar',base:'Hangarfartyget',callsign:'HÖKEN 2',weather:'Kväll, vågor',threat:'Intercept över öppet hav',brief:'3 mål över havet — sedan landning på hangarfartyget. Enkelt, men exakt.',goal:3,points:1300,events:['hit','bossDown'],finish:'carrier',wow:'Däcket gungar där nere. Top Gun-känsla, på riktigt.'},
- {stage:2,region:'Nattattack',name:'Midnight Hammer',base:'Stadsflygplatsen',callsign:'HAMMAREN',weather:'Midnatt, klart',threat:'Tät drönarsvärm över centrum',brief:'Midnight Hammer: 4 mål eller portar i mörkret, landa sedan.',goal:4,points:1300,events:['hit','bridge','clear'],finish:'land',wow:'Midnatt. Hammaren faller — och du är hammaren.'},
- {stage:3,region:'Alperna',name:'Alpräddningen',base:'Tankflyget',callsign:'ALPHÖKEN',weather:'Stormbyar i dalen',threat:'Bränslet räcker inte hem',brief:'Flyg 900 m genom dalen, ta bränsle och tanka i luften.',goal:1,points:1200,events:['fuel'],distance:900,finish:'refuel',wow:'Storm i Alperna och tankflyget väntar ovan molnen.'},
- {stage:4,region:'Arktis',name:'Isfalken',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöstorm',threat:'Boss-esset Isfalken',brief:'Sänk Isfalken eller 5 mål i snöstormen. Landa på isen.',goal:5,points:1500,events:['hit'],bossInstant:true,finish:'land',wow:'Snöstormen sluter sig. Isfalken jagar dig — eller tvärtom.'},
- {stage:1,region:'Stilla havet',name:'Finalen: Hemkomst',base:'Hangarfartyget',callsign:'ESS 1',weather:'Solnedgång, klart',threat:'Sista esset över havet',brief:'Finalen: sänk esset eller 6 mål och landa på hangarfartyget.',goal:6,points:2000,events:['hit'],bossInstant:true,finish:'carrier',wow:'Sista uppdraget. Solnedgång, hav och ett däck som väntar.'},
+ {stage:0,region:'Floddalen',name:'Första interceptet',base:'Flodbasen',callsign:'HÖKEN 1',weather:'Dag, god sikt',threat:'Okända drönare lågt över floden',story:'📻 Skuggvingen har börjat skicka drönare över floden. Du är HÖKEN 1 — första linjen.',brief:'1) Följ markören 🎯 2) Skjut ner 3 drönare 3) Landa på Flodbasen 🛬',goal:3,points:600,events:['hit','bossDown'],finish:'land',wow:'Solen över floddalen — ditt första uppdrag, pilot.'},
+ {stage:1,region:'Stilla havet',name:'Tankern väntar',base:'Tankflyget',callsign:'HÖKEN 2',weather:'Solnedgång, lugn sjö',threat:'Inga fiender — lär dig tanka',story:'📻 Bränslet räcker inte hem. Tankflyget cirklar över havet och väntar på dig.',brief:'1) Flyg genom 3 lysande ringar ⭕ 2) Följ markören till tankern ⛽ 3) Lägg dig plant bakom den — tankningen sköter sig själv',goal:3,points:700,events:['ring'],finish:'refuel',wow:'Gyllene hav och tre ringar som visar vägen.'},
+ {stage:2,region:'Nattattack',name:'Neonintercept',base:'Stadsflygplatsen',callsign:'NATTUGGLAN',weather:'Natt, neon och dimma',threat:'Skuggvingens drönare mellan skyskraporna',story:'📻 Drönarna har nått staden. Flyg lågt genom portarna och visa att vi ser dem.',brief:'1) Följ markören 🎯 2) Klara 3 portar/broar lågt 3) Landa på Stadsflygplatsen 🛬',goal:3,points:800,events:['bridge','clear'],finish:'land',wow:'Staden lyser under dig. Lågt, snabbt, tyst.'},
+ {stage:3,region:'Alperna',name:'Matterhorn-rundan',base:'Zermatt dalbana',callsign:'ALPHÖKEN',weather:'Klart, tunn luft',threat:'Boss-esset Åskvingen patrullerar dalen',story:'📻 Åskvingen, Skuggvingens ess, väntar vid Matterhorn. Det här är personligt nu.',brief:'1) Följ markören mot Matterhorn 🎯 2) Sänk bossen eller 5 mål 3) Landa i dalen 🛬',goal:5,points:1200,events:['hit'],bossInstant:true,finish:'land',wow:'Matterhorn rakt framför nosen — riktig terräng, riktig wow.'},
+ {stage:4,region:'Arktis',name:'Polarpatrull',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöbyar, isvind',threat:'Drönare över Isfjorden',story:'📻 Skuggvingen bygger en bas på isen. Patrullera fjorden och stör dem.',brief:'1) Följ markören 🎯 2) Skjut ner 3 mål över isen 3) Landa mjukt på Nordhamnen 🛬',goal:3,points:900,events:['hit','bossDown'],finish:'land',wow:'Norrsken, is och tystnad — tills radion knastrar.'},
+ {stage:5,region:'Öknen',name:'Desert Storm: Kanjonsvepet',base:'Ökenflygfältet',callsign:'SANDVARGEN',weather:'Sandstorm i väster',threat:'Fiender gömda i kanjonen',story:'📻 Konvojen ska genom kanjonen i gryningen. Svep den ren först.',brief:'1) Följ markören 🎯 2) Klara 2 portar/broar i kanjonen 3) Landa på Ökenflygfältet 🛬',goal:2,points:900,events:['bridge','clear'],finish:'land',wow:'Ökenstormen rullar in. Du flyger rakt in i den.'},
+ {stage:0,region:'Floddalen',name:'Gryningsräden',base:'Flodbasen',callsign:'HÖKEN 1',weather:'Gryning, dimma över vattnet',threat:'Snabba mål i dimman',story:'📻 De kommer tillbaka i gryningen, fler än förut. Flodbasen litar på dig.',brief:'1) Följ markören i dimman 🎯 2) Skjut ner 4 mål 3) Landa på Flodbasen 🛬',goal:4,points:1000,events:['hit','bossDown'],finish:'land',wow:'Dimman lyfter över floden och målen kommer lågt.'},
+ {stage:1,region:'Stilla havet',name:'Hangarfartyget kallar',base:'Hangarfartyget',callsign:'HÖKEN 2',weather:'Kväll, vågor',threat:'Intercept över öppet hav',story:'📻 Hangarfartyget är vår nya bas. Rensa himlen ovanför det — och landa på däcket.',brief:'1) Följ markören 🎯 2) Skjut ner 3 mål 3) Landa på hangarfartyget 🚢',goal:3,points:1300,events:['hit','bossDown'],finish:'carrier',wow:'Däcket gungar där nere. Top Gun-känsla, på riktigt.'},
+ {stage:2,region:'Nattattack',name:'Midnight Hammer',base:'Stadsflygplatsen',callsign:'HAMMAREN',weather:'Midnatt, klart',threat:'Tät drönarsvärm över centrum',story:'📻 Midnatt. Svärmen är som tätast. I natt slår vi tillbaka — hårt.',brief:'1) Följ markören 🎯 2) Klara 4 mål eller portar 3) Landa på Stadsflygplatsen 🛬',goal:4,points:1300,events:['hit','bridge','clear'],finish:'land',wow:'Midnatt. Hammaren faller — och du är hammaren.'},
+ {stage:3,region:'Alperna',name:'Alpräddningen',base:'Tankflyget',callsign:'ALPHÖKEN',weather:'Stormbyar i dalen',threat:'Bränslet räcker inte hem',story:'📻 Storm i dalen och tanken nästan tom. Tankflyget väntar ovan molnen — nå det.',brief:'1) Följ markören till tankern ⛽ 2) Lägg dig plant bakom den — tankningen sköter sig själv',goal:1,points:1200,events:['tanker'],finish:'refuel',wow:'Storm i Alperna och tankflyget väntar ovan molnen.'},
+ {stage:4,region:'Arktis',name:'Isfalken',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöstorm',threat:'Boss-esset Isfalken',story:'📻 Isfalken själv leder basen på isen. Sänk esset så faller basen.',brief:'1) Följ markören i snöstormen 🎯 2) Sänk Isfalken eller 5 mål 3) Landa på Nordhamnen 🛬',goal:5,points:1500,events:['hit'],bossInstant:true,finish:'land',wow:'Snöstormen sluter sig. Isfalken jagar dig — eller tvärtom.'},
+ {stage:1,region:'Stilla havet',name:'Finalen: Hemkomst',base:'Hangarfartyget',callsign:'ESS 1',weather:'Solnedgång, klart',threat:'Skuggvingens sista ess över havet',story:'📻 Sista esset, sista solnedgången. Avsluta det — och kom hem till däcket.',brief:'1) Följ markören 🎯 2) Sänk esset eller 6 mål 3) Landa på hangarfartyget 🚢',goal:6,points:2000,events:['hit'],bossInstant:true,finish:'carrier',wow:'Sista uppdraget. Solnedgång, hav och ett däck som väntar.'},
 ];
 export const MISSIONS=LEVELS; // back-compat name
 export const RANKS=['Kadett','Fänrik','Löjtnant','Kapten','Major','Överste','Ess'];
@@ -42,6 +42,7 @@ export function startMission(m){if(m&&m.phase==='briefing'){m.phase='takeoff';m.
 export function missionBriefing(m){return '✈ NIVÅ '+m.level+' · '+m.def.callsign+' · '+m.def.region+': '+m.def.name+' — '+m.def.brief;}
 export function briefingLines(m,completed=0){
  return [
+  m.def.story,
   m.def.wow,
   'UPPDRAG: '+m.def.name+' ('+m.def.region+')',
   'Anropssignal: '+m.def.callsign+' · Start: '+m.def.base,
@@ -58,7 +59,7 @@ export function debriefLines(m,completed=0){
   'UPPDRAG KLART: '+m.def.name+' +'+m.def.points,
   m.grade?('Landning '+m.grade.grade+' — '+m.grade.label+' (+'+m.grade.points+')'):'Lufttankning klar — snyggt kopplat!',
   'Rang: '+rankFor(completed)+' ('+completed+' uppdrag klara)',
-  next?('NÄSTA: Nivå '+(m.level+1)+' · '+next.region+': '+next.name):'Du har klarat alla 12 nivåer, Ess! 🏆',
+  next?('NÄSTA: Nivå '+(m.level+1)+' · '+next.region+': '+next.name+'\n'+next.story):'Du har klarat alla 12 nivåer, Ess! 🏆',
  ];
 }
 function finishObjective(m){m.done=true;m.phase=m.def.finish==='refuel'?'refuel':'landing';m.phaseT=0;m.landingT=0;return 'done';}
@@ -106,11 +107,11 @@ export function landingGrade({speed=20,climb=0,alt=6,bank=0}={}){
 }
 // Sample during landing/refuel phase.
 // land/carrier: stay low+level+slow 2 s. refuel: stay level mid-altitude 3 s.
-export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0,nearAirport=true}={}){
+export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0,nearAirport=true,nearTanker=true}={}){
  if(!m||(m.phase!=='landing'&&m.phase!=='refuel'))return null;
  m.phaseT+=dt;
  if(m.phase==='refuel'){
-  const steady=Math.abs(climb)<.35&&Math.abs(bank)<.5&&speed<=30;
+  const steady=nearTanker&&Math.abs(climb)<.35&&Math.abs(bank)<.5&&speed<=30;
   m.refuelT=steady?m.refuelT+dt:0;
   if(m.refuelT>=3){m.phase='debrief';m.landed=true;return 'landed';}
   return null;
@@ -126,6 +127,20 @@ export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0,nearAirport=t
   return 'landed';
  }
  return a.assist>0?'assist':null;
+}
+
+// One objective at a time, always: icon + short imperative + progress.
+// The HUD marker points at it; the player never has to guess the next step.
+export function objectiveLabel(m){
+ if(!m)return '';
+ if(m.phase==='briefing'||m.phase==='takeoff')return '🛫 Starta — följ sedan markören 🎯';
+ if(m.phase==='landing')return (m.def.finish==='carrier'?'🚢 Landa på hangarfartyget':'🛬 Landa på '+m.def.base)+' — följ markören';
+ if(m.phase==='refuel')return '⛽ Lägg dig plant bakom tankern';
+ if(m.phase==='debrief')return '🎆 Uppdrag klart!';
+ if(m.def.events.includes('ring'))return '⭕ Flyg genom ringen '+Math.min(m.progress+1,m.def.goal)+'/'+m.def.goal;
+ if(m.def.events.includes('tanker'))return '⛽ Flyg till tankflyget — följ markören';
+ if(m.def.events.includes('bridge'))return '🌉 Klara porten '+Math.min(m.progress+1,m.def.goal)+'/'+m.def.goal+' — följ markören';
+ return '🎯 Skjut ner målet '+Math.min(m.progress+1,m.def.goal)+'/'+m.def.goal+' — följ markören';
 }
 export function missionLabel(m){
  if(!m)return '';

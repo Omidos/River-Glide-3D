@@ -33,7 +33,8 @@ import {createFilm,createDust,createSunGlow,createSpeedStreaks,addIridescence,fi
 const filmUniforms={uTime:{value:0},uDusk:{value:0}};
 let film,dust,sunGlow,streaks;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
-import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel} from "@@missions.js@@";
+import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel} from "@@missions.js@@";
+import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
 import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
 import {playIntro,hasSeenIntro} from "@@intro.js@@";
@@ -98,8 +99,8 @@ let campaign=loadSave(localStorage);
 function autosave(){storeSave(localStorage,campaign);}
 function showBriefing(level){
  campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
- clearAirport();mission=createMission(campaign.level,0);
- try{game=startFlight('relaxed',mission.def.stage+1,false);camX=riverCenter(game.d);}catch{}
+ clearAirport();clearGuide();mission=createMission(campaign.level,0);
+ try{game=startFlight('relaxed',mission.def.stage+1,false);camX=riverCenter(game.d);ensureAirport();ensureGuide();}catch{}
  mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;
  $('headline').textContent='Nivå '+mission.level+' · '+mission.def.region;
  $('subtitle').textContent=mission.def.name;
@@ -396,10 +397,12 @@ let airport=null;
 function clearAirport(){if(airport){disposeGroup(airport.group);airport=null;}}
 function ensureAirport(){
  if(airport||fallback||!world)return airport;
- const carrier=mission&&mission.def.finish==='carrier';
- const ax=game.x+Math.sin(game.yaw)*280,az=game.z+Math.cos(game.yaw)*280;
- const gy=carrier?0:Math.max(0,elevation(ax,az));
- const g=new THREE.Group();g.position.set(ax,gy+.15,-az);g.rotation.y=-game.yaw;
+ if(!mission||mission.def.finish==='refuel')return null;
+ const field=airfieldForStage(mission.def.stage);
+ const carrier=field.carrier;
+ const ax=field.x,az=field.z;
+ const gy=carrier?0:field.elev;
+ const g=new THREE.Group();g.position.set(ax,gy+.15,-az);g.rotation.y=0; // runway along z, approach from -z
  const asphalt=mat(0x2b3138,{roughness:.95}),concrete=mat(0x8d9296,{roughness:.9});
  const paint=new THREE.MeshBasicMaterial({color:0xf5f7f2});
  const edgeLight=new THREE.MeshBasicMaterial({color:0xffe9a8});
@@ -416,8 +419,8 @@ function ensureAirport(){
  for(const end of [-70,70])for(let i=-2;i<=2;i++)box(1.6,.34,9,i*3,.12,end,paint,g); // thresholds
  for(const side of [-1,1]){box(.5,.34,150,side*7.6,.12,0,paint,g);
   for(let i=0;i<12;i++){const l=ball(.32,.32,.32,side*8.6,.45,-72+i*13,edgeLight,g);l.name='edge-light';}}
- for(let i=0;i<7;i++){const l=ball(.44,.44,.44,0,.6,82+i*11,new THREE.MeshBasicMaterial({color:0x51ff8a}),g);l.name='als-'+i;} // sequenced rabbit approach lights
- for(let i=0;i<4;i++)ball(.35,.35,.35,-11,.5,58+i*4,i<2?redLight:greenLight,g); // PAPI
+ for(let i=0;i<7;i++){const l=ball(.44,.44,.44,0,.6,-(82+i*11),new THREE.MeshBasicMaterial({color:0x51ff8a}),g);l.name='als-'+i;} // sequenced rabbit approach lights
+ for(let i=0;i<4;i++)ball(.35,.35,.35,-11,.5,-(58+i*4),i<2?redLight:greenLight,g); // PAPI
  // Tower with lit cab
  cylinder(1.6,17,26,8.5,20,concrete,g);
  box(6,3,6,26,18.5,20,mat(0x9fd8e8,{emissive:0x66ccee,emissiveIntensity:.8,metalness:.3,roughness:.2}),g);
@@ -432,8 +435,8 @@ function ensureAirport(){
  box(22,5,10,-28,2.5,-6,mat(0xb8b0a0),g);
  box(20,1.6,.4,-28,3.4,-11.1,mat(0xffd9a0,{emissive:0xffb34d,emissiveIntensity:1.6}),g);
  // Windsock
- cylinder(.12,7,14,3.5,64,steel,g);
- const sock=new THREE.Mesh(coneGeo,orange);sock.scale.set(.8,3.4,.8);sock.rotation.z=Math.PI/2.3;sock.position.set(15.6,6.6,64);sock.name='windsock';g.add(sock);
+ cylinder(.12,7,14,3.5,-64,steel,g);
+ const sock=new THREE.Mesh(coneGeo,orange);sock.scale.set(.8,3.4,.8);sock.rotation.z=Math.PI/2.3;sock.position.set(15.6,6.6,-64);sock.name='windsock';g.add(sock);
  // Parked plane silhouettes
  for(const [px,pz] of [[24,44],[-24,-34]]){
   ball(.5,.5,3,px,1.1,pz,white,g);box(7,.25,1.4,px,1.2,pz+.4,white,g);box(.25,1.6,1.2,px,1.9,pz+2.6,red,g);
@@ -446,17 +449,129 @@ function ensureAirport(){
   new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));
  ring.rotation.x=-Math.PI/2;ring.position.y=.6;ring.name='beacon-ring';g.add(ring);
  world.add(g);
- airport={group:g,x:ax,z:az,y:gy,carrier};
+ airport={group:g,x:ax,z:az,y:gy,carrier,name:field.name};
  return airport;
 }
 // Objective complete: no more enemies, clear the sky, show the airport.
 function endCombat(){
+ // No new enemies after the objective. The airport already exists at its
+ // fixed place since takeoff — nothing spawns here.
  game.peace=true;game.objects=[];game.hostile=[];game.lock=null;game.tracking=null;
- ensureAirport();
 }
+
+// ---- Mission guidance: rings + tanker, visible from level start ----
+let rings=[],tanker=null,wrongT=0,wrongHintAt=-99;
+function clearGuide(){
+ for(const r of rings)disposeGroup(r.group);rings=[];
+ if(tanker){disposeGroup(tanker.group);tanker=null;}
+ wrongT=0;
+}
+function ensureGuide(){
+ if(fallback||!world||!mission)return;
+ const stage=mission.def.stage,origin=stage*21600;
+ if(mission.def.events.includes('ring')&&!rings.length){
+  const spots=[[70,400,20],[45,545,25],[85,690,21]];
+  rings=spots.map(([x,z,y],i)=>{
+   const g=new THREE.Group();g.position.set(origin+x,y,-z);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.75,10,40),
+    new THREE.MeshBasicMaterial({color:0x51ff8a,transparent:true,opacity:.95}));
+   ring.name='ring';g.add(ring);
+   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.6,70,12,1,true),
+    new THREE.MeshBasicMaterial({color:0x51ff8a,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   beam.position.y=22;g.add(beam);
+   world.add(g);return {group:g,x:origin+x,z,y,done:false,index:i};
+  });
+ }
+ if(mission.def.finish==='refuel'&&!tanker){
+  const cx=origin+(stage===1?65:-20),cz=stage===1?880:780;
+  const g=makeAircraft();g.scale.setScalar(2.3);
+  const hose=box(.16,.16,7,0,-.4,5.2,orange,g);hose.rotation.x=.5;
+  ball(.5,.5,.5,0,-1.9,8.4,orange,g); // drogue basket behind the tanker
+  world.add(g);
+  tanker={group:g,cx,cz,r:55,y:26,x:cx,z:cz+55,angle:0};
+ }
+}
+function updateGuide(){
+ if(tanker){
+  const a=game.elapsed*.075;tanker.angle=a;
+  tanker.x=tanker.cx+Math.sin(a)*tanker.r;
+  tanker.z=tanker.cz+Math.cos(a)*tanker.r;
+  tanker.group.position.set(tanker.x,tanker.y,-tanker.z);
+  tanker.group.rotation.y=Math.atan2(Math.cos(a),-Math.sin(a))+Math.PI;
+  tanker.group.rotation.z=.18;
+ }
+ rings.forEach((r,i)=>{
+  const active=mission&&!r.done&&mission.progress===i;
+  const ring=r.group.getObjectByName('ring');
+  if(ring){ring.material.opacity=r.done?.12:active?.95:.35;
+   ring.material.color.setHex(active?0x51ff8a:0x9fd8b4);
+   const sc=active?1+.05*Math.sin(game.elapsed*3.2):1;ring.scale.set(sc,sc,1);}
+ });
+}
+// The one current objective: always a marker + distance, never a guess.
+function objectiveTarget(){
+ if(!mission||!game.free)return null;
+ if(mission.phase==='landing'&&airport)
+  return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:mission.def.base,color:'#8dffb4'};
+ if(mission.phase==='refuel'&&tanker)
+  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:'Tankern',color:'#ffd85c'};
+ if(!['mission','takeoff','briefing'].includes(mission.phase))return null;
+ if(mission.def.events.includes('ring')){
+  const r=rings[mission.progress];
+  if(r)return {x:r.x,z:r.z,y:r.y,icon:'⭕',label:'Ring '+(mission.progress+1)+'/'+mission.def.goal,color:'#51ff8a'};
+ }
+ if(mission.def.events.includes('tanker')&&tanker)
+  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:'Tankflyget',color:'#ffd85c'};
+ let best=null,bd=1e9;
+ for(const o of game.objects){
+  if(o.dead)continue;
+  const d=Math.hypot(o.x-game.x,o.d-game.z);
+  if(d<bd){bd=d;best={x:o.x,z:o.d,y:(o.y||3)+4,icon:o.type==='boss'?'👑':'🎯',label:o.type==='boss'?'Boss':'Mål',color:'#ff9a7a'};}
+ }
+ if(mission.def.events.includes('bridge')&&game.gates){
+  for(const gt of game.gates){
+   const d=Math.hypot(gt.x-game.x,gt.z-game.z);
+   if(d<bd){bd=d;best={x:gt.x,z:gt.z,y:8,icon:'🌉',label:'Port',color:'#8fd8ff'};}
+  }
+ }
+ if(best)return best;
+ if(airport)return {x:airport.x,z:airport.z,y:airport.y+10,icon:'🛬',label:mission.def.base,color:'#8dffb4'};
+ if(tanker)return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:'Tankern',color:'#ffd85c'};
+ return null;
+}
+function guideCheck(dt){
+ updateGuide();
+ if(mode!=='play'||!mission)return;
+ if(mission.phase==='mission'&&mission.def.events.includes('ring')){
+  const r=rings[mission.progress];
+  if(r&&Math.hypot(game.x-r.x,game.z-r.z,game.y-r.y)<19){
+   r.done=true;
+   const done=missionEvent(mission,'ring')==='done';
+   beep(1046,.25,'triangle',.08);
+   if(done){endCombat();notice(landingNotice());}
+   else notice('⭕ Ring '+mission.progress+'/'+mission.def.goal+' klar! Nästa ring på markören');
+  }
+ }
+ if(mission.phase==='mission'&&mission.def.events.includes('tanker')&&tanker){
+  if(Math.hypot(game.x-tanker.x,game.z-tanker.z)<85){
+   if(missionEvent(mission,'tanker')==='done'){endCombat();notice(landingNotice());beep(1046,.25,'triangle',.08);}
+  }
+ }
+ // Wrong-way hint: objective far behind for a while -> one discreet nudge.
+ const t=objectiveTarget();
+ if(t&&(mission.phase==='mission'||mission.phase==='landing'||mission.phase==='refuel')){
+  const [,f]=local(game,t.x,t.z);
+  wrongT=f<-25?wrongT+dt:0;
+  if(wrongT>4&&game.elapsed-wrongHintAt>9){
+   wrongHintAt=game.elapsed;wrongT=0;
+   notice('↩ Markören är bakom dig — vänd mot pilen '+t.icon);
+  }
+ }
+}
+
 function landingNotice(){
  return mission.def.finish==='refuel'
-  ?'✈ Uppdrag klart! ⛽ Tanka i luften: flyg plant och stadigt'
+  ?'✈ Uppdrag klart! ⛽ Följ markören till tankern och lägg dig plant bakom den'
   :'✈ Uppdrag klart! 🛬 Landa på '+mission.def.base+' — följ markören';
 }
 
@@ -661,8 +776,9 @@ function render(dt){
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
+ updateGuide();
  if(airport){const t=game.elapsed;const ring=airport.group.getObjectByName('beacon-ring');if(ring){const sc=1+.16*Math.sin(t*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(t*2.4);}
-  const beam=airport.group.getObjectByName('beacon');if(beam)beam.material.opacity=.12+.07*Math.sin(t*2.4);
+  const beam=airport.group.getObjectByName('beacon');if(beam)beam.material.opacity=(mission&&mission.phase==='landing'?.16:.05)+.05*Math.sin(t*2.4);
   const sock=airport.group.getObjectByName('windsock');if(sock)sock.rotation.z=Math.PI/2.3+Math.sin(t*4.2)*.14;
   const activeAls=Math.floor(t*6)%7;for(let i=0;i<7;i++){const l=airport.group.getObjectByName('als-'+i);if(l){const on=(6-i)===activeAls;l.scale.setScalar(on?1.65:1);l.material.color.setHex(on?0xffffff:0x51ff8a);}}
  }
@@ -670,7 +786,7 @@ function render(dt){
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
- if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.07+Math.max(0,w.dusk))*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.8;sunGlow.streak.material.opacity=glow*.45;}
+ if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.07+Math.max(0,w.dusk))*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.42;sunGlow.streak.material.opacity=glow*.22;} // tamed: sunset blew out yellow/pink
  if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
  timer?.end();drawRain(w);drawFlight();
@@ -686,45 +802,50 @@ function drawFlight(){
  }
  if(!fallback&&mode==='play')paintVapor(c,gpuVapor(g,weatherForGame(g)),g.elapsed,project,quality);
  paint(c,fragments,project,!fallback);
- if(mode==='play')instruments(c,g,W,H,governor.fps,airport,mission);
+ if(mode==='play')instruments(c,g,W,H,governor.fps,objectiveTarget()||airport,mission);
  if(!g.free)return;
- if(mission&&!mission.done&&mission.phase==='mission'&&mission.def?.events?.includes('fuel')&&mission.progress<mission.def.goal){
-  const fuels=(g.objects||[]).filter(o=>!o.dead&&!o.passed&&o.type==='fuel');
-  if(fuels.length){
-   fuels.sort((a,b)=>Math.hypot(a.x-g.x,a.d-g.z)-Math.hypot(b.x-g.x,b.d-g.z));
-   const f=fuels[0],dist=Math.round(Math.hypot(f.x-g.x,f.d-g.z));
-   const label='⛽ Bränsle · '+dist+' m';
-   const pt=project(f.x,(f.y||2)+6,f.d);
-   c.save();c.font='bold '+Math.max(14,Math.round(H*.024))+'px system-ui,sans-serif';c.textAlign='center';
-   c.shadowColor='#03241a';c.shadowBlur=6;c.fillStyle='#5dffcf';c.strokeStyle='#5dffcf';c.lineWidth=2.2;
+ if(mode==='play'&&mission){
+  const t=objectiveTarget();
+  // Next-step chip: icon + short imperative + progress, always visible.
+  const chip=objectiveLabel(mission);
+  c.save();c.font='bold '+Math.max(15,Math.round(H*.027))+'px system-ui,sans-serif';c.textAlign='center';
+  const tw=c.measureText(chip).width+34,cx0=W/2-tw/2,cy0=Math.max(10,H*.015);
+  c.fillStyle='rgba(6,24,18,.62)';c.beginPath();c.roundRect(cx0,cy0,tw,Math.max(34,H*.052),16);c.fill();
+  c.strokeStyle='rgba(141,255,180,.75)';c.lineWidth=1.6;c.stroke();
+  c.fillStyle='#eafff1';c.shadowColor='#03241a';c.shadowBlur=4;
+  c.fillText(chip,W/2,cy0+Math.max(34,H*.052)*.68);
+  c.restore();
+  if(t){
+   const dist=Math.round(Math.hypot(g.x-t.x,g.z-t.z));
+   const label=t.icon+' '+t.label+' · '+dist+' m';
+   const pt=project(t.x,t.y,t.z);
+   c.save();c.font='bold '+Math.max(15,Math.round(H*.028))+'px system-ui,sans-serif';c.textAlign='center';
+   c.shadowColor='#06281a';c.shadowBlur=6;c.fillStyle=t.color;c.strokeStyle=t.color;c.lineWidth=2.5;
    if(pt&&pt[0]>40&&pt[0]<W-40&&pt[1]>40&&pt[1]<H-40){
-    c.beginPath();c.moveTo(pt[0],pt[1]-12);c.lineTo(pt[0]+10,pt[1]);c.lineTo(pt[0],pt[1]+12);c.lineTo(pt[0]-10,pt[1]);c.closePath();c.stroke();
-    c.fillText(label,pt[0],pt[1]-20);
+    const pulse=1+.12*Math.sin(g.elapsed*3.4);
+    c.beginPath();c.moveTo(pt[0],pt[1]-16*pulse);c.lineTo(pt[0]+12*pulse,pt[1]);c.lineTo(pt[0],pt[1]+16*pulse);c.lineTo(pt[0]-12*pulse,pt[1]);c.closePath();c.stroke();
+    c.fillText(label,pt[0],pt[1]-26);
    }else{
-    const [u,ff]=local(g,f.x,f.d),ang=Math.atan2(u,ff);
-    const ex=W/2+Math.sin(ang)*Math.min(W*.36,300),ey=H*.44-Math.cos(ang)*H*.16;
-    c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-15);c.lineTo(9,7);c.lineTo(-9,7);c.closePath();c.fill();c.rotate(-ang);
-    c.fillText(label,0,28);
+    const [u,f]=local(g,t.x,t.z),ang=Math.atan2(u,f);
+    const ex=W/2+Math.sin(ang)*Math.min(W*.38,320),ey=H*.42-Math.cos(ang)*H*.18;
+    c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-18);c.lineTo(11,8);c.lineTo(-11,8);c.closePath();c.fill();c.rotate(-ang);
+    c.fillText(label,0,34);
    }
    c.restore();
   }
- }
- if(mission&&(mission.phase==='landing'||mission.phase==='refuel')&&airport){
-  const dist=Math.round(Math.hypot(g.x-airport.x,g.z-airport.z));
-  const label=(mission.phase==='refuel'?'⛽ Tankning':'🛬 '+mission.def.base)+' · '+dist+' m';
-  const pt=project(airport.x,airport.y+10,airport.z);
-  c.save();c.font='bold '+Math.max(15,Math.round(H*.028))+'px system-ui,sans-serif';c.textAlign='center';
-  c.shadowColor='#06281a';c.shadowBlur=6;c.fillStyle='#8dffb4';c.strokeStyle='#8dffb4';c.lineWidth=2.5;
-  if(pt&&pt[0]>40&&pt[0]<W-40&&pt[1]>40&&pt[1]<H-40){
-   c.beginPath();c.moveTo(pt[0],pt[1]-16);c.lineTo(pt[0]+12,pt[1]);c.lineTo(pt[0],pt[1]+16);c.lineTo(pt[0]-12,pt[1]);c.closePath();c.stroke();
-   c.fillText(label,pt[0],pt[1]-26);
-  }else{
-   const [u,f]=local(g,airport.x,airport.z),ang=Math.atan2(u,f);
-   const ex=W/2+Math.sin(ang)*Math.min(W*.38,320),ey=H*.42-Math.cos(ang)*H*.18;
-   c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-18);c.lineTo(11,8);c.lineTo(-11,8);c.closePath();c.fill();c.rotate(-ang);
-   c.fillText(label,0,34);
+  // Refuel guidance: distance, then steady hint, then countdown bar.
+  if(mission.phase==='refuel'&&tanker){
+   const d=Math.hypot(g.x-tanker.x,g.z-tanker.z,g.y-tanker.y);
+   const steady=d<34&&Math.abs(g.climb)<.35&&Math.abs(g.bank)<.5&&g.speed<=30;
+   const hint=d>=34?'⛽ Flyg till tankern — följ markören':steady?'✅ Plant och stadigt — håll kvar!':'✈ Nära! Flyg plant, lugnt och rakt';
+   c.save();c.font='bold '+Math.max(16,Math.round(H*.03))+'px system-ui,sans-serif';c.textAlign='center';
+   c.shadowColor='#241a03';c.shadowBlur=6;c.fillStyle=steady?'#8dffb4':'#ffd85c';
+   c.fillText(hint,W/2,H*.80);
+   const bw=Math.min(W*.5,340),bx=W/2-bw/2,by=H*.825;
+   c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.roundRect(bx,by,bw,16,8);c.fill();
+   c.fillStyle='#51ff8a';c.beginPath();c.roundRect(bx,by,bw*Math.min(1,(mission.refuelT||0)/3),16,8);c.fill();
+   c.restore();
   }
-  c.restore();
  }
  const target=g.objects.find(o=>o.id===g.tracking);
  if(!target&&!g.peace){
@@ -810,7 +931,9 @@ function events(){
   if(e.type==='power'){notice(e.label);beep(980,.2,'sine',.065);}
   if(e.type==='roll'){if(!touchMode)notice('Roll · undvik skotten');beep(520,.15,'sine',.04);}
   if(e.type==='damage'){notice(e.reason+' · −1 liv');impact();}
+  const before=mission?mission.progress:0;
   if(missionEvent(mission,e.type)==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
+  else if(mission&&mission.progress>before){notice('✅ '+mission.progress+'/'+mission.def.goal+' — nästa mål på markören 🎯');beep(880,.18,'triangle',.07);}
  }game.events.length=0;
 }
 function saveRecord(){if(lan)return;if(game.score>high){high=game.score;try{localStorage.setItem('river-glide-3d-best',String(high));}catch{}}}
@@ -842,7 +965,7 @@ function startGame(){
   const reuse=false;
   if(!reuse){for(const g of chunks.values())disposeGroup(g);chunks.clear()}
   resetMusic();fragments=[];lastSplash=-10;
-  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);camX=riverCenter(game.d);terrain();syncObjects();world.position.z=game.d;
+  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);if(mission&&mission.def.finish==='refuel')game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
  }
  if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice('🛫 Start från '+mission.def.base+' — '+mission.def.name);}view.focus({preventScroll:true});last=performance.now();
 }
@@ -861,13 +984,14 @@ function frame(now){
  if(mode==='play'&&dt>0){
   // Substeps make collision checks and speed independent of monitor refresh rate.
   if(lan){updateEffects(dt);if(game.other)ambient(game.elapsed,missionAt(game.d));}else{const steps=Math.max(1,Math.ceil(dt/(1/90)));for(let i=0;i<steps;i++)(game.free?fly:stepGame)(game,dt/steps,input());
-  terrain();syncObjects();events();
+  terrain();syncObjects();events();guideCheck(dt);
   if(takeoffSample(mission,dt)==='mission')notice(missionBriefing(mission));
   if(missionDistance(mission,game.d)==='done'){endCombat();notice(landingNotice());}
   if(mission&&(mission.phase==='landing'||mission.phase==='refuel')){
    if(!game.peace)endCombat();
    const apDist=airport?Math.hypot(game.x-airport.x,game.z-airport.z):0;
-   const r=landingSample(mission,dt,{alt:game.alt,speed:game.speed,climb:game.climb,bank:game.bank,nearAirport:apDist<90});
+   const tkDist=tanker?Math.hypot(game.x-tanker.x,game.z-tanker.z,game.y-tanker.y):999;
+   const r=landingSample(mission,dt,{alt:game.alt,speed:game.speed,climb:game.climb,bank:game.bank,nearAirport:apDist<90,nearTanker:tkDist<34});
    if(r==='assist'){game.bank*=.92;game.climb*=.92;} // discreet help, never announced
    else if(r&&r.startsWith('crash:')){notice('💥 '+r.slice(6)+' — krasch!');explosion(game.x,game.z,'crash',game.y);boom('boss');game.over=true;}
    else if(r==='landed'){
@@ -933,6 +1057,7 @@ try{init();showBriefing(campaign.level);
  const qs=new URLSearchParams(location.search);
  if(hasSeenIntro(localStorage)&&!qs.has('intro'))$('start').focus({preventScroll:true});
  else showIntroThen(()=>showBriefing(campaign.level));
+ if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG rings='+rings.length+' tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
  if(qs.has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
-  if(airport){game.x=airport.x-Math.sin(game.yaw)*150;game.z=airport.z-Math.cos(game.yaw)*150;game.alt=14;}}
+  if(airport){game.x=airport.x;game.z=airport.z-125;game.yaw=0;game.alt=14;game.y=airport.y+17;}}
 }catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}

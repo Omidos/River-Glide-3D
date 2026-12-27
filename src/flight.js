@@ -6,9 +6,10 @@ import {followTurn} from "@@atmosphere.js@@";
 import {amount} from "@@stick.js@@";
 import {createGame,clamp,levelAt} from "@@engine.js@@";
 import {bossAt} from "@@campaign.js@@";
+import {flattenAirfield} from "@@airport.js@@";
 const {sin,cos,hypot,max,min,abs}=Math;
 // Stable coordinates. Distance flown drives time of day, never terrain position.
-export function elevation(x,z){return clearChannel(x,z,regionHeight(x,z));}
+export function elevation(x,z){return flattenAirfield(x,z,clearChannel(x,z,regionHeight(x,z)));} // airfield flatten last: no tunnel ditch through the runway
 export function local(g,x,z){
  const a=x-g.x,b=z-g.z,c=cos(g.yaw),s=sin(g.yaw);
  return [a*c-b*s,a*s+b*c];
