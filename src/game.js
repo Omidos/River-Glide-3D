@@ -603,7 +603,7 @@ function render(dt){
  }else{world.rotation.y=0;world.position.set(0,0,game.d)}
  const w=weatherForGame(game),fog=fogColor(w);forestLighting(w);
  waterMat.uniforms.uTime.value=game.elapsed;waterMat.uniforms.uNight.value=w.night;waterMat.uniforms.uRain.value=w.rain;waterMat.uniforms.fogColor.value.copy(fog);for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])waterMat.uniforms[k].value=v;
- scene.fog.color.copy(fog);scene.fog.density=(.0046+w.rain*.007+w.night*.002+w.dust*.004)*cfg.mist/100;terrainUniforms.uTime.value=game.elapsed;terrainUniforms.uCloudShadow.value=(1-w.night)*(1-w.rain*.75);waterMat.uniforms.uMist.value=cfg.mist/100;
+ scene.fog.color.copy(fog);scene.background.copy(fog);scene.fog.density=(.0046+w.rain*.007+w.night*.002+w.dust*.004)*cfg.mist/100;terrainUniforms.uTime.value=game.elapsed;terrainUniforms.uCloudShadow.value=(1-w.night)*(1-w.rain*.75);waterMat.uniforms.uMist.value=cfg.mist/100;
  hemi.intensity=1.30-w.night*.55-w.rain*.40;if(scene.environment)scene.environmentIntensity=.78-w.night*.48-w.rain*.24;if(rim)rim.intensity=.85-w.night*.55-w.rain*.45+w.dusk*.7;hemi.color.copy(color(0xfff6df).lerp(color(0x779dcc),w.night).lerp(color(0xb3c6d1),w.rain));sun.intensity=3.55-w.night*2.9-w.rain*2.2;sun.color.copy(color(0xffe6b2).lerp(color(0xbcd9ff),w.night).lerp(color(0xc8d7dd),w.rain).lerp(color(0xff8860),w.dusk).lerp(color(0xbadfff),w.snow));sun.position.y=46-w.dusk*37;
  const follow=.30+coastFactor(game.d)*.50;const targetX=riverCenter(game.d)*(1-follow)+game.x*follow;
  camX+=(targetX-camX)*Math.min(1,dt*4);
@@ -686,8 +686,29 @@ function drawFlight(){
  }
  if(!fallback&&mode==='play')paintVapor(c,gpuVapor(g,weatherForGame(g)),g.elapsed,project,quality);
  paint(c,fragments,project,!fallback);
- if(mode==='play')instruments(c,g,W,H,governor.fps,airport);
+ if(mode==='play')instruments(c,g,W,H,governor.fps,airport,mission);
  if(!g.free)return;
+ if(mission&&!mission.done&&mission.phase==='mission'&&mission.def?.events?.includes('fuel')&&mission.progress<mission.def.goal){
+  const fuels=(g.objects||[]).filter(o=>!o.dead&&!o.passed&&o.type==='fuel');
+  if(fuels.length){
+   fuels.sort((a,b)=>Math.hypot(a.x-g.x,a.d-g.z)-Math.hypot(b.x-g.x,b.d-g.z));
+   const f=fuels[0],dist=Math.round(Math.hypot(f.x-g.x,f.d-g.z));
+   const label='⛽ Bränsle · '+dist+' m';
+   const pt=project(f.x,(f.y||2)+6,f.d);
+   c.save();c.font='bold '+Math.max(14,Math.round(H*.024))+'px system-ui,sans-serif';c.textAlign='center';
+   c.shadowColor='#03241a';c.shadowBlur=6;c.fillStyle='#5dffcf';c.strokeStyle='#5dffcf';c.lineWidth=2.2;
+   if(pt&&pt[0]>40&&pt[0]<W-40&&pt[1]>40&&pt[1]<H-40){
+    c.beginPath();c.moveTo(pt[0],pt[1]-12);c.lineTo(pt[0]+10,pt[1]);c.lineTo(pt[0],pt[1]+12);c.lineTo(pt[0]-10,pt[1]);c.closePath();c.stroke();
+    c.fillText(label,pt[0],pt[1]-20);
+   }else{
+    const [u,ff]=local(g,f.x,f.d),ang=Math.atan2(u,ff);
+    const ex=W/2+Math.sin(ang)*Math.min(W*.36,300),ey=H*.44-Math.cos(ang)*H*.16;
+    c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-15);c.lineTo(9,7);c.lineTo(-9,7);c.closePath();c.fill();c.rotate(-ang);
+    c.fillText(label,0,28);
+   }
+   c.restore();
+  }
+ }
  if(mission&&(mission.phase==='landing'||mission.phase==='refuel')&&airport){
   const dist=Math.round(Math.hypot(g.x-airport.x,g.z-airport.z));
   const label=(mission.phase==='refuel'?'⛽ Tankning':'🛬 '+mission.def.base)+' · '+dist+' m';

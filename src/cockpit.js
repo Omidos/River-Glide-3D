@@ -55,7 +55,7 @@ export function setup(cpu,apply,stats){
  document.querySelector('#tune').onclick=()=>{menu.querySelector('small').textContent=stats();menu.showModal()};
  menu.querySelector('#back').onclick=()=>menu.close();
 }
-export function instruments(c,g,W,H,fps,airport=null){
+export function instruments(c,g,W,H,fps,airport=null,mission=null){
  const s=Math.min(W,H),x=W/2,y=H*.49,ink='#a6ffad';
  c.save();c.shadowColor='#002b15';c.shadowBlur=3;c.fillStyle=c.strokeStyle=ink;c.lineWidth=1.5;
  c.font='bold 14px monospace';c.textAlign='center';
@@ -78,17 +78,40 @@ export function instruments(c,g,W,H,fps,airport=null){
   const grad=c.createConicGradient?c.createConicGradient(sweep,cx,cy):null;
   if(grad){grad.addColorStop(0,'rgba(166,255,173,.30)');grad.addColorStop(.14,'rgba(166,255,173,0)');grad.addColorStop(1,'rgba(166,255,173,0)');c.fillStyle=grad;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();}
   c.strokeStyle='rgba(200,255,205,.9)';line(cx,cy,cx+Math.sin(sweep)*r,cy-Math.cos(sweep)*r);
-  // Blips: fiender amber/röda, boss större, flygplats grön diamant. Heading-up.
-  const plot=(wx,wz,color,size,diamond)=>{
-   const [u,f]=local(g,wx,wz),d=Math.hypot(u,f);if(d>range)return;
+  // Blips: fiender amber, boss röd, bränsle/eskort cyan-grön diamant, bro guld, flygplats grön diamant.
+  const drawArrow=(ang,color)=>{
+   c.save();c.translate(cx+Math.sin(ang)*(r-6),cy-Math.cos(ang)*(r-6));c.rotate(ang);
+   c.fillStyle=color;c.shadowBlur=6;c.shadowColor=color;
+   c.beginPath();c.moveTo(0,-5.5);c.lineTo(4.5,3.5);c.lineTo(0,1.5);c.lineTo(-4.5,3.5);c.closePath();c.fill();
+   c.restore();
+  };
+  const plot=(wx,wz,color,size,diamond,pinEdge=false)=>{
+   const [u,f]=local(g,wx,wz),d=Math.hypot(u,f);
+   if(d>range){if(pinEdge)drawArrow(Math.atan2(u,f),color);return;}
    const px=cx+u/range*r,py=cy-f/range*r;
    c.fillStyle=color;c.shadowBlur=5;c.shadowColor=color;
    if(diamond){c.beginPath();c.moveTo(px,py-size);c.lineTo(px+size,py);c.lineTo(px,py+size);c.lineTo(px-size,py);c.closePath();c.fill();}
    else{c.beginPath();c.arc(px,py,size,0,Math.PI*2);c.fill();}
    c.shadowBlur=3;
   };
-  for(const o of g.objects||[]){if(o.dead||o.passed)continue;plot(o.x,o.d,o.type==='boss'?'#ff5f4a':'#ffb35c',o.type==='boss'?4.4:2.8,false);}
-  if(airport)plot(airport.x,airport.z,'#7dff9a',5,true);
+  const wantsFuel=!!(mission&&!mission.done&&mission.def?.events?.includes('fuel'));
+  const wantsBridge=!!(mission&&!mission.done&&mission.def?.events?.includes('bridge'));
+  let nearestObj=null,nearestDist=Infinity;
+  for(const o of g.objects||[]){
+   if(o.dead||o.passed)continue;
+   if(o.type==='fuel'){
+    const pulse=wantsFuel?4.2+Math.sin((g.elapsed||0)*6)*.8:3.2;
+    plot(o.x,o.d,'#5dffcf',pulse,true,false);
+    if(wantsFuel){const dist=Math.hypot(o.x-g.x,o.d-g.z);if(dist<nearestDist){nearestDist=dist;nearestObj={x:o.x,z:o.d,color:'#5dffcf'};}}
+   }else if(o.type==='bridge'){
+    plot(o.x,o.d,'#ffe066',4,true,false);
+    if(wantsBridge){const dist=Math.hypot(o.x-g.x,o.d-g.z);if(dist<nearestDist){nearestDist=dist;nearestObj={x:o.x,z:o.d,color:'#ffe066'};}}
+   }else{
+    plot(o.x,o.d,o.type==='boss'?'#ff5f4a':'#ffb35c',o.type==='boss'?4.4:2.8,false,o.type==='boss');
+   }
+  }
+  if(nearestObj)plot(nearestObj.x,nearestObj.z,nearestObj.color,4.8,true,true);
+  if(airport)plot(airport.x,airport.z,'#7dff9a',5,true,true);
   // Eget plan i mitten
   c.fillStyle='#eaffea';c.beginPath();c.moveTo(cx,cy-6);c.lineTo(cx+4.5,cy+5);c.lineTo(cx,cy+2.4);c.lineTo(cx-4.5,cy+5);c.closePath();c.fill();
   c.restore();
