@@ -36,7 +36,7 @@ import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.j
 import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
-import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate,topGunSting} from "@@audio.js@@";
+import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
 import {playIntro,hasSeenIntro} from "@@intro.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
 import {clamp,hash,riverCenter,riverWidth,banks,coastFactor,regionName,islandsForChunk,presets,createGame,stepGame} from "@@engine.js@@";
@@ -772,7 +772,7 @@ function render(dt){
  shieldRing.visible=!game.crashTime&&game.shield>0;shieldRing.position.set(game.x,2.5,-(game.lead||0));
  planeShadow.position.set(game.x,.09,.75-(game.lead||0));
  if(game.free){
-  aircraft.position.set(0,game.y,0);aircraft.rotation.x=game.looping?-game.loopAngle:game.climb*.23+.065*game.bank**2;
+  aircraft.position.set(0,game.y,0);aircraft.rotation.x=game.climb*.23+.065*game.bank**2;
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
@@ -929,9 +929,6 @@ function events(){
   if(e.type==='bossDown'){explosion(e.x,e.d,'boss'+e.boss,e.y);notice('Boss nedskjuten +1200');boom('boss');}
   if(e.type==='bossEscape')notice('Flygplanet kom undan');
   if(e.type==='power'){notice(e.label);beep(980,.2,'sine',.065);}
-  if(e.type==='loopBonus'){notice('🔄 LOOP! +500 — du är bakom fienden!');topGunSting();}
-  if(e.type==='loopDone')notice('🔄 Loop klar!');
-  if(e.type==='loopAbort')notice('Loop avbruten — håll stigningen och farten');
   if(e.type==='damage'){notice(e.reason+' · −1 liv');impact();}
   const before=mission?mission.progress:0;
   if(missionEvent(mission,e.type)==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}

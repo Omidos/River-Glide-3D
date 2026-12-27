@@ -16,7 +16,7 @@ export function local(g,x,z){
 }
 export function startFlight(mode,level,peace=false){
  const start=spawnRegion(level);return Object.assign(createGame(mode,level),{free:true,peace,x:start.x,z:start.z,y:8+max(0,elevation(start.x,start.z)),yaw:start.yaw,bank:0,trail:0,yawRate:0,turn:0,climb:0,alt:8,
-  found:[],speed:8,loopAngle:0,loopBaseAlt:0,loopCooldown:0,looping:false,objects:[],nextWave:22,waves:0,lock:null,guide:0});
+  found:[],speed:8,objects:[],nextWave:22,waves:0,lock:null,guide:0});
 }
 export function lockOn(g){
  let best=null,rank=Infinity;
@@ -55,31 +55,11 @@ export function fly(g,dt,k={}){
  g.climb+=((amount(k.up)- amount(k.down))-g.climb)*(1-Math.exp(-5*dt));
  g.alt=clamp(g.alt+dt*g.climb*13,5,85);
  g.speed=(8+(g.p.initial-8)*clamp((t-6)/32,0,1))*bonus.speed;
- // Manual loop (Top Gun): hold pitch-up at speed+altitude and fly the whole
- // loop yourself — no button. Too slow/low or releasing pitch aborts it.
- const pitchIn=amount(k.up);
- if(!g.looping&&pitchIn>.72&&g.speed>15&&g.alt>20&&!g.loopCooldown){
-  g.looping=true;g.loopAngle=0;g.loopBaseAlt=g.alt;g.events.push({type:'loopStart'});
- }
- if(g.looping){
-  if(pitchIn<.35||g.speed<9){g.looping=false;g.loopAngle=0;g.events.push({type:'loopAbort'});}
-  else{
-   g.loopAngle+=dt*(1.55+g.speed*.022);
-   g.alt=clamp(g.loopBaseAlt+Math.sin(g.loopAngle)*17,5,95);
-   g.climb=Math.cos(g.loopAngle);
-   if(g.loopAngle>=Math.PI*2){
-    g.looping=false;g.loopAngle=0;g.alt=g.loopBaseAlt;g.loopCooldown=20;
-    const behind=g.objects.some(o=>{if(o.dead||o.variant==='boat')return false;const[side,fwd]=local(g,o.x,o.d);return fwd>4&&fwd<95&&abs(side)<fwd*.45+4;});
-    if(behind&&!g.peace){g.bonus+=500;g.events.push({type:'loopBonus',label:'🔄 LOOP! +500'});}
-    else g.events.push({type:'loopDone'});
-   }
-  }
- }
  const s=sin(g.yaw),c=cos(g.yaw),step=dt*g.speed;
  g.x+=s*step;g.z+=c*step;g.d+=step;g.level=levelAt(g.d);
  const h=max(0,elevation(g.x,g.z)),ahead=max(0,elevation(g.x+s*10,g.z+c*10),elevation(g.x+s*19,g.z+c*19));
  g.y=max(h+5,g.y+(max(h+g.alt,ahead+6)-g.y)*(1-Math.exp(-dt*2.7)));
- g.shield=max(0,g.shield-dt);g.loopCooldown=max(0,(g.loopCooldown||0)-dt);
+ g.shield=max(0,g.shield-dt);
  checkPass(g,dt);
  if(g.crashTime>0)return;
  if((g.scan??0)<=t){

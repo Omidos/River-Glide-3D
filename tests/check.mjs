@@ -154,7 +154,7 @@ try{
  assert.equal(hasSeenIntro(introMem),false,'first visit plays intro');
  markIntroSeen(introMem);assert.equal(hasSeenIntro(introMem),true,'returning visit skips intro, menu offers Se intro');
  report.scenarios.push('epic intro regi: top-down Atari river -> old 3D flat -> Matrix wireframe flyover/jerk-turn/return -> approach graphics ramp -> title, epic score, skippable, first-visit only + menu replay/restart');
- // Brake replaces roll; manual loop flown with pitch, bonus behind enemy.
+ // Brake replaces roll; the loop maneuver is removed entirely (Omid 2026-12-27).
  {
   const a=startFlight('normal',1,false),b=startFlight('normal',1,false);
   for(let i=0;i<240;i++){fly(a,1/60,{});fly(b,1/60,{brake:true});}
@@ -162,18 +162,27 @@ try{
   assert(b.brakeVisual>.8&&b.braking);
   const tpl=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
   assert(!tpl.includes('roll-touch')&&tpl.includes('brake-touch'),'roll button gone, brake button present');
+  assert(!tpl.includes('Håll ↑ = loop')&&!tpl.includes('Håll ↑ loop'),'no loop help text');
+  for(const f of ['src/flight.js','src/game.js','src/audio.js']){
+   const src=fs.readFileSync(path.join(root,f),'utf8');
+   for(const gone of ['loopBonus','loopDone','loopAbort','loopStart','topGunSting','looping','loopAngle','loopCooldown'])
+    assert(!src.includes(gone),f+' must not contain '+gone);
+  }
+  // Holding pitch-up at speed/altitude with an enemy ahead: plain climb only,
+  // no loop, no +500, no loop events, altitude stays within the normal cap.
   const g=startFlight('normal',1,false);
   g.elapsed=30;g.alt=40;g.speed=22;g.peace=false;
   g.objects.push({id:9999,x:g.x+Math.sin(g.yaw)*55,d:g.z+Math.cos(g.yaw)*55,y:g.y,type:'fighter',variant:'',phase:0,flight:0,hp:1,maxHP:1,encounter:true,fired:false});
-  const bonus0=g.bonus;let sawBonus=false;
-  for(let i=0;i<60*6;i++){fly(g,1/60,{up:1});if(g.events.some(e=>e.type==='loopBonus'))sawBonus=true;g.events.length=0;
+  const bonus0=g.bonus;let maxAlt=0,regionBonus=0;
+  for(let i=0;i<60*8;i++){fly(g,1/60,{up:1});maxAlt=Math.max(maxAlt,g.alt);
+   assert(!g.events.some(e=>String(e.type).startsWith('loop')),'no loop events');
+   regionBonus+=250*g.events.filter(e=>e.type==='region').length;
+   g.events.length=0;
    const o=g.objects.find(o=>o.id===9999);if(o){o.x=g.x+Math.sin(g.yaw)*55;o.d=g.z+Math.cos(g.yaw)*55;o.y=g.y;o.flight=0;}}
-  assert(sawBonus,'manual loop behind enemy pays bonus');
-  assert(g.bonus>=bonus0+500,'loop bonus +500 once, cooldown blocks farming: '+(g.bonus-bonus0));
-  const slow=startFlight('normal',1,false);slow.elapsed=30;slow.alt=40;
-  for(let i=0;i<120;i++)fly(slow,1/60,{up:1,brake:true});
-  assert(!slow.events.some(e=>e.type==='loopBonus'),'braking/too slow: no loop bonus');
+  assert.equal(g.bonus-bonus0,regionBonus,'bonus only from landmarks, no loop +500: '+(g.bonus-bonus0));
+  assert(maxAlt<=85,'normal climb cap, no loop altitude curve: '+maxAlt);
+  assert(g.looping===undefined&&g.loopAngle===undefined,'no loop state on flight');
  }
- report.scenarios.push('brake replaces roll (button+speed), manual pitch loop with +500 behind enemy, cooldown, no loop when braking');
+ report.scenarios.push('brake replaces roll (button+speed), loop maneuver/bonus/sting/help removed, hold pitch-up = plain climb');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

@@ -115,24 +115,3 @@ export function flightAudio(g,active){
   bed.eq.frequency.setTargetAtTime(jet?1350+2600*speed:950+2800*speed+1900*turn,t,.18);
  }
 }
-// 5-second Top Gun-inspired sting for a manual loop flown behind an enemy.
-// Own power-chord riff + soaring lead + driving bass/drums, no copied melody.
-export function topGunSting(){
- if(!enabled)return;init();if(!ctx)return;
- const riff=[45,45,52,45,48,45,52,55,45,45,52,45,50,48,45,43,45,45,52,45,48,45,52,55];
- riff.forEach((n,i)=>{
-  const f=440*2**((n-69)/12),t=i*.19;
-  pulse(f,f*.999,.18,'sawtooth',.055,t);
-  pulse(f*1.5,f*1.499,.18,'square',.03,t);
-  pulse(f/2,f/2,.2,'triangle',.07,t);
-  if(i%2===0)pulse(150,38,.22,'sine',.16,t);       // kick
-  if(i%4===2)burst(.13,1900,.07,t);                  // snare-ish
-  burst(.04,7600,.018,t+.095);                       // hat
- });
- [69,72,76,81,79,76,81,84,81,76].forEach((n,i)=>{
-  const f=440*2**((n-69)/12);
-  pulse(f,f*1.004,.46,'sawtooth',.05,.2+i*.44);
-  pulse(f*2,f*2.004,.3,'sine',.014,.2+i*.44);
- });
- pulse(55,55,4.6,'sine',.05,0); // deep root under it all
-}
