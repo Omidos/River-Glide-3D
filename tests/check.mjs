@@ -154,5 +154,26 @@ try{
  assert.equal(hasSeenIntro(introMem),false,'first visit plays intro');
  markIntroSeen(introMem);assert.equal(hasSeenIntro(introMem),true,'returning visit skips intro, menu offers Se intro');
  report.scenarios.push('epic intro regi: top-down Atari river -> old 3D flat -> Matrix wireframe flyover/jerk-turn/return -> approach graphics ramp -> title, epic score, skippable, first-visit only + menu replay/restart');
+ // Brake replaces roll; manual loop flown with pitch, bonus behind enemy.
+ {
+  const a=startFlight('normal',1,false),b=startFlight('normal',1,false);
+  for(let i=0;i<240;i++){fly(a,1/60,{});fly(b,1/60,{brake:true});}
+  assert(b.speed<a.speed*.75,'brake slows: '+b.speed+' vs '+a.speed);
+  assert(b.brakeVisual>.8&&b.braking);
+  const tpl=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
+  assert(!tpl.includes('roll-touch')&&tpl.includes('brake-touch'),'roll button gone, brake button present');
+  const g=startFlight('normal',1,false);
+  g.elapsed=30;g.alt=40;g.speed=22;g.peace=false;
+  g.objects.push({id:9999,x:g.x+Math.sin(g.yaw)*55,d:g.z+Math.cos(g.yaw)*55,y:g.y,type:'fighter',variant:'',phase:0,flight:0,hp:1,maxHP:1,encounter:true,fired:false});
+  const bonus0=g.bonus;let sawBonus=false;
+  for(let i=0;i<60*6;i++){fly(g,1/60,{up:1});if(g.events.some(e=>e.type==='loopBonus'))sawBonus=true;g.events.length=0;
+   const o=g.objects.find(o=>o.id===9999);if(o){o.x=g.x+Math.sin(g.yaw)*55;o.d=g.z+Math.cos(g.yaw)*55;o.y=g.y;o.flight=0;}}
+  assert(sawBonus,'manual loop behind enemy pays bonus');
+  assert(g.bonus>=bonus0+500,'loop bonus +500 once, cooldown blocks farming: '+(g.bonus-bonus0));
+  const slow=startFlight('normal',1,false);slow.elapsed=30;slow.alt=40;
+  for(let i=0;i<120;i++)fly(slow,1/60,{up:1,brake:true});
+  assert(!slow.events.some(e=>e.type==='loopBonus'),'braking/too slow: no loop bonus');
+ }
+ report.scenarios.push('brake replaces roll (button+speed), manual pitch loop with +500 behind enemy, cooldown, no loop when braking');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

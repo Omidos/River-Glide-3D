@@ -6,7 +6,7 @@ export function readPad(pad){
  return {
   left:x<-.26||held(14),right:x>.26||held(15),
   up:y<-.26||held(12),down:y>.26||held(13),
-  fire:held(7)||held(0),roll:held(1)||held(4),boost:held(5),rocket:held(2),
+  fire:held(7)||held(0),brake:held(1)||held(4),boost:held(5),rocket:held(2),
   combat:held(3),pause:held(9)
  };
 }

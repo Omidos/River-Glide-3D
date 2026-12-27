@@ -12,7 +12,7 @@ export function vaporTrail(){
   for(const trail of trails)while(trail.length&&time-trail[0].t>1.8)trail.shift();
   if(g.crashTime||time-last<.045)return trails;
   last=time;const {bank,pitch}=controlPose(g),force=clamp(Math.abs(bank)*1.3+Math.abs(pitch)*.62+(.12*(weather.rain||0))-.17,0,1);
-  const yaw=g.free?g.yaw:0,roll=-bank+(g.roll>0?(1-g.roll/.85)*Math.PI*2:0),c=Math.cos(yaw),s=Math.sin(yaw),x=g.x,y=g.y??2.8,z=g.free?g.z:g.d+(g.lead||0);
+  const yaw=g.free?g.yaw:0,roll=-bank,c=Math.cos(yaw),s=Math.sin(yaw),x=g.x,y=g.y??2.8,z=g.free?g.z:g.d+(g.lead||0);
   for(let i=0;i<2;i++){
    const sign=i===0?-1:1,wing=sign*2.35,u=wing*Math.cos(roll)-.13*Math.sin(roll),v=wing*Math.sin(roll)+.13*Math.cos(roll),aft=-.72;
    trails[i].push({x:x+c*u+s*aft,y:y+v,z:z-s*u+c*aft,t:time,a:force});

@@ -282,11 +282,13 @@ function drawJet3D(c, cx, cy, scale, yaw, pitch, roll, mode, t, wireColor = 'rgb
       } else if (grp === 'intake') {
         r = 14 + 18 * diff; g = 18 + 20 * diff; bl = 26 + 24 * diff;
       } else {
-        const base = grp === 'tail' ? [86, 102, 122] : [104, 118, 136];
-        const shade = 0.28 + 0.68 * diff + skyBounce;
-        r = base[0] * shade + sunWarm[0] * (rim * 115 + spec * 95);
-        g = base[1] * shade + sunWarm[1] * (rim * 90 + spec * 85);
-        bl = base[2] * shade + sunWarm[2] * (rim * 65 + spec * 70);
+        const base = grp === 'tail' ? [92, 108, 128] : [112, 126, 144];
+        const hemi = 0.34 + 0.30 * (ny * 0.5 + 0.5);        // sky/ground bounce
+        const fill = Math.max(0, -nx * 0.6 + nz * 0.35) * 0.16; // cool fill light
+        const shade = hemi + 0.62 * diff + skyBounce + fill;
+        r = base[0] * shade + sunWarm[0] * (rim * 130 + spec * 110);
+        g = base[1] * shade + sunWarm[1] * (rim * 102 + spec * 98);
+        bl = base[2] * shade + sunWarm[2] * (rim * 74 + spec * 82) + fill * 60;
       }
       c.fillStyle = `rgb(${Math.min(255, r) | 0},${Math.min(255, g) | 0},${Math.min(255, bl) | 0})`;
       c.fill();
@@ -296,6 +298,22 @@ function drawJet3D(c, cx, cy, scale, yaw, pitch, roll, mode, t, wireColor = 'rgb
         c.stroke();
       }
     }
+  }
+  if (mode === 3) { // panel seams + nav strobes, modern phase only
+    c.save();
+    c.strokeStyle = 'rgba(18,28,42,0.20)';
+    c.lineWidth = 0.7;
+    c.beginPath();
+    for (const [a, b] of JET.edges) { c.moveTo(screen[a][0], screen[a][1]); c.lineTo(screen[b][0], screen[b][1]); }
+    c.stroke();
+    const blink = (t % 1.15) < 0.09;
+    if (blink) for (const [vi, col] of [[38, '255,70,70'], [55, '80,255,140']]) {
+      const pt = screen[vi]; if (!pt) continue;
+      const gr = c.createRadialGradient(pt[0], pt[1], 0, pt[0], pt[1], scale * 0.09);
+      gr.addColorStop(0, `rgba(${col},0.95)`); gr.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = gr; c.beginPath(); c.arc(pt[0], pt[1], scale * 0.09, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
   }
 }
 
@@ -540,6 +558,40 @@ function drawWire(c, w, h, t) {
   c.stroke();
 }
 
+
+// Cinematic atmosphere: stars fading in, drifting cloud bands, film grain,
+// letterbox bars. Cheap canvas work, same on integrated GPU and mobile.
+function drawAtmosphere(c, w, h, t, strength) {
+  if (strength <= 0) return;
+  c.save();
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 173.3) % w, y = ((i * 97.7) % (h * 0.42));
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.7 + i));
+    c.fillStyle = `rgba(230,242,255,${0.5 * strength * tw * (1 - y / (h * 0.45))})`;
+    c.fillRect(x, y, 1.6, 1.6);
+  }
+  for (let layer = 0; layer < 3; layer++) {
+    const yBase = h * (0.30 + layer * 0.13), speed = 9 + layer * 13;
+    for (let i = 0; i < 6; i++) {
+      const x = ((i * w * 0.24 - t * speed) % (w * 1.3) + w * 1.3) % (w * 1.3) - w * 0.15;
+      const rw = w * (0.16 + (i % 3) * 0.05), rh = h * 0.022;
+      const g = c.createRadialGradient(x, yBase, 2, x, yBase, rw);
+      g.addColorStop(0, `rgba(255,205,170,${0.13 * strength})`);
+      g.addColorStop(1, 'rgba(255,205,170,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.ellipse(x, yBase, rw, rh * 2.2, 0, 0, Math.PI * 2); c.fill();
+    }
+  }
+  // grain
+  c.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let i = 0; i < 260; i++) c.fillRect((i * 613.7 + t * 977) % w, (i * 389.3 + t * 613) % h, 1.3, 1.3);
+  // letterbox
+  const bar = h * 0.055 * strength;
+  c.fillStyle = 'rgba(2,6,12,0.92)';
+  c.fillRect(0, 0, w, bar); c.fillRect(0, h - bar, w, bar);
+  c.restore();
+}
+
 // ---------- Phase 4: Real-time laser scan-wipe morph into sunset PBR ----------
 function drawApproach(c, w, h, t) {
   const lt = t - 9.8;
@@ -607,12 +659,12 @@ function drawApproach(c, w, h, t) {
 
   // Charging 3D jet with smooth horizontal scan-wipe shader upgrade!
   const e = k * k * (3 - 2 * k) * 0.4 + k * k * 0.6;
-  const scale = lerp(Math.min(w, h) * 0.32, Math.min(w, h) * 0.68, e);
+  const scale = lerp(Math.min(w, h) * 0.30, Math.min(w, h) * 0.52, e);
   const jx = w / 2 + Math.sin(t * 2.1) * w * 0.012;
   const jy = h * 0.48 + Math.sin(t * 2.6) * 4;
-  const yaw = 0.28 + Math.sin(t * 1.0) * 0.14;
-  const pitch = 0.28;
-  const roll = Math.sin(t * 1.4) * 0.16;
+  const yaw = 0.62 + Math.sin(t * 1.0) * 0.10;
+  const pitch = -0.04;
+  const roll = -0.14 + Math.sin(t * 1.4) * 0.07;
 
   // Background bloom halo behind modern jet
   if (k > 0.45) {
@@ -661,6 +713,7 @@ function drawApproach(c, w, h, t) {
   }
   c.stroke();
 
+  drawAtmosphere(c, w, h, t, clamp((k - 0.25) / 0.75, 0, 1));
   // Crisp flyby flash into title
   const flash = smooth(t, 13.45, 13.8);
   if (flash > 0) {
@@ -708,8 +761,8 @@ function drawTitle(c, w, h, t) {
   const jx = lerp(w * 0.48, w * 0.62, k);
   const jy = lerp(h * 0.42, h * 0.34, k);
   const scale = lerp(Math.min(w, h) * 0.36, Math.min(w, h) * 0.24, k);
-  drawAfterburners(c, jx, jy, scale, 2.55, 0.14, -0.32, 0.9, t);
-  drawJet3D(c, jx, jy, scale, 2.55, 0.14, -0.32, 3, t);
+  drawAfterburners(c, jx, jy, scale, 2.25, -0.02, -0.22, 0.9, t);
+  drawJet3D(c, jx, jy, scale, 2.25, -0.02, -0.22, 3, t);
 
   // Subtle horizontal film letterbox glow + razor-sharp typography
   c.save();
@@ -718,14 +771,24 @@ function drawTitle(c, w, h, t) {
   const size = Math.min(w * 0.095, 88) * (1.14 - 0.14 * k);
   c.shadowColor = 'rgba(0,0,0,0.65)';
   c.shadowBlur = 24;
-  c.fillStyle = '#f8faf4';
+  const tg = c.createLinearGradient(0, h * 0.79 - size, 0, h * 0.79 + size * 0.2);
+  tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.45, '#dfe9f2');
+  tg.addColorStop(0.55, '#8fa5ba'); tg.addColorStop(0.75, '#f4e3c2'); tg.addColorStop(1, '#c8d6e2');
+  c.fillStyle = tg;
   c.font = `900 ${size}px system-ui,-apple-system,"Segoe UI",Inter,sans-serif`;
   c.fillText('RIVER GLIDE', w / 2, h * 0.79);
+  const sweep = c.createLinearGradient(w * 0.22, 0, w * 0.78, 0);
+  sweep.addColorStop(0, 'rgba(216,246,160,0)'); sweep.addColorStop(0.5, 'rgba(216,246,160,0.9)'); sweep.addColorStop(1, 'rgba(216,246,160,0)');
+  c.fillStyle = sweep; c.fillRect(w * 0.22, h * 0.79 + size * 0.16, w * 0.56, 3);
   c.fillStyle = '#d8f6a0';
-  c.font = `800 ${size * 0.36}px system-ui,-apple-system,"Segoe UI",Inter,sans-serif`;
-  c.fillText('3 D', w / 2, h * 0.79 + size * 0.5);
+  c.font = `800 ${size * 0.34}px system-ui,-apple-system,"Segoe UI",Inter,sans-serif`;
+  c.fillText('3 D', w / 2, h * 0.79 + size * 0.62);
+  c.fillStyle = 'rgba(240,246,238,0.85)';
+  c.font = `600 ${Math.max(12, size * 0.17)}px system-ui,sans-serif`;
+  c.fillText('DRÖMMEN FRÅN AMIGA 500 — NU I 3D', w / 2, h * 0.79 + size * 0.95);
   c.restore();
 
+  drawAtmosphere(c, w, h, t, 1);
   const fade = smooth(t, INTRO_SECONDS - 0.65, INTRO_SECONDS);
   if (fade > 0) {
     c.fillStyle = `rgba(4,16,24,${fade})`;
@@ -760,6 +823,10 @@ function introMusic() {
   const ctx = new AC();
   const master = ctx.createGain();
   master.gain.value = 0.62;
+  const delay = ctx.createDelay(1); delay.delayTime.value = 0.34;
+  const fb = ctx.createGain(); fb.gain.value = 0.34;
+  const wet = ctx.createGain(); wet.gain.value = 0.16;
+  delay.connect(fb).connect(delay); delay.connect(wet).connect(master);
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -14; comp.ratio.value = 5;
   master.connect(comp).connect(ctx.destination);
@@ -775,6 +842,10 @@ function introMusic() {
     g.gain.exponentialRampToValueAtTime(vol, at + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, at + len);
     o.connect(f).connect(g).connect(master);
+    if (ctx.createStereoPanner && vol > 0.04 && midi > 60) {
+      const pan = ctx.createStereoPanner(); pan.pan.value = Math.sin(midi) * 0.45;
+      g.connect(pan).connect(delay);
+    } else g.connect(delay);
     o.start(at); o.stop(at + len + 0.05);
   };
   const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.2, ctx.sampleRate);

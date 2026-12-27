@@ -36,7 +36,7 @@ import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.j
 import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
-import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
+import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate,topGunSting} from "@@audio.js@@";
 import {playIntro,hasSeenIntro} from "@@intro.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
 import {clamp,hash,riverCenter,riverWidth,banks,coastFactor,regionName,islandsForChunk,presets,createGame,stepGame} from "@@engine.js@@";
@@ -708,7 +708,7 @@ function rawInput(){
   right:padKeys.right||pressed('ArrowRight','KeyD')||Math.max(0,x),
   up:padKeys.up||pressed('ArrowUp','KeyW')||Math.max(0,y),
   down:padKeys.down||pressed('ArrowDown','KeyS')||Math.max(0,-y),
-  fire:padKeys.fire||pressed('Space'),roll:padKeys.roll||pressed('ShiftLeft','ShiftRight','KeyX'),boost:padKeys.boost||pressed('KeyB'),rocket:padKeys.rocket||pressed('KeyR')
+  fire:padKeys.fire||pressed('Space'),brake:padKeys.brake||pressed('ShiftLeft','ShiftRight','KeyC'),boost:padKeys.boost||pressed('KeyB'),rocket:padKeys.rocket||pressed('KeyR')
  };
 }
 function render(dt){
@@ -753,9 +753,9 @@ function render(dt){
  updateHorizon?.(game,w,camera,fog);
  if(skyMesh){skyMesh.position.copy(camera.position);skyMat.uniforms.uTime.value=game.elapsed;skyMat.uniforms.uNight.value=w.night;skyMat.uniforms.uRain.value=w.rain;for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])skyMat.uniforms[k].value=v;}
  aircraft.position.set(game.x,2.8,-(game.lead||0));
- if(wingman){const b=game.other;wingman.visible=!!b;wingShield.visible=!!(b&&(b.shield||b.roll));if(b){
- wingman.position.set(b.x,2.8,-b.lead);wingShield.position.copy(wingman.position);wingman.rotation.z=-b.vx*.036+(b.roll>0?(1-b.roll/.85)*Math.PI*2:0);}}
- aircraft.rotation.z=-motion.bank+(game.roll>0?(1-game.roll/.85)*Math.PI*2:0);
+ if(wingman){const b=game.other;wingman.visible=!!b;wingShield.visible=!!(b&&b.shield);if(b){
+ wingman.position.set(b.x,2.8,-b.lead);wingShield.position.copy(wingman.position);wingman.rotation.z=-b.vx*.036;}}
+ aircraft.rotation.z=-motion.bank;
  aircraft.rotation.y=game.free?-game.turn*.055:-game.vx*.018;
  aircraft.rotation.x=0.025;
  const pose=controlPose(game);
@@ -769,10 +769,10 @@ function render(dt){
   }
  }
  aircraft.visible=!game.crashTime;planeShadow.visible=aircraft.visible;
- shieldRing.visible=!game.crashTime&&(game.shield>0||game.roll>0);shieldRing.position.set(game.x,2.5,-(game.lead||0));
+ shieldRing.visible=!game.crashTime&&game.shield>0;shieldRing.position.set(game.x,2.5,-(game.lead||0));
  planeShadow.position.set(game.x,.09,.75-(game.lead||0));
  if(game.free){
-  aircraft.position.set(0,game.y,0);aircraft.rotation.x=game.climb*.23+.065*game.bank**2;
+  aircraft.position.set(0,game.y,0);aircraft.rotation.x=game.looping?-game.loopAngle:game.climb*.23+.065*game.bank**2;
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
@@ -787,7 +787,7 @@ function render(dt){
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
  if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.07+Math.max(0,w.dusk))*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.42;sunGlow.streak.material.opacity=glow*.22;} // tamed: sunset blew out yellow/pink
- if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1);}
+ if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
  timer?.end();drawRain(w);drawFlight();
 }
@@ -809,7 +809,7 @@ function drawFlight(){
   // Next-step chip: icon + short imperative + progress, always visible.
   const chip=objectiveLabel(mission);
   c.save();c.font='bold '+Math.max(15,Math.round(H*.027))+'px system-ui,sans-serif';c.textAlign='center';
-  const tw=c.measureText(chip).width+34,cx0=W/2-tw/2,cy0=Math.max(10,H*.015);
+  const tw=c.measureText(chip).width+34,cx0=W/2-tw/2,cy0=W<640?Math.max(118,H*.13):Math.max(10,H*.015);
   c.fillStyle='rgba(6,24,18,.62)';c.beginPath();c.roundRect(cx0,cy0,tw,Math.max(34,H*.052),16);c.fill();
   c.strokeStyle='rgba(141,255,180,.75)';c.lineWidth=1.6;c.stroke();
   c.fillStyle='#eafff1';c.shadowColor='#03241a';c.shadowBlur=4;
@@ -819,17 +819,17 @@ function drawFlight(){
    const dist=Math.round(Math.hypot(g.x-t.x,g.z-t.z));
    const label=t.icon+' '+t.label+' · '+dist+' m';
    const pt=project(t.x,t.y,t.z);
-   c.save();c.font='bold '+Math.max(15,Math.round(H*.028))+'px system-ui,sans-serif';c.textAlign='center';
-   c.shadowColor='#06281a';c.shadowBlur=6;c.fillStyle=t.color;c.strokeStyle=t.color;c.lineWidth=2.5;
+   c.save();c.font='bold '+Math.max(12,Math.round(H*.021))+'px system-ui,sans-serif';c.textAlign='center';
+   c.shadowColor='#06281a';c.shadowBlur=4;c.globalAlpha=.88;c.fillStyle=t.color;c.strokeStyle=t.color;c.lineWidth=1.6;
    if(pt&&pt[0]>40&&pt[0]<W-40&&pt[1]>40&&pt[1]<H-40){
-    const pulse=1+.12*Math.sin(g.elapsed*3.4);
-    c.beginPath();c.moveTo(pt[0],pt[1]-16*pulse);c.lineTo(pt[0]+12*pulse,pt[1]);c.lineTo(pt[0],pt[1]+16*pulse);c.lineTo(pt[0]-12*pulse,pt[1]);c.closePath();c.stroke();
-    c.fillText(label,pt[0],pt[1]-26);
+    const pulse=1+.1*Math.sin(g.elapsed*3.4);
+    c.beginPath();c.moveTo(pt[0],pt[1]-9*pulse);c.lineTo(pt[0]+7*pulse,pt[1]);c.lineTo(pt[0],pt[1]+9*pulse);c.lineTo(pt[0]-7*pulse,pt[1]);c.closePath();c.stroke();
+    c.fillText(label,pt[0],pt[1]-16);
    }else{
     const [u,f]=local(g,t.x,t.z),ang=Math.atan2(u,f);
     const ex=W/2+Math.sin(ang)*Math.min(W*.38,320),ey=H*.42-Math.cos(ang)*H*.18;
-    c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-18);c.lineTo(11,8);c.lineTo(-11,8);c.closePath();c.fill();c.rotate(-ang);
-    c.fillText(label,0,34);
+    c.translate(ex,ey);c.rotate(ang);c.beginPath();c.moveTo(0,-10);c.lineTo(6,5);c.lineTo(-6,5);c.closePath();c.fill();c.rotate(-ang);
+    c.fillText(label,0,20);
    }
    c.restore();
   }
@@ -852,7 +852,7 @@ function drawFlight(){
   const next=g.objects.map(o=>local(g,o.x,o.d)).find(([x,f])=>f>10&&f<128&&Math.abs(x)>f*.3);
   if(next){
    const side=Math.sign(next[0]);c.save();c.translate(W/2+side*Math.min(W*.32,180),H*.46);
-   c.scale(side,1);c.beginPath();c.moveTo(-5,-6);c.lineTo(3,0);c.lineTo(-5,6);
+   c.scale(side,1);c.beginPath();c.moveTo(-3,-4);c.lineTo(2,0);c.lineTo(-3,4);
    c.strokeStyle='#ffcb70';c.lineWidth=2;c.shadowBlur=4;c.shadowColor='#17232a';c.stroke();c.restore();
   }
  }
@@ -872,14 +872,14 @@ function clearInputs(){stick.reset();keys.clear();touchKeys.clear();for(const he
 function hud(){
  gameEl.classList.toggle('open',!!game.free);
 
- gameEl.classList.toggle('rolling',game.rollCooldown>0);gameEl.classList.toggle('boosting',!!game.boostActive);gameEl.classList.toggle('rocket-cooling',game.rocketCooldown>0);$('boostFill').style.width=(game.boostCharge??100)+'%';$('boostReadout').textContent=game.boostActive?'BOOST':Math.round(game.boostCharge??100)+'%';$('boostTrack').setAttribute('aria-valuenow',String(Math.round(game.boostCharge??100)));$('rocketReadout').textContent=game.rocketCooldown>0?game.rocketCooldown.toFixed(1)+' s':'Redo';
+ gameEl.classList.toggle('braking',!!game.braking);gameEl.classList.toggle('boosting',!!game.boostActive);gameEl.classList.toggle('rocket-cooling',game.rocketCooldown>0);$('boostFill').style.width=(game.boostCharge??100)+'%';$('boostReadout').textContent=game.boostActive?'BOOST':Math.round(game.boostCharge??100)+'%';$('boostTrack').setAttribute('aria-valuenow',String(Math.round(game.boostCharge??100)));$('rocketReadout').textContent=game.rocketCooldown>0?game.rocketCooldown.toFixed(1)+' s':'Redo';
 
  $('score').textContent=String(game.score).padStart(5,'0');$('best').textContent=String(Math.max(high,game.score)).padStart(5,'0');
  $('fuelText').textContent=Math.ceil(game.fuel)+'%';$('fuelFill').style.width=game.fuel+'%';$('fuelFill').style.background=game.fuel<24?'#ff8b6a':'#d8f6a0';
  $('lives').textContent='♥ '.repeat(game.lives)+'♡ '.repeat(3-game.lives);$('lives').setAttribute('aria-label',game.lives+' liv');
  $('speed').textContent=Math.round(game.speed*3.6);$('distance').textContent=Math.floor(game.d-game.startDistance);
  if(!governor.fps)$('zone').textContent=fallback?'Canvas':'WebGL';const w=weatherForGame(game);$('levelName').textContent=mission?missionLabel(mission):'Nivå '+game.level+' · '+w.name;$('levelFill').style.width=(mission?Math.min(100,mission.progress/mission.def.goal*100):w.progress*100)+'%';
- $('region').textContent=regionName(game.d);$('rollStatus').textContent=game.rollCooldown>0?'Roll '+Math.ceil(game.rollCooldown)+' s':'Roll redo · Shift';
+ $('region').textContent=regionName(game.d);$('brakeStatus').textContent=game.braking?'🛑 Bromsar · '+Math.round(game.speed*3.6)+' km/h':'Broms · håll Shift';
  $('weaponStatus').hidden=game.weapon<=0;$('weaponStatus').textContent='Dubbelskott '+Math.ceil(game.weapon)+' s';
  if(lan&&game.kind==='coop'){
   $('score').previousElementSibling.textContent='POÄNG';$('best').parentElement.style.display='none';
@@ -929,7 +929,9 @@ function events(){
   if(e.type==='bossDown'){explosion(e.x,e.d,'boss'+e.boss,e.y);notice('Boss nedskjuten +1200');boom('boss');}
   if(e.type==='bossEscape')notice('Flygplanet kom undan');
   if(e.type==='power'){notice(e.label);beep(980,.2,'sine',.065);}
-  if(e.type==='roll'){if(!touchMode)notice('Roll · undvik skotten');beep(520,.15,'sine',.04);}
+  if(e.type==='loopBonus'){notice('🔄 LOOP! +500 — du är bakom fienden!');topGunSting();}
+  if(e.type==='loopDone')notice('🔄 Loop klar!');
+  if(e.type==='loopAbort')notice('Loop avbruten — håll stigningen och farten');
   if(e.type==='damage'){notice(e.reason+' · −1 liv');impact();}
   const before=mission?mission.progress:0;
   if(missionEvent(mission,e.type)==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}

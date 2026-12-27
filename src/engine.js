@@ -26,7 +26,7 @@ export function createGame(mode='relaxed',startLevel=1){
  const p=presets[mode]||presets.relaxed;
  const start=clamp(Math.floor(Number(startLevel)||1),1,6);
  const startDistance=(start-1)*LEVEL_DISTANCE;
- const g={...arcadeState(),mode,p,scenerySeed:Math.floor(Math.random()*10000),d:startDistance,startDistance,level:start,x:riverCenter(startDistance),vx:0,speed:p.initial,fuel:100,lives:3,score:0,bonus:0,elapsed:0,shield:0,roll:0,rollCooldown:0,weapon:0,fireTimer:0,objects:[],shots:[],hostile:[],events:[],nextEnemy:startDistance+53,nextFuel:startDistance+95,nextBridge:startDistance+190,nextWave:startDistance+105,nextPower:startDistance+245,nextBoss:startDistance+355,serial:0,over:false,region:regionAt(startDistance)};
+ const g={...arcadeState(),mode,p,scenerySeed:Math.floor(Math.random()*10000),d:startDistance,startDistance,level:start,x:riverCenter(startDistance),vx:0,speed:p.initial,fuel:100,lives:3,score:0,bonus:0,elapsed:0,shield:0,weapon:0,fireTimer:0,objects:[],shots:[],hostile:[],events:[],nextEnemy:startDistance+53,nextFuel:startDistance+95,nextBridge:startDistance+190,nextWave:startDistance+105,nextPower:startDistance+245,nextBoss:startDistance+355,serial:0,over:false,region:regionAt(startDistance)};
  fillAhead(g);return g;
 }
 export function spawn(g,type,d,offset=0,extra={}){
@@ -62,7 +62,7 @@ export function fillAhead(g){
  while(g.nextBoss<ahead){spawn(g,'boss',g.nextBoss,0);g.nextBoss+=500;}
 }
 export function damage(g,reason){
- if(g.over||g.shield>0||g.roll>0)return false;
+ if(g.over||g.shield>0)return false;
  g.lives=Math.max(0,g.lives-1);g.shield=2.2;g.x=riverCenter(g.d);g.vx=0;g.speed=g.p.initial;g.cruiseSpeed=g.p.initial;g.boostVisual=0;g.boostActive=false;
  g.fuel=Math.max(35,g.fuel);g.events.push({type:'damage',reason});
  if(g.lives===0){g.over=true;g.events.push({type:'over'});}
@@ -79,8 +79,7 @@ function collectPower(g,o){o.dead=true;g.bonus+=80;if(o.kind==='shield'){g.shiel
 export function stepGame(g,dt,k={}){
  if(g.over||!Number.isFinite(dt)||dt<=0)return;
  dt=Math.min(.05,dt);
- g.elapsed+=dt;g.shield=Math.max(0,g.shield-dt);g.fireTimer=Math.max(0,g.fireTimer-dt);g.roll=Math.max(0,g.roll-dt);g.rollCooldown=Math.max(0,g.rollCooldown-dt);g.weapon=Math.max(0,g.weapon-dt);
- if(k.roll&&!g.roll&&!g.rollCooldown){g.roll=.85;g.rollCooldown=7;g.events.push({type:'roll'});}
+ g.elapsed+=dt;g.shield=Math.max(0,g.shield-dt);g.fireTimer=Math.max(0,g.fireTimer-dt);g.weapon=Math.max(0,g.weapon-dt);
  const direction=amount(k.right)-amount(k.left),accel=amount(k.up)-amount(k.down);
  const bonus=arcadeControls(g,dt,k);g.cruiseSpeed=clamp((g.cruiseSpeed??g.speed)+accel*10*dt,g.p.min,g.p.max);g.speed=g.cruiseSpeed*bonus.speed;
  g.vx+=(direction*12-g.vx)*Math.min(1,dt*9);const prior=g.d;g.x+=g.vx*dt;g.d+=g.speed*dt;
