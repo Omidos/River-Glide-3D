@@ -73,7 +73,7 @@ try{
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
  report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
- const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,objectiveLabel,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
+ const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,objectiveLabel,guidanceStep,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
  assert.equal(LEVELS.length,12);
  assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
@@ -102,6 +102,33 @@ try{
  for(let lv=1;lv<=12;lv++){const mm=createMission(lv,0);assert(mm.def.story&&mm.def.story.length>20,'level '+lv+' story');
   assert(objectiveLabel(mm).length>5,'level '+lv+' objective at briefing');
   startMission(mm);takeoffSample(mm,3.1);assert(objectiveLabel(mm).length>5,'level '+lv+' objective in mission');}
+ // Guidance sequencing: only the current step may show an arrow/marker.
+ // No airport before the objective is done, no tanker before the rings,
+ // no gate/tunnel arrow while enemies are the step, nothing in briefing.
+ for(let lv=1;lv<=12;lv++){
+  const mm=createMission(lv,0);
+  assert.equal(guidanceStep(mm),'none','level '+lv+': no marker in briefing');
+  startMission(mm);assert.equal(guidanceStep(mm),'none','level '+lv+': no marker in takeoff');
+  takeoffSample(mm,3.1);
+  const step=guidanceStep(mm);
+  assert.notEqual(step,'airport','level '+lv+': airport arrow hidden during mission');
+  if(mm.def.events.includes('ring'))assert.equal(step,'ring','level '+lv+': rings first, tanker later');
+  else if(mm.def.events.includes('tanker'))assert.equal(step,'tanker','level '+lv+': tanker is the step');
+  else if(mm.def.events.includes('hit'))assert.equal(step,'enemies','level '+lv+': enemies before gates/airport');
+  else assert.equal(step,'gates','level '+lv+': gates are the step');
+  // Finish the objective -> only then airport (or tanker) guidance.
+  mm.progress=mm.def.goal-1;
+  const ev=mm.def.events[0];
+  assert.equal(missionEvent(mm,ev),'done','level '+lv+' objective completes');
+  assert.equal(guidanceStep(mm),mm.def.finish==='refuel'?'tanker':'airport','level '+lv+': landing guidance only after objective');
+ }
+ // Source guards: no airport fallback arrow, beacon/ALS/rings/tanker gated.
+ const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+ assert(!gameSrc.includes('objectiveTarget()||airport'),'radar never falls back to airport');
+ assert(gameSrc.includes("beam.visible=!!landing")&&gameSrc.includes("ring.visible=!!landing"),'airport beacon+ring only in landing');
+ assert(gameSrc.includes("r.group.visible=!!active"),'only active ring visible');
+ assert(gameSrc.includes("tanker.group.visible=guidanceStep(mission)==='tanker'"),'tanker hidden until its step');
+ report.scenarios.push('guidance sequencing: current step only, airport/tanker/gates never leak early (all 12 levels)');
  report.scenarios.push('guidance: every level has story + one objective label from start; level 2 rings in order -> tanker -> refuel only near tanker');
  m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),'done');
  // autosave round-trip + death keeps same level

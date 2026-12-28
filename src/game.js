@@ -33,7 +33,7 @@ import {createFilm,createDust,createSunGlow,createSpeedStreaks,createBirds,addIr
 const filmUniforms={uTime:{value:0},uDusk:{value:0}};
 let film,dust,sunGlow,streaks,birds;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
-import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel} from "@@missions.js@@";
+import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel,guidanceStep} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
 import {audioEnabled,gun,rocketLaunch,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
@@ -435,7 +435,7 @@ function ensureAirport(){
  for(const end of [-70,70])for(let i=-2;i<=2;i++)box(1.6,.34,9,i*3,.12,end,paint,g); // thresholds
  for(const side of [-1,1]){box(.5,.34,150,side*7.6,.12,0,paint,g);
   for(let i=0;i<12;i++){const l=ball(.32,.32,.32,side*8.6,.45,-72+i*13,edgeLight,g);l.name='edge-light';}}
- for(let i=0;i<7;i++){const l=ball(.44,.44,.44,0,.6,-(82+i*11),new THREE.MeshBasicMaterial({color:0x51ff8a}),g);l.name='als-'+i;} // sequenced rabbit approach lights
+ for(let i=0;i<7;i++){const l=ball(.44,.44,.44,0,.6,-(82+i*11),new THREE.MeshBasicMaterial({color:0x51ff8a}),g);l.name='als-'+i;l.visible=false;} // sequenced rabbit approach lights
  for(let i=0;i<4;i++)ball(.35,.35,.35,-11,.5,-(58+i*4),i<2?redLight:greenLight,g); // PAPI
  // Tower with lit cab
  cylinder(1.6,17,26,8.5,20,concrete,g);
@@ -460,10 +460,10 @@ function ensureAirport(){
  // Beacon pillar + ring so the field is visible from far
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.6,3.2,90,16,1,true),
   new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- beam.position.y=45;beam.name='beacon';g.add(beam);
+ beam.position.y=45;beam.name='beacon';beam.visible=false;g.add(beam);
  const ring=new THREE.Mesh(new THREE.RingGeometry(20,23,48),
   new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));
- ring.rotation.x=-Math.PI/2;ring.position.y=.6;ring.name='beacon-ring';g.add(ring);
+ ring.rotation.x=-Math.PI/2;ring.position.y=.6;ring.name='beacon-ring';ring.visible=false;g.add(ring);
  world.add(g);
  airport={group:g,x:ax,z:az,y:gy,carrier,name:field.name};
  return airport;
@@ -495,7 +495,7 @@ function ensureGuide(){
    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.6,70,12,1,true),
     new THREE.MeshBasicMaterial({color:0x51ff8a,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
    beam.position.y=22;g.add(beam);
-   world.add(g);return {group:g,x:origin+x,z,y,done:false,index:i};
+   g.visible=false;world.add(g);return {group:g,x:origin+x,z,y,done:false,index:i};
   });
  }
  if(mission.def.finish==='refuel'&&!tanker){
@@ -503,11 +503,14 @@ function ensureGuide(){
   const g=makeAircraft();g.scale.setScalar(2.3);
   const hose=box(.16,.16,7,0,-.4,5.2,orange,g);hose.rotation.x=.5;
   ball(.5,.5,.5,0,-1.9,8.4,orange,g); // drogue basket behind the tanker
-  world.add(g);
+  g.visible=false;world.add(g);
   tanker={group:g,cx,cz,r:55,y:26,x:cx,z:cz+55,angle:0};
  }
 }
 function updateGuide(){
+ // Future steps stay invisible: tanker only when refuel/tanker is the
+ // current step, rings only the active one (below).
+ if(tanker)tanker.group.visible=guidanceStep(mission)==='tanker';
  if(tanker){
   const a=game.elapsed*.075;tanker.angle=a;
   tanker.x=tanker.cx+Math.sin(a)*tanker.r;
@@ -517,42 +520,46 @@ function updateGuide(){
   tanker.group.rotation.z=.18;
  }
  rings.forEach((r,i)=>{
-  const active=mission&&!r.done&&mission.progress===i;
+  const active=guidanceStep(mission)==='ring'&&!r.done&&mission.progress===i;
+  r.group.visible=!!active; // later rings appear only when their turn comes
   const ring=r.group.getObjectByName('ring');
-  if(ring){ring.material.opacity=r.done?.12:active?.95:.35;
-   ring.material.color.setHex(active?0x51ff8a:0x9fd8b4);
-   const sc=active?1+.05*Math.sin(game.elapsed*3.2):1;ring.scale.set(sc,sc,1);}
+  if(ring&&active){ring.material.opacity=.95;
+   ring.material.color.setHex(0x51ff8a);
+   const sc=1+.05*Math.sin(game.elapsed*3.2);ring.scale.set(sc,sc,1);}
  });
 }
 // The one current objective: always a marker + distance, never a guess.
+// Sequenced by guidanceStep(): only the active step gets an arrow. The
+// airport/tanker/gates never leak in early as a fallback.
 function objectiveTarget(){
  if(!mission||!game.free)return null;
- if(mission.phase==='landing'&&airport)
+ const step=guidanceStep(mission);
+ if(step==='airport'&&airport)
   return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:mission.def.base,color:'#8dffb4'};
- if(mission.phase==='refuel'&&tanker)
-  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:'Tankern',color:'#ffd85c'};
- if(!['mission','takeoff','briefing'].includes(mission.phase))return null;
- if(mission.def.events.includes('ring')){
+ if(step==='tanker'&&tanker)
+  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:mission.phase==='refuel'?'Tankern':'Tankflyget',color:'#ffd85c'};
+ if(step==='ring'){
   const r=rings[mission.progress];
   if(r)return {x:r.x,z:r.z,y:r.y,icon:'⭕',label:'Ring '+(mission.progress+1)+'/'+mission.def.goal,color:'#51ff8a'};
+  return null;
  }
- if(mission.def.events.includes('tanker')&&tanker)
-  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:'Tankflyget',color:'#ffd85c'};
- let best=null,bd=1e9;
- for(const o of game.objects){
-  if(o.dead)continue;
-  const d=Math.hypot(o.x-game.x,o.d-game.z);
-  if(d<bd){bd=d;best={x:o.x,z:o.d,y:(o.y||3)+4,icon:o.type==='boss'?'👑':'🎯',label:o.type==='boss'?'Boss':'Mål',color:'#ff9a7a'};}
+ if(step==='enemies'){
+  let best=null,bd=1e9;
+  for(const o of game.objects){
+   if(o.dead)continue;
+   const d=Math.hypot(o.x-game.x,o.d-game.z);
+   if(d<bd){bd=d;best={x:o.x,z:o.d,y:(o.y||3)+4,icon:o.type==='boss'?'👑':'🎯',label:o.type==='boss'?'Boss':'Mål',color:'#ff9a7a'};}
+  }
+  return best; // no enemies yet -> no arrow, never the airport
  }
- if(mission.def.events.includes('bridge')&&game.gates){
+ if(step==='gates'&&game.gates){
+  let best=null,bd=1e9;
   for(const gt of game.gates){
    const d=Math.hypot(gt.x-game.x,gt.z-game.z);
-   if(d<bd){bd=d;best={x:gt.x,z:gt.z,y:8,icon:'🌉',label:'Port',color:'#8fd8ff'};}
+   if(d<bd){bd=d;best={x:gt.x,z:gt.z,y:8,icon:gt.tunnel?'🚇':'🌉',label:gt.tunnel?'Tunnel':'Port',color:'#8fd8ff'};}
   }
+  return best;
  }
- if(best)return best;
- if(airport)return {x:airport.x,z:airport.z,y:airport.y+10,icon:'🛬',label:mission.def.base,color:'#8dffb4'};
- if(tanker)return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:'Tankern',color:'#ffd85c'};
  return null;
 }
 function guideCheck(dt){
@@ -817,10 +824,13 @@ function render(dt){
   aircraft.visible=true;planeShadow.visible=false;shieldRing.visible=false;if(t>=1)aircraft.scale.setScalar(1);
  }
  updateGuide();
- if(airport){const t=game.elapsed;const ring=airport.group.getObjectByName('beacon-ring');if(ring){const sc=1+.16*Math.sin(t*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(t*2.4);}
-  const beam=airport.group.getObjectByName('beacon');if(beam)beam.material.opacity=(mission&&mission.phase==='landing'?.16:.05)+.05*Math.sin(t*2.4);
+ if(airport){const t=game.elapsed,landing=mission&&mission.phase==='landing';
+  // Airport guidance (beacon pillar, ring, approach lights) appears only
+  // when landing is the current step — the field itself always exists.
+  const ring=airport.group.getObjectByName('beacon-ring');if(ring){ring.visible=!!landing;const sc=1+.16*Math.sin(t*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(t*2.4);}
+  const beam=airport.group.getObjectByName('beacon');if(beam){beam.visible=!!landing;beam.material.opacity=.16+.05*Math.sin(t*2.4);}
   const sock=airport.group.getObjectByName('windsock');if(sock)sock.rotation.z=Math.PI/2.3+Math.sin(t*4.2)*.14;
-  const activeAls=Math.floor(t*6)%7;for(let i=0;i<7;i++){const l=airport.group.getObjectByName('als-'+i);if(l){const on=(6-i)===activeAls;l.scale.setScalar(on?1.65:1);l.material.color.setHex(on?0xffffff:0x51ff8a);}}
+  const activeAls=Math.floor(t*6)%7;for(let i=0;i<7;i++){const l=airport.group.getObjectByName('als-'+i);if(l){l.visible=!!landing;const on=(6-i)===activeAls;l.scale.setScalar(on?1.65:1);l.material.color.setHex(on?0xffffff:0x51ff8a);}}
  }
  if(egg.mesh){egg.mesh.visible=aircraft.visible;egg.mesh.position.copy(aircraft.position).add(p(3.4,.55+Math.sin(game.elapsed*2.1)*.22,.9));egg.mesh.rotation.copy(aircraft.rotation);}
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
@@ -844,7 +854,7 @@ function drawFlight(){
  }
  if(!fallback&&mode==='play')paintVapor(c,gpuVapor(g,weatherForGame(g)),g.elapsed,project,quality);
  paint(c,fragments,project,!fallback);
- if(mode==='play')instruments(c,g,W,H,governor.fps,objectiveTarget()||airport,mission);
+ if(mode==='play')instruments(c,g,W,H,governor.fps,objectiveTarget(),mission);
  if(!g.free)return;
  if(mode==='play'&&mission){
   const t=objectiveTarget();
@@ -889,8 +899,8 @@ function drawFlight(){
    c.restore();
   }
  }
- const target=g.objects.find(o=>o.id===g.tracking);
- if(!target&&!g.peace){
+ const target=guidanceStep(mission)==='enemies'?g.objects.find(o=>o.id===g.tracking):null;
+ if(!target&&!g.peace&&guidanceStep(mission)==='enemies'){
   const next=g.objects.map(o=>local(g,o.x,o.d)).find(([x,f])=>f>10&&f<128&&Math.abs(x)>f*.3);
   if(next){
    const side=Math.sign(next[0]);c.save();c.translate(W/2+side*Math.min(W*.32,180),H*.46);

@@ -129,6 +129,22 @@ export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0,nearAirport=t
  return a.assist>0?'assist':null;
 }
 
+// The ONE guidance step allowed to show markers/arrows right now.
+// Future steps never leak: no airport arrow before the objective is done,
+// no tanker before the rings, no gate/tunnel arrow while enemies are the
+// step. Briefing/takeoff show no marker at all (the chip says "starta").
+export function guidanceStep(m){
+ if(!m)return 'none';
+ if(m.phase==='landing')return 'airport';
+ if(m.phase==='refuel')return 'tanker';
+ if(m.phase!=='mission')return 'none';
+ if(m.def.events.includes('ring'))return 'ring';
+ if(m.def.events.includes('tanker'))return 'tanker';
+ if(m.def.events.includes('hit')||m.def.events.includes('bossDown'))return 'enemies';
+ if(m.def.events.includes('bridge')||m.def.events.includes('clear'))return 'gates';
+ return 'none';
+}
+
 // One objective at a time, always: icon + short imperative + progress.
 // The HUD marker points at it; the player never has to guess the next step.
 export function objectiveLabel(m){

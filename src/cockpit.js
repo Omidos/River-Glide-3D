@@ -55,7 +55,7 @@ export function setup(cpu,apply,stats){
  document.querySelector('#tune').onclick=()=>{menu.querySelector('small').textContent=stats();menu.showModal()};
  menu.querySelector('#back').onclick=()=>menu.close();
 }
-export function instruments(c,g,W,H,fps,airport=null,mission=null){
+export function instruments(c,g,W,H,fps,objective=null,mission=null){
  const s=Math.min(W,H),x=W/2,y=H*.49,ink='#a6ffad';
  c.save();c.shadowColor='#002b15';c.shadowBlur=3;c.fillStyle=c.strokeStyle=ink;c.lineWidth=1.5;
  c.font='bold 14px monospace';c.textAlign='center';
@@ -94,16 +94,21 @@ export function instruments(c,g,W,H,fps,airport=null,mission=null){
    else{c.beginPath();c.arc(px,py,size,0,Math.PI*2);c.fill();}
    c.shadowBlur=3;
   };
-  const wantsFuel=!!(mission&&!mission.done&&mission.def?.events?.includes('fuel'));
-  const wantsBridge=!!(mission&&!mission.done&&mission.def?.events?.includes('bridge'));
+  // Only the current step gets guidance blips/arrows on the radar:
+  // no airport, gate/tunnel or fuel markers before their turn.
+  const inMission=!!(mission&&mission.phase==='mission');
+  const wantsFuel=inMission&&mission.def?.events?.includes('fuel');
+  const wantsBridge=inMission&&mission.def?.events?.includes('bridge')&&!mission.def?.events?.includes('hit');
   let nearestObj=null,nearestDist=Infinity;
   for(const o of g.objects||[]){
    if(o.dead||o.passed)continue;
    if(o.type==='fuel'){
-    const pulse=wantsFuel?4.2+Math.sin((g.elapsed||0)*6)*.8:3.2;
+    if(!wantsFuel)continue;
+    const pulse=4.2+Math.sin((g.elapsed||0)*6)*.8;
     plot(o.x,o.d,'#5dffcf',pulse,true,false);
     if(wantsFuel){const dist=Math.hypot(o.x-g.x,o.d-g.z);if(dist<nearestDist){nearestDist=dist;nearestObj={x:o.x,z:o.d,color:'#5dffcf'};}}
    }else if(o.type==='bridge'){
+    if(!wantsBridge)continue;
     plot(o.x,o.d,'#ffe066',4,true,false);
     if(wantsBridge){const dist=Math.hypot(o.x-g.x,o.d-g.z);if(dist<nearestDist){nearestDist=dist;nearestObj={x:o.x,z:o.d,color:'#ffe066'};}}
    }else{
@@ -111,7 +116,7 @@ export function instruments(c,g,W,H,fps,airport=null,mission=null){
    }
   }
   if(nearestObj)plot(nearestObj.x,nearestObj.z,nearestObj.color,4.8,true,true);
-  if(airport)plot(airport.x,airport.z,'#7dff9a',5,true,true);
+  if(objective)plot(objective.x,objective.z,objective.color||'#7dff9a',5,true,true);
   // Eget plan i mitten
   c.fillStyle='#eaffea';c.beginPath();c.moveTo(cx,cy-6);c.lineTo(cx+4.5,cy+5);c.lineTo(cx,cy+2.4);c.lineTo(cx-4.5,cy+5);c.closePath();c.fill();
   c.restore();
