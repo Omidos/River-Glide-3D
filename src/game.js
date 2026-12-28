@@ -22,16 +22,16 @@ let fragments=[],lastSplash=-10;
 import {shapes} from "@@boulder.js@@";
 import {gpuTimer,Governor,resolution,tiers} from "@@quality.js@@";
 import {riverMirror} from "@@reflections.js@@";
-let timer,governor,quality=3,reflect,pressureObserver,restFrame=0;
+let timer,governor,quality=3,debugQuality=null,reflect,pressureObserver,restFrame=0;
 const rainCounts=[45,70,100,145,185],flakeCounts=[35,55,80,120,155],burstScales=[.48,.65,.82,1,1];
 import * as THREE from "@@vendor/three.module.min.js@@";
 import {softwareRenderer} from "@@software-renderer.js@@";
 import {createWaterMaterial,setWaterQuality} from "@@water.js@@";
-import {weatherForGame,fogColor,createSkyMaterial} from "@@weather.js@@";
+import {weatherForGame,fogColor,createSkyMaterial,lightRig,applyRigToSky} from "@@weather.js@@";
 import {effectStyle,particles} from "@@effects.js@@";
-import {createFilm,createDust,createSunGlow,createSpeedStreaks,addIridescence,filmStrength} from "@@film.js@@";
+import {createFilm,createDust,createSunGlow,createSpeedStreaks,createBirds,addIridescence,filmStrength} from "@@film.js@@";
 const filmUniforms={uTime:{value:0},uDusk:{value:0}};
-let film,dust,sunGlow,streaks;
+let film,dust,sunGlow,streaks,birds;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
 import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
@@ -100,7 +100,7 @@ function autosave(){storeSave(localStorage,campaign);}
 function showBriefing(level){
  campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
  clearAirport();clearGuide();mission=createMission(campaign.level,0);
- try{game=startFlight('relaxed',mission.def.stage+1,false);camX=riverCenter(game.d);ensureAirport();ensureGuide();}catch{}
+ try{game=startFlight('relaxed',mission.def.stage+1,false);game.missionLevel=campaign.level;camX=riverCenter(game.d);ensureAirport();ensureGuide();}catch{}
  mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;
  $('headline').textContent='Nivå '+mission.level+' · '+mission.def.region;
  $('subtitle').textContent=mission.def.name;
@@ -113,7 +113,7 @@ function fireworks(){
 const p=(x,y,z)=>new THREE.Vector3(x,y,z);
 const color=(hex)=>new THREE.Color(hex);
 const mat=(hex,rest={})=>new THREE.MeshStandardMaterial({color:hex,roughness:.85,...rest});
-const grass=mat(0x688848),sand=mat(0xb9a777),rock=mat(0x7d877c),pine=mat(0x315e48),pine2=mat(0x4d7952),trunk=mat(0x655441),white=mat(0xf4eadb),dark=mat(0x233d48),orange=mat(0xe88739),canopy=new THREE.MeshPhysicalMaterial({color:0x1d5f73,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5}),gold=mat(0xffcd6e,{emissive:0xf9a52a,emissiveIntensity:.13}),red=mat(0xd7593c),steel=mat(0x78867a),wood=mat(0xb28c56),fighterMat=mat(0x9e4735),fighterWing=mat(0xc16c4a),hostileMat=mat(0xff8052,{emissive:0xff360d,emissiveIntensity:1.35}),boostMat=mat(0x55c4ef,{emissive:0x2d99ca,emissiveIntensity:.75});
+const grass=mat(0x688848),sand=mat(0xb9a777),rock=mat(0x5f6a62,{roughness:.95}),pine=mat(0x315e48),pine2=mat(0x4d7952),trunk=mat(0x655441),white=mat(0xf4eadb),dark=mat(0x233d48),orange=mat(0xe88739),canopy=new THREE.MeshPhysicalMaterial({color:0x1d5f73,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5}),gold=mat(0xffcd6e,{emissive:0xf9a52a,emissiveIntensity:.13}),red=mat(0xd7593c),steel=mat(0x78867a),wood=mat(0xb28c56),fighterMat=mat(0x9e4735),fighterWing=mat(0xc16c4a),hostileMat=mat(0xff8052,{emissive:0xff360d,emissiveIntensity:1.35}),boostMat=mat(0x55c4ef,{emissive:0x2d99ca,emissiveIntensity:.75});
 addIridescence(canopy,filmUniforms,.55);
 const unitBox=new THREE.BoxGeometry(1,1,1),sphereGeo=new THREE.SphereGeometry(1,12,8),coneGeo=new THREE.ConeGeometry(1,1,7),cylGeo=new THREE.CylinderGeometry(1,1,1,10);
 function box(w,h,d,x,y,z,m,parent){const a=new THREE.Mesh(unitBox,m);a.scale.set(w,h,d);a.position.set(x,y,z);parent.add(a);return a;}
@@ -225,35 +225,39 @@ function meshFrom(vertices,colors,indices,m){
  if(colors)geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));if(indices)geo.setIndex(indices);geo.computeVertexNormals();return new THREE.Mesh(geo,m);
 }
 const terrainDetail=new THREE.TextureLoader().load(spriteAsset('terrain-detail')||globalThis.rgAssets['./textures/terrain.webp']);terrainDetail.wrapS=terrainDetail.wrapT=THREE.RepeatWrapping;terrainDetail.colorSpace=THREE.SRGBColorSpace;terrainDetail.anisotropy=4;
-const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,map:terrainDetail,roughness:.86,bumpScale:.24,side:THREE.DoubleSide,envMapIntensity:.35});
+const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:terrainDetail,roughness:.92,bumpScale:.30,side:THREE.DoubleSide,envMapIntensity:.3});
 const terrainUniforms={uTime:{value:0},uCloudShadow:{value:.55}};
 // A baked 3D canopy tile supplies distant forest micro-detail without adding trees.
 const canopyURL=spriteAsset('forest-canopy');if(canopyURL){
  const canopyTex=new THREE.TextureLoader().load(canopyURL);canopyTex.wrapS=canopyTex.wrapT=THREE.RepeatWrapping;canopyTex.colorSpace=THREE.SRGBColorSpace;canopyTex.anisotropy=4;
  terrainMat.onBeforeCompile=shader=>{shader.uniforms.canopyTex={value:canopyTex};shader.uniforms.uTime=terrainUniforms.uTime;shader.uniforms.uCloudShadow=terrainUniforms.uCloudShadow;shader.fragmentShader='uniform sampler2D canopyTex;uniform float uTime,uCloudShadow;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- #if defined(USE_MAP) && defined(USE_COLOR)
+ #if defined(USE_COLOR) && defined(USE_BUMPMAP)
    float forestMask=smoothstep(.01,.10,vColor.g-vColor.r)*smoothstep(.015,.05,vColor.g-vColor.b);
-   vec3 crown=texture2D(canopyTex,vMapUv*.275).rgb;
-   diffuseColor.rgb=mix(diffuseColor.rgb,crown*vec3(.44,.55,.49),forestMask*.66);
+   vec3 crown=texture2D(canopyTex,vBumpMapUv*.275).rgb;
+   diffuseColor.rgb=mix(diffuseColor.rgb,crown*vec3(.62,.78,.68),forestMask*.55);
    // Procedural micro-detail (Shopify uber-shader lesson): two-scale value
    // noise breaks up flat vertex colour without any extra texture.
-   vec2 mp=vMapUv*vec2(420.,420.);
+   vec2 mp=vBumpMapUv*vec2(420.,420.);
    float mh=fract(sin(dot(floor(mp),vec2(127.1,311.7)))*43758.5453);
    float mh2=fract(sin(dot(floor(mp*.13),vec2(269.5,183.3)))*28001.8384);
-   diffuseColor.rgb*=0.90+mh*.14+mh2*.10;
+   diffuseColor.rgb*=0.82+mh*.24+mh2*.16;
    float patchiness=fract(sin(dot(floor(mp*.021),vec2(41.3,289.1)))*24634.6);
-   diffuseColor.rgb*=mix(vec3(.94,1.0,.90),vec3(1.05,1.02,.88),patchiness);
+   diffuseColor.rgb*=mix(vec3(.86,.98,.82),vec3(1.10,1.04,.86),patchiness);
    // Snow sparkle (Ski the Alps): sun glints on bright snowfields.
    float snowLum=dot(diffuseColor.rgb,vec3(.333));
    float glint=step(.9965,fract(sin(dot(floor(mp*2.7)+floor(uTime*2.5),vec2(127.1,311.7)))*43758.5453));
    diffuseColor.rgb+=glint*smoothstep(.62,.92,snowLum)*vec3(.55,.58,.60);
-   vec2 cp=vMapUv*vec2(3.1,3.1)+vec2(uTime*.004,uTime*.0016);
-   float cn=fract(sin(dot(floor(cp),vec2(127.1,311.7)))*43758.5453);
-   float cn2=fract(sin(dot(floor(cp*2.7)+7.,vec2(269.5,183.3)))*28001.8384);
-   float cloudShade=smoothstep(.62,.92,cn*.65+cn2*.35);
-   diffuseColor.rgb*=1.-cloudShade*.30*uCloudShadow;
+   vec2 cp=vBumpMapUv*vec2(3.1,3.1)+vec2(uTime*.004,uTime*.0016);
+   vec2 ci=floor(cp),cf=fract(cp);vec2 cu=cf*cf*(3.-2.*cf);
+   float ch00=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453);
+   float ch10=fract(sin(dot(ci+vec2(1.,0.),vec2(127.1,311.7)))*43758.5453);
+   float ch01=fract(sin(dot(ci+vec2(0.,1.),vec2(127.1,311.7)))*43758.5453);
+   float ch11=fract(sin(dot(ci+vec2(1.,1.),vec2(127.1,311.7)))*43758.5453);
+   float cn=mix(mix(ch00,ch10,cu.x),mix(ch01,ch11,cu.x),cu.y);
+   float cloudShade=smoothstep(.55,.9,cn);
+   diffuseColor.rgb*=1.-cloudShade*.38*uCloudShadow;
  #endif`);};
- terrainMat.customProgramCacheKey=()=> 'forest-canopy-v6-alpine';
+ terrainMat.customProgramCacheKey=()=> 'forest-canopy-v7-hero';
 }
 const snowMat=mat(0xc9e1eb),iceMat=mat(0xbbd8e6,{roughness:.33,metalness:.12}),buildingMat=mat(0x5d707c,{metalness:.28,roughness:.55,envMapIntensity:.9}),windowMat=mat(0xffd9a0,{emissive:0xffb34d,emissiveIntensity:2.1,metalness:.4,roughness:.25});
 const leafMaterial=mat(0xffffff);
@@ -657,7 +661,7 @@ function init(){
  sun=new THREE.DirectionalLight(0xffe2ae,3.4);sun.position.set(-37,57,-63);scene.add(sun);
  rim=new THREE.DirectionalLight(0xbfe0ff,.85);rim.position.set(46,26,58);scene.add(rim);
  if(!fallback){updateClouds=createClouds(scene,THREE);updateHorizon=createHorizon(scene,THREE);skyMat=createSkyMaterial();skyMesh=new THREE.Mesh(new THREE.SphereGeometry(325,32,18),skyMat);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10;scene.add(skyMesh);}
- if(!fallback){film=createFilm(renderer);dust=createDust();scene.add(dust.points);sunGlow=createSunGlow();scene.add(sunGlow.group);streaks=createSpeedStreaks();scene.add(streaks.lines);}
+ if(!fallback){film=createFilm(renderer);dust=createDust();scene.add(dust.points);sunGlow=createSunGlow();scene.add(sunGlow.group);streaks=createSpeedStreaks();scene.add(streaks.lines);birds=createBirds();scene.add(birds.points);}
  rainCanvas=document.createElement('canvas');rainCanvas.className='weather-layer';rainCtx=rainCanvas.getContext('2d');view.append(rainCanvas);
  world=new THREE.Group();scene.add(world);
  if(!fallback){
@@ -716,10 +720,15 @@ function render(dt){
   const [x,z]=local(game,0,0);
   world.rotation.y=game.yaw;world.position.set(x,0,-z);
  }else{world.rotation.y=0;world.position.set(0,0,game.d)}
- const w=weatherForGame(game),fog=fogColor(w);forestLighting(w);
+ const w=weatherForGame(game),fog=fogColor(w),rig=lightRig(w);forestLighting(w);
  waterMat.uniforms.uTime.value=game.elapsed;waterMat.uniforms.uNight.value=w.night;waterMat.uniforms.uRain.value=w.rain;waterMat.uniforms.fogColor.value.copy(fog);for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])waterMat.uniforms[k].value=v;
- scene.fog.color.copy(fog);scene.background.copy(fog);scene.fog.density=(.0046+w.rain*.007+w.night*.002+w.dust*.004)*cfg.mist/100;terrainUniforms.uTime.value=game.elapsed;terrainUniforms.uCloudShadow.value=(1-w.night)*(1-w.rain*.75);waterMat.uniforms.uMist.value=cfg.mist/100;
- hemi.intensity=1.30-w.night*.55-w.rain*.40;if(scene.environment)scene.environmentIntensity=.78-w.night*.48-w.rain*.24;if(rim)rim.intensity=.85-w.night*.55-w.rain*.45+w.dusk*.7;hemi.color.copy(color(0xfff6df).lerp(color(0x779dcc),w.night).lerp(color(0xb3c6d1),w.rain));sun.intensity=3.55-w.night*2.9-w.rain*2.2;sun.color.copy(color(0xffe6b2).lerp(color(0xbcd9ff),w.night).lerp(color(0xc8d7dd),w.rain).lerp(color(0xff8860),w.dusk).lerp(color(0xbadfff),w.snow));sun.position.y=46-w.dusk*37;
+ waterMat.uniforms.uSunDir.value.set(...rig.sun);waterMat.uniforms.uSunColor.value.setRGB(...rig.sunColor);waterMat.uniforms.uHorizon.value.setRGB(...rig.horizon);waterMat.uniforms.uZenith.value.setRGB(...rig.zenith);
+ scene.fog.color.copy(fog);scene.background.copy(fog);scene.fog.density=(.0038+w.rain*.0065+w.night*.0018+w.dust*.004)*cfg.mist/100;terrainUniforms.uTime.value=game.elapsed;terrainUniforms.uCloudShadow.value=(1-w.night)*(1-w.rain*.75);waterMat.uniforms.uMist.value=cfg.mist/100;
+ hemi.intensity=rig.hemiI;hemi.color.setRGB(...rig.hemiSky);hemi.groundColor.setRGB(...rig.hemiGround);
+ if(scene.environment)scene.environmentIntensity=.55-w.night*.3-w.rain*.18;
+ if(rim){rim.intensity=.95+w.dusk*.8+w.night*.35;rim.color.setRGB(1,.78,.58);}
+ sun.intensity=rig.sunI;sun.color.setRGB(...rig.sunColor);sun.position.y=rig.sun[1]*95;
+ if(!fallback)renderer.toneMappingExposure=rig.exposure;
  const follow=.30+coastFactor(game.d)*.50;const targetX=riverCenter(game.d)*(1-follow)+game.x*follow;
  camX+=(targetX-camX)*Math.min(1,dt*4);
  const narrow=camera.aspect<.8;const fov=cfg.fov+(narrow?14:0)+9*(game.boostVisual||0)+Math.min(7,Math.max(0,(game.speed-16)*.28));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
@@ -727,12 +736,12 @@ function render(dt){
  const [east,north,yaw]=origin(game);
  waterMat.uniforms.uHeading.value=yaw;
  waterMat.uniforms.uOrigin.value.set(east,-north);
- sun.position.x=-37*Math.cos(yaw)-63*Math.sin(yaw);
- sun.position.z=37*Math.sin(yaw)-63*Math.cos(yaw);
+ sun.position.x=(rig.sun[0]*Math.cos(yaw)+rig.sun[2]*Math.sin(yaw))*95;
+ sun.position.z=(-rig.sun[0]*Math.sin(yaw)+rig.sun[2]*Math.cos(yaw))*95;
  if(skyMesh){
   skyMesh.rotation.y=yaw;
   skyMat.uniforms.uOrigin.value.set(east,-north);
-  updateClouds(game,quality,w,motion.roll,cfg.cloud?cfg.cover/100:0);
+  updateClouds(game,quality,w,motion.roll,cfg.cloud?cfg.cover/100:0,rig,fog);
  }
  if(game.other){camX=(game.x+game.other.x)/2;const span=Math.abs(game.x-game.other.x)+8;
  const back=Math.max(21,span/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
@@ -751,7 +760,7 @@ function render(dt){
  }else camera.lookAt(camX+.12*(riverCenter(game.d+44)-camX),0,-29);
  camera.rotateZ(motion.roll);
  updateHorizon?.(game,w,camera,fog);
- if(skyMesh){skyMesh.position.copy(camera.position);skyMat.uniforms.uTime.value=game.elapsed;skyMat.uniforms.uNight.value=w.night;skyMat.uniforms.uRain.value=w.rain;for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])skyMat.uniforms[k].value=v;}
+ if(skyMesh){skyMesh.position.copy(camera.position);applyRigToSky(skyMat,rig,w);skyMat.uniforms.uTime.value=game.elapsed;skyMat.uniforms.uNight.value=w.night;skyMat.uniforms.uRain.value=w.rain;for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])skyMat.uniforms[k].value=v;}
  aircraft.position.set(game.x,2.8,-(game.lead||0));
  if(wingman){const b=game.other;wingman.visible=!!b;wingShield.visible=!!(b&&b.shield);if(b){
  wingman.position.set(b.x,2.8,-b.lead);wingShield.position.copy(wingman.position);wingman.rotation.z=-b.vx*.036;}}
@@ -786,7 +795,8 @@ function render(dt){
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
- if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.07+Math.max(0,w.dusk))*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.42;sunGlow.streak.material.opacity=glow*.22;} // tamed: sunset blew out yellow/pink
+ if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.16+Math.max(0,w.dusk)*.8)*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.34;sunGlow.streak.material.opacity=glow*.16;} // tamed: sunset blew out yellow/pink
+ if(birds){birds.points.position.copy(camera.position);birds.points.rotation.y=yaw;birds.uniforms.uTime.value=game.elapsed;birds.uniforms.uPixelRatio.value=renderer.getPixelRatio();birds.uniforms.uAlpha.value=.75*(1-w.night*.7)*(1-w.rain*.6);birds.points.geometry.setDrawRange(0,[24,45,70,90,90][quality]);}
  if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
  timer?.end();drawRain(w);drawFlight();
@@ -964,7 +974,7 @@ function startGame(){
   const reuse=false;
   if(!reuse){for(const g of chunks.values())disposeGroup(g);chunks.clear()}
   resetMusic();fragments=[];lastSplash=-10;
-  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);if(mission&&mission.def.finish==='refuel')game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
+  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);game.missionLevel=mission?mission.level:0;if(mission&&mission.def.finish==='refuel')game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
  }
  if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice('🛫 Start från '+mission.def.base+' — '+mission.def.name);}view.focus({preventScroll:true});last=performance.now();
 }
@@ -973,7 +983,7 @@ function frame(now){
  if(mode!=='play'&&now-restFrame<150){requestAnimationFrame(frame);return}
  restFrame=now;
  if(mode==='ready'&&game.free)terrain();
- if(mode==='play'&&last&&governor.sample((now-last)/1000,timer?.ms)){
+ if(mode==='play'&&last&&debugQuality===null&&governor.sample((now-last)/1000,timer?.ms)){
    if(quality!==Math.min(governor.level,cfg.tier)||governor.drsChanged)applyQuality();
    $('zone').textContent=(fallback?'Canvas':'WebGL')+' · '+governor.fps+' FPS · '+tiers[quality]+' · '+Math.round(governor.drs*100)+'%';
  }
@@ -1056,6 +1066,7 @@ try{init();showBriefing(campaign.level);
  const qs=new URLSearchParams(location.search);
  if(hasSeenIntro(localStorage)&&!qs.has('intro'))$('start').focus({preventScroll:true});
  else showIntroThen(()=>showBriefing(campaign.level));
+ if(qs.has('quality')){debugQuality=Math.max(0,Math.min(4,Number(qs.get('quality'))||0));governor.level=debugQuality;governor.limit=debugQuality;cfg.tier=5;applyQuality();}
  if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG rings='+rings.length+' tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
  if(qs.has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
   if(airport){game.x=airport.x;game.z=airport.z-125;game.yaw=0;game.alt=14;game.y=airport.y+17;}}

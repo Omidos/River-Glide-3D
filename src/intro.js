@@ -592,6 +592,82 @@ function drawAtmosphere(c, w, h, t, strength) {
   c.restore();
 }
 
+
+// Hero backdrop shared by approach + title: the same light as the game —
+// one low sun, volume clouds with lit tops and blue-grey bellies, alpine
+// layers dissolving into haze, deep water with a fragmented sun path.
+function drawHeroBackdrop(c, w, h, t, k, sunX, sunY) {
+  // Volume cloud clusters drifting past, lit from the sun side.
+  for (let i = 0; i < 7; i++) {
+    const seed = i * 37.7;
+    const cx = ((i * w * 0.19 - t * (14 + i * 4)) % (w * 1.35) + w * 1.35) % (w * 1.35) - w * 0.17;
+    const cy = h * (0.16 + (i % 3) * 0.11) + Math.sin(seed) * h * 0.02;
+    const cw = w * (0.13 + (i % 3) * 0.045);
+    for (let puff = 0; puff < 9; puff++) {
+      const px = cx + Math.sin(seed + puff * 2.4) * cw * 0.42;
+      const py = cy + Math.cos(seed + puff * 1.7) * cw * 0.10 - puff * cw * 0.012;
+      const pr = cw * (0.16 + ((puff * 29) % 10) / 55);
+      const lit = Math.max(0, Math.min(1, 0.55 + (px - cx) / cw * 0.5 + (cy - py) / cw));
+      const g = c.createRadialGradient(px, py - pr * 0.35, pr * 0.1, px, py, pr);
+      g.addColorStop(0, `rgba(${Math.round(232 + 23 * lit)},${Math.round(196 + 40 * lit)},${Math.round(188 + 34 * lit)},${0.30 * k})`);
+      g.addColorStop(0.65, `rgba(150,158,188,${0.20 * k})`);
+      g.addColorStop(1, 'rgba(130,140,175,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.ellipse(px, py, pr * 1.35, pr * 0.72, 0, 0, Math.PI * 2); c.fill();
+    }
+  }
+  // Alpine layers with snow caps and haze between them.
+  const layers = [[0.56, [88, 102, 138], 95, 52], [0.62, [54, 70, 102], 122, 90], [0.68, [28, 42, 66], 145, 132]];
+  layers.forEach(([base, col, amp, speed], li) => {
+    const pts = [];
+    for (let x = 0; x <= w; x += 8) {
+      const p = (x + t * speed) * 0.0045 + li * 4.7;
+      const r1 = 1 - Math.abs(Math.sin(p));
+      const r2 = 1 - Math.abs(Math.sin(p * 2.17 + 1.3));
+      const r3 = 1 - Math.abs(Math.sin(p * 4.6 + li));
+      const hgt = (r1 * r1 * 0.62 + r2 * r2 * 0.26 + r3 * 0.12);
+      pts.push([x, h * base - hgt * amp, hgt]);
+    }
+    c.beginPath(); c.moveTo(0, h);
+    pts.forEach(([x, y]) => c.lineTo(x, y));
+    c.lineTo(w, h); c.closePath();
+    c.fillStyle = `rgba(${col},${clamp((k - 0.18) * 1.5, 0, 1)})`; c.fill();
+    // snow only on the highest crests
+    c.fillStyle = `rgba(242,246,252,${0.85 * k})`;
+    pts.forEach(([x, y, hgt], idx) => {
+      if (hgt > 0.78 && idx % 2 === 0) c.fillRect(x - 5, y, 10, 3 + (hgt - 0.78) * 22);
+    });
+    // haze band at the foot of each layer
+    const hz = c.createLinearGradient(0, h * base - 6, 0, h * base + h * 0.09);
+    hz.addColorStop(0, `rgba(246,196,150,${0.20 * k})`);
+    hz.addColorStop(1, 'rgba(246,196,150,0)');
+    c.fillStyle = hz; c.fillRect(0, h * base - 6, w, h * 0.09 + 6);
+  });
+  // Deep water, sun path fragmented by small waves.
+  if (k > 0.3) {
+    for (let i = 0; i < 150; i++) {
+      const f = i / 150;
+      const y = h * 0.665 + f * h * 0.31;
+      const spread = (0.015 + f * 0.20) * w;
+      const x = sunX + Math.sin(i * 19.3 + t * 5.2) * spread + Math.sin(i * 7.1 - t * 3.1) * spread * 0.4;
+      const len = 5 + f * 34 * (0.4 + ((i * 31) % 10) / 14);
+      c.fillStyle = `rgba(255,${Math.round(178 + f * 40)},110,${(0.10 + 0.42 * (1 - Math.abs(Math.sin(i * 19.3 + t * 5.2)))) * k})`;
+      c.fillRect(x - len / 2, y, len, 1.6 + f * 1.6);
+    }
+  }
+  // Birds crossing the light.
+  c.strokeStyle = `rgba(16,24,38,${0.75 * k})`; c.lineWidth = 1.7; c.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const bx = ((i * w * 0.14 + t * (26 + i * 3)) % (w * 1.2)) - w * 0.1;
+    const by = h * (0.24 + (i % 4) * 0.045) + Math.sin(t * 1.3 + i * 2.1) * 5;
+    const flap = Math.sin(t * 7 + i * 1.9) * 3.2, s = 5 + (i % 3) * 2;
+    c.beginPath();
+    c.moveTo(bx - s, by + flap); c.quadraticCurveTo(bx - s * 0.3, by - 2, bx, by);
+    c.quadraticCurveTo(bx + s * 0.3, by - 2, bx + s, by + flap);
+    c.stroke();
+  }
+}
+
 // ---------- Phase 4: Real-time laser scan-wipe morph into sunset PBR ----------
 function drawApproach(c, w, h, t) {
   const lt = t - 9.8;
@@ -608,7 +684,7 @@ function drawApproach(c, w, h, t) {
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
 
   // Low sun + subtle horizontal anamorphic lens flare
-  const sunX = w * 0.7, sunY = h * 0.62;
+  const sunX = w * 0.30, sunY = h * 0.60;
   const glow = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.62);
   glow.addColorStop(0, `rgba(255,226,162,${0.95 * k})`);
   glow.addColorStop(0.28, `rgba(255,138,68,${0.38 * k})`);
@@ -624,38 +700,7 @@ function drawApproach(c, w, h, t) {
     c.fillStyle = flare; c.fillRect(0, sunY - 5, w, 10);
   }
 
-  // Atmospheric jagged alpine mountain layers
-  const layers = [[0.56, [58, 68, 102], 95, 52], [0.62, [40, 52, 82], 122, 90], [0.68, [20, 32, 52], 145, 132]];
-  layers.forEach(([base, col, amp, speed], li) => {
-    c.beginPath(); c.moveTo(0, h);
-    for (let x = 0; x <= w; x += 10) {
-      const p = (x + t * speed) * 0.0045 + li * 4.7;
-      const r1 = 1 - Math.abs(Math.sin(p));
-      const r2 = 1 - Math.abs(Math.sin(p * 2.17 + 1.3));
-      const r3 = 1 - Math.abs(Math.sin(p * 4.6 + li));
-      const hgt = (r1 * r1 * 0.62 + r2 * r2 * 0.26 + r3 * 0.12);
-      c.lineTo(x, h * base - hgt * amp);
-    }
-    c.lineTo(w, h);
-    if (k < 0.28) {
-      c.strokeStyle = `rgba(85,245,215,${0.65 * (1 - k * 2)})`;
-      c.lineWidth = 1.4; c.stroke();
-    } else {
-      c.fillStyle = `rgba(${col},${clamp((k - 0.22) * 1.45, 0, 1)})`;
-      c.fill();
-    }
-  });
-
-  // Shimmering water reflection path under the sun
-  if (k > 0.35) {
-    c.fillStyle = `rgba(255,192,115,${0.38 * k})`;
-    for (let i = 0; i < 60; i++) {
-      const y = h * 0.67 + (i / 60) * h * 0.3;
-      const spread = (i / 60) * w * 0.26;
-      const x = sunX + Math.sin(i * 19.3 + t * 5.2) * spread;
-      c.fillRect(x - (8 + (i % 5) * 6) / 2, y, 8 + (i % 5) * 6, 2);
-    }
-  }
+  drawHeroBackdrop(c, w, h, t, k, sunX, sunY);
 
   // Charging 3D jet with smooth horizontal scan-wipe shader upgrade!
   const e = k * k * (3 - 2 * k) * 0.4 + k * k * 0.6;
@@ -735,7 +780,7 @@ function drawTitle(c, w, h, t) {
   sky.addColorStop(1, '#08121c');
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
 
-  const sunX = w * 0.72, sunY = h * 0.58;
+  const sunX = w * 0.40, sunY = h * 0.56;
   const glow = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.58);
   glow.addColorStop(0, 'rgba(255,222,155,0.95)');
   glow.addColorStop(0.26, 'rgba(255,142,72,0.42)');
@@ -743,19 +788,7 @@ function drawTitle(c, w, h, t) {
   c.fillStyle = glow; c.fillRect(0, 0, w, h);
   c.fillStyle = '#ffecc4'; c.beginPath(); c.arc(sunX, sunY, h * 0.052, 0, Math.PI * 2); c.fill();
 
-  const layers = [[0.56, '#344064', 95, 52], [0.62, '#243050', 122, 86], [0.68, '#142038', 145, 122]];
-  layers.forEach(([base, col, amp, speed], li) => {
-    c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
-    for (let x = 0; x <= w; x += 10) {
-      const p = (x + t * speed) * 0.0045 + li * 4.7;
-      const r1 = 1 - Math.abs(Math.sin(p));
-      const r2 = 1 - Math.abs(Math.sin(p * 2.17 + 1.3));
-      const r3 = 1 - Math.abs(Math.sin(p * 4.6 + li));
-      const hgt = (r1 * r1 * 0.62 + r2 * r2 * 0.26 + r3 * 0.12);
-      c.lineTo(x, h * base - hgt * amp);
-    }
-    c.lineTo(w, h); c.fill();
-  });
+  drawHeroBackdrop(c, w, h, t, 1, sunX, sunY);
 
   // Jet banks away into the sunset with twin glowing afterburners
   const jx = lerp(w * 0.48, w * 0.62, k);

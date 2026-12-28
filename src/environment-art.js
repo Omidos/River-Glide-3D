@@ -9,8 +9,8 @@ export function forestCoverage(x,z){
 export function terrainRGB(x,z,h,slope=0,snow=0,dust=0,region=0){
  const n=wave(x,z);
  const sand=mix([186,152,96],[232,204,146],.47+n*.25);
- const meadow=mix([44,102,38],[116,168,62],.53+n*.36);
- const pine=mix([18,74,42],[52,124,62],.48+n*.36);
+ const meadow=mix([52,96,48],[104,140,70],.53+n*.36);
+ const pine=mix([26,68,48],[58,106,66],.48+n*.36);
  const rock=mix([84,92,96],[158,152,134],.5+n*.26);
  let rgb=mix(sand,meadow,smooth(.25,2.4,h));
  rgb=mix(rgb,pine,smooth(4,13,h)*(.45+.45*forestCoverage(x,z)));
@@ -19,7 +19,7 @@ export function terrainRGB(x,z,h,slope=0,snow=0,dust=0,region=0){
  rgb=mix(rgb,mix([130,82,48],[206,158,98],.62+n*.32),dust);
  if(region===1){const beach=mix([205,187,134],[243,225,171],.5+n*.25),trop=mix([37,93,45],[104,146,69],.52+n*.27);rgb=mix(beach,trop,smooth(.4,2.4,h));rgb=mix(rgb,mix([74,74,60],[112,105,87],.5+n*.3),smooth(12,26,h));}
  if(region===2)rgb=mix([93,102,97],[126,134,119],.5+n*.22);
- if(region===3)rgb=mix(mix([56,89,61],[97,123,93],.5+n*.33),mix([76,85,87],[132,137,126],.5+n*.25),Math.max(smooth(10,31,h),smooth(.6,1.4,slope)));
+ if(region===3)rgb=mix(mix([48,84,58],[92,118,84],.5+n*.33),mix([72,80,84],[138,140,130],.5+n*.25),Math.max(smooth(8,26,h),smooth(.32,1.0,slope)*.85));
  if(region===4)rgb=mix(mix([156,195,205],[232,240,239],.6+n*.30),[90,128,145],smooth(.5,1.8,slope)*.63);
  if(region===5)rgb=mix(mix([186,128,65],[227,182,115],.55+n*.26),mix([127,76,45],[183,116,69],.5+n*.27),Math.max(smooth(10,28,h),smooth(.5,1.5,slope)*.88));
  // Alpine lesson (Ski the Alps): real mountains read through altitude +
@@ -27,7 +27,7 @@ export function terrainRGB(x,z,h,slope=0,snow=0,dust=0,region=0){
  // only holds on gentler high ground, and valley-floor ambient occlusion.
  const strata=.5+.5*Math.sin(h*1.35+n*4.2);
  rgb=mix(rgb,rgb.map(v=>v*(.78+.30*strata)),smooth(.45,1.25,slope)*smooth(3,10,h)*.55);
- const snowline=smooth(23,37,h)*(1-smooth(.85,1.7,slope))*(region===5?.25:region===2?.35:1);
+ const snowline=smooth(19,32,h)*(1-smooth(.85,1.7,slope))*(region===5?.25:region===2?.35:1);
  rgb=mix(rgb,mix([196,216,232],[246,250,252],.45+n*.3),snowline*.92);
  const valleyAO=1-.16*(1-smooth(.2,3.2,h));
  rgb=rgb.map(v=>v*valleyAO);

@@ -183,6 +183,20 @@ try{
   assert(maxAlt<=85,'normal climb cap, no loop altitude curve: '+maxAlt);
   assert(g.looping===undefined&&g.loopAngle===undefined,'no loop state on flight');
  }
+ const {lightRig,weatherForGame,fogColor}=await load('weather.js');
+ const golden=lightRig({day:1,night:0,rain:0,dusk:.42,snow:0,dust:0});
+ assert(Math.abs(Math.hypot(...golden.sun)-1)<1e-6);assert(golden.sun[1]>0&&golden.sun[2]<0);
+ assert(golden.horizon[0]>golden.zenith[0]);assert(golden.cloudLit[0]>golden.cloudShade[0]);
+ const stormRig=lightRig({day:0,night:.18,rain:.82,dusk:0,snow:0,dust:0});
+ assert(stormRig.sunI<golden.sunI);assert(fogColor({day:1,night:0,rain:0,dusk:.42,snow:0,dust:0}).isColor);
+ assert.equal(weatherForGame({startDistance:6000,missionLevel:4}).name,'Gyllene timme');
+ assert.equal(weatherForGame({startDistance:6000,missionLevel:10}).name,'Storm');
+ const {cloudField}=await load('atmosphere.js');
+ const cloudGame={free:true,x:0,z:0,yaw:0,y:20,elapsed:5};
+ assert(cloudField(cloudGame,0).length>0);assert(cloudField(cloudGame,4).length>cloudField(cloudGame,0).length);
+ const {createBirds}=await load('film.js');const birds=createBirds(12);
+ assert.equal(birds.points.geometry.attributes.position.count,12);
+ report.scenarios.push('hero light rig: one sun drives sky/fog/clouds/water, Alps golden vs storm mission, volume cloud tiers, bird flock');
  report.scenarios.push('brake replaces roll (button+speed), loop maneuver/bonus/sting/help removed, hold pitch-up = plain climb');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

@@ -151,10 +151,10 @@ export function structures(o){
    if(!i||!j)continue;
    const a=i*5,b=j*5,y=elevation(o.x+a,o.z+b);
    if(y<0)continue;
-   const t=2+abs(sin(i*7+j*3))*8;
-   add(a,b,y-.5,3.2,t,3.6,i%2?0x51778b:0xc2b59b);
-   add(a,b,y+t-.5,3.4,.4,3.8,0xe6d6ad);
-   add(a,b-1.82,y+t-1.6,2.5,.4,.1,0xffcf56);
+   const t=1.4+abs(sin(i*7+j*3))*3.6;
+   add(a,b,y-.5,3.0,t,3.4,[0xcbb59a,0xb99a7c,0xa98568,0xd6c6ac][abs(i*3+j)%4]);
+   add(a,b,y+t-.5,3.3,.45,3.7,0x7c4a34);
+   add(a,b-1.82,y+t-1.6,2.5,.34,.1,0xd9a860);
   }
  }else{
   for(const a of [-5,5])add(a,0,h-2,2,12,2,0x385566);

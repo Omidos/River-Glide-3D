@@ -25,7 +25,7 @@ export function createFilm(renderer){
    uniform sampler2D tDiffuse;uniform float uTime,uStrength,uDusk,uNight,uCheap;uniform vec2 uTexel;
    varying vec2 vUv;
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-   vec3 bright(vec3 c){c=max(c,vec3(0.));float l=max(c.r,max(c.g,c.b));return c*smoothstep(.58,1.08,l);}
+   vec3 bright(vec3 c){c=max(c,vec3(0.));float l=max(c.r,max(c.g,c.b));return c*smoothstep(.72,1.15,l);}
    void main(){
     vec2 uv=vUv;vec2 d=uv-.5;float r2=dot(d,d);
     // Lens chromatic aberration grows toward the edges (HexGL/Afterlight).
@@ -54,12 +54,12 @@ export function createFilm(renderer){
     col=mix(col,sc*sc*(3.-2.*sc),.30*uStrength);
     // Saturation lift (clamped to keep sky & sun highlights clean).
     float lum2=dot(col,vec3(.2126,.7152,.0722));
-    col=clamp(mix(vec3(lum2),col,1.+.22*uStrength),0.,1.);
+    col=clamp(mix(vec3(lum2),col,1.+.10*uStrength),0.,1.);
     // Vignette.
-    col*=1.-smoothstep(.24,1.02,r2*2.2)*.42*uStrength;
+    col*=1.-smoothstep(.24,1.02,r2*2.2)*.34*uStrength;
     // Animated grain, mostly in shadows (Afterlight bodycam feel, subtle).
     float grain=hash(uv*vec2(1920.,1080.)+fract(uTime)*371.)-.5;
-    col+=grain*.028*uStrength*(1.-smoothstep(0.,.7,lum2));
+    col+=grain*.015*uStrength*(1.-smoothstep(0.,.7,lum2));
     gl_FragColor=vec4(clamp(col,0.,1.),1.);
     #include <colorspace_fragment>
    }`
@@ -203,4 +203,49 @@ export function createSpeedStreaks(count=150){
  const lines=new THREE.LineSegments(geo,mat);
  lines.frustumCulled=false;lines.renderOrder=6;
  return {lines,uniforms};
+}
+// Bird flock: one Points draw call, dark silhouettes with flapping wings
+// drawn in the point sprite. Density/life for almost no cost; the draw
+// range scales with the Governor tier.
+export function createBirds(count=90){
+ const pos=new Float32Array(count*3),seed=new Float32Array(count);
+ for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*190;pos[i*3+1]=6+Math.random()*30;pos[i*3+2]=-Math.random()*230;seed[i]=Math.random();}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ geo.setAttribute('aSeed',new THREE.BufferAttribute(seed,1));
+ const uniforms={uTime:{value:0},uAlpha:{value:.8},uPixelRatio:{value:1}};
+ const mat=new THREE.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,
+  vertexShader:`
+   attribute float aSeed;uniform float uTime,uPixelRatio;varying float vFlap,vFade;
+   void main(){
+    vec3 p=position;
+    float speed=2.2+aSeed*2.4;
+    p.x=mod(p.x+uTime*speed+95.,190.)-95.;
+    p.y+=sin(uTime*(.7+aSeed)+aSeed*40.)*1.6;
+    p.z+=sin(uTime*.23+aSeed*17.)*6.;
+    vec4 mv=modelViewMatrix*vec4(p,1.);
+    float dist=-mv.z;
+    vFade=smoothstep(6.,26.,dist)*(1.-smoothstep(150.,230.,dist));
+    vFlap=sin(uTime*(7.+aSeed*5.)+aSeed*60.);
+    gl_PointSize=clamp((5.+aSeed*5.)*uPixelRatio*22./max(1.,dist),1.,17.);
+    gl_Position=projectionMatrix*mv;
+   }`,
+  fragmentShader:`
+   uniform float uAlpha;varying float vFlap,vFade;
+   void main(){
+    vec2 q=gl_PointCoord-.5;
+    float wing=abs(q.x)*.9;
+    float body=exp(-pow(q.x*7.,2.)-pow(q.y*10.,2.));
+    float wings=exp(-pow((abs(q.y)+wing*(.35+.45*vFlap)) *9.,2.))*step(.06,abs(q.x));
+    float a=clamp(body+wings,0.,1.)*vFade*uAlpha;
+    if(a<.02)discard;
+    gl_FragColor=vec4(vec3(.05,.07,.10),a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ });
+ const points=new THREE.Points(geo,mat);
+ points.frustumCulled=false;points.renderOrder=3;
+ return {points,uniforms,count};
 }

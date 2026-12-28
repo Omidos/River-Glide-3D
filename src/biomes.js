@@ -9,7 +9,7 @@ export const REGIONS=[
  {name:'Floddalen',start:[0,0,0],horizon:'mountain',vegetation:'pine',water:0x176b89,sites:[]},
  {name:'Stilla havet',start:[70,240,.12],horizon:'ocean',vegetation:'palm',water:0x158eac,sites:[[106,322,'resort','Palmlagunen'],[16,364,'port','Korallhamnen'],[112,465,'light','Stillahavsfyren']]},
  {name:'Nattattack',start:[0,5,0],horizon:'city',vegetation:'urban',water:0x102e52,sites:[[-34,74,'city','Neonhamnen'],[36,102,'city','Centrum'],[-35,162,'port','Containerkajen']]},
- {name:'Alperna',start:[-36,44,0],horizon:'storm',vegetation:'pine',water:0x315662,sites:[[16,248,'secret','Matterhorn'],[-36,90,'city','Zermatt'],[120,300,'glacier','Monte Rosa'],[-90,420,'light','Alpfyren']]},
+ {name:'Alperna',start:[-24,96,.18],horizon:'storm',vegetation:'pine',water:0x315662,sites:[[16,248,'secret','Matterhorn'],[-36,90,'city','Zermatt'],[120,300,'glacier','Monte Rosa'],[-90,420,'light','Alpfyren']]},
  {name:'Arktis',start:[28,245,-.10],horizon:'ice',vegetation:'ice',water:0x39798f,sites:[[66,330,'research','Polarforskningsstationen'],[-18,370,'glacier','Isfjorden'],[44,492,'light','Isfyren'],[-58,535,'port','Nordhamnen']]},
  {name:'Öknen',start:[0,250,0],horizon:'desert',vegetation:'desert',water:0x327375,sites:[[-27,335,'oasis','Oasen'],[47,382,'ruins','Sandstensruinerna'],[40,550,'secret','Kanjongrottan']]},
 ];

@@ -85,14 +85,14 @@ function build(i,j,q,stage,m,data,detail){
  }
  mesh(land,colors,m.land);mesh(water,base,m.water);
  const helper=new T.Object3D(),trees=[],rocks=[],houses=[],special={palm:[],ice:[],mesa:[]};
- for(let a=0;a<[28,48,80,110,150][q];a++){
+ for(let a=0;a<[36,64,110,150,190][q];a++){
   const seed=i*16571+j*613+a*3.12,x=(i+hash(seed))*size,z=(j+hash(seed+1))*size,h=elevation(x,z),s=.6+hash(seed+2)*1.1;
   const kind=biomeProp(x,z,h,a);
   if(!kind||inAirfieldClear(x,z,4))continue;
   if(special[kind]){helper.position.set(x,kind==='ice'?Math.max(-.35,h):h,-z);helper.scale.setScalar(kind==='ice'?s*1.6:kind==='mesa'?s*1.3:s);helper.rotation.set(0,seed,0);helper.updateMatrix();special[kind].push(helper.matrix.clone());continue;}
   if(h<.5)continue;
   const town=kind==='house'||kind==='default'&&Math.sin(x*.031)+Math.cos(z*.035)>1.4&&h<7;
-  const groupType=town?houses:kind==='rock'||h>25||a%8===0||hash(seed+34)>.48+.52*forestCoverage(x,z)?rocks:trees;
+  const groupType=town?houses:kind==='rock'||h>25||a%8===0||hash(seed+34)>.80+.18*forestCoverage(x,z)?rocks:trees;
   helper.position.set(x,h+(town?.7:groupType===trees?1.35:0)*s,-z);
   helper.scale.set(s,town?2*s:groupType===trees?3.9*s:s,s);
   helper.rotation.y=town?0:seed;helper.updateMatrix();groupType.push(helper.matrix.clone());

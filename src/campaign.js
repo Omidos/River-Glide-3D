@@ -4,7 +4,7 @@ export const CAMPAIGN=[
  {name:'Floddalen',weather:'Dag',boss:'Kopparhöken',bossColor:0xb25739,accent:0xffc46a,ground:[0xc2b387,0x699447,0x426e35,0x779060],relief:1.55,trees:.85,weatherWeights:[1,0,0],theme:[0,0,0],notes:[48,55,60,62,55,60,67,62],enemy:'boat'},
  {name:'Stilla havet',weather:'Solnedgång',boss:'Solstrålen',bossColor:0xd08b4d,accent:0xffd57a,ground:[0xe2c697,0x7d9c52,0x527b45,0x88895d],relief:.62,trees:.65,weatherWeights:[1,0,0],theme:[1,0,0],notes:[45,52,57,60,64,60,57,52],enemy:'boat'},
  {name:'Nattattack',weather:'Natt',boss:'Nattugglan',bossColor:0x394977,accent:0x8dd5ff,ground:[0x82919c,0x597965,0x3e5855,0x577780],relief:1.15,trees:.35,weatherWeights:[0,1,0],theme:[0,0,0],notes:[45,48,52,55,52,48,43,48],enemy:'drone'},
- {name:'Stormen',weather:'Regn',boss:'Åskvingen',bossColor:0x664a85,accent:0xc2a1ff,ground:[0xa0a5a0,0x53755a,0x345843,0x627d71],relief:1.95,trees:.52,weatherWeights:[0,0,1],theme:[0,0,0],notes:[43,43,50,53,51,50,46,50],enemy:'drone'},
+ {name:'Alperna',weather:'Gyllene timme',boss:'Åskvingen',bossColor:0x664a85,accent:0xc2a1ff,ground:[0x9aa48e,0x4e7050,0x33503e,0x707c74],relief:1.95,trees:.52,weatherWeights:[1,0,0],theme:[.38,0,0],notes:[43,43,50,53,51,50,46,50],enemy:'drone'},
  {name:'Arktis',weather:'Snö',boss:'Isfalken',bossColor:0xbcd8e4,accent:0x74f4df,ground:[0xb6d9dc,0xdbe7e8,0x7d9ead,0xeaf0ed],relief:2.05,trees:.10,weatherWeights:[.62,.38,0],theme:[0,1,0],notes:[48,55,62,67,64,62,55,60],enemy:'drone'},
  {name:'Öknen',weather:'Sandstorm',boss:'Sandvargen',bossColor:0xb0773e,accent:0xffbf6a,ground:[0xe8c69a,0xb88a51,0xa36b3b,0xc58b59],relief:2.15,trees:0,weatherWeights:[.86,0,.14],theme:[0,0,1],notes:[48,49,55,56,60,56,55,49],enemy:'boat'}
 ];

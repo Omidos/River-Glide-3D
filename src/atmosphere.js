@@ -31,16 +31,17 @@ export function cloudField(g,quality){
    const range=Math.hypot(dx,dz);
    if(range>=302)continue;
    const cx=dx*c-dz*s,f=dx*s+dz*c;
-   const y=(layer?79:31)+hash(id+2)*(layer?23:19);
-   const width=(layer?96:62)*(.72+hash(id+3)*.65);
+   const y=(layer?86:26)+hash(id+2)*(layer?26:17);
+   const width=(layer?118:74)*(.72+hash(id+3)*.65);
    const opacity=clamp((302-range)/82,0,1)*clamp((Math.hypot(range,y-(g.y??3))-5)/39,0,1);
    if(!opacity)continue;
-   const n=quality<2?1:quality<4?2:3;
+   const n=quality<1?2:quality<2?3:quality<4?5:7;
    for(let k=0;k<n;k++){
-    const u=k===0?0:(k===1?-1:1)*width*.23;
-    const v=k===0?0:width*(hash(id+7*k)-.5)*.51;
-    clouds.push({x:cx+u*c-v*s,f:f+u*s+v*c,y:y+k*1.6,w:width*(k?.59:1),
-     alpha:opacity*(k?.39:.79),variant:Math.floor(hash(id+11+k)*3)});
+    const u=k===0?0:(hash(id+7*k)-.5)*width*.85;
+    const v=k===0?0:width*(hash(id+13*k)-.5)*.55;
+    const lift=k===0?0:(hash(id+19*k)-.35)*width*.16;
+    clouds.push({x:cx+u*c-v*s,f:f+u*s+v*c,y:y+lift,w:width*(k===0?1:.42+hash(id+23*k)*.38),
+     alpha:opacity*(k===0?.85:.45+hash(id+29*k)*.28),variant:Math.floor(hash(id+11+k)*3),range});
    }
   }
  }
@@ -56,7 +57,7 @@ export function cloudMaps(){
    const y=108-(i/120)*bulge*(34+28*hash(k*3+1));
    const r=(12+hash(k*3+2)*32)*(.56+bulge*.54);
    const grad=ctx.createRadialGradient(x,y,0,x,y,r);
-   const shade=i<36?'153,181,203':i<77?'218,231,237':'255,253,245';
+   const shade=i<44?'126,148,176':i<84?'205,218,230':'255,246,230';
    grad.addColorStop(0,'rgba('+shade+',.74)');grad.addColorStop(.55,'rgba('+shade+',.44)');grad.addColorStop(1,'rgba('+shade+',0)');
    ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);
   }
@@ -66,7 +67,7 @@ export function cloudMaps(){
 export function createClouds(scene,T){
  const maps=cloudMaps().map(canvas=>{const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;return tex});
  const sprites=[];let realisticCloud=null,cloudReady=false;const url=spriteAsset('cloud-volume');if(url){realisticCloud=new T.TextureLoader().load(url,()=>{cloudReady=true});realisticCloud.colorSpace=T.SRGBColorSpace;}
- return (g,q,w,tilt,cover=1)=>{
+ return (g,q,w,tilt,cover=1,rig=null,fog=null)=>{
   const cells=cover?cloudField(g,q):[];
   for(let i=0;i<Math.max(sprites.length,cells.length);i++){
    const p=cells[i];
@@ -78,8 +79,11 @@ export function createClouds(scene,T){
    const o=sprites[i],m=o.material;
    o.visible=true;o.position.set(p.x,p.y,-p.f);o.scale.set(p.w,p.w*.4167,1);
    m.rotation=-tilt;const next=cloudReady?realisticCloud:maps[p.variant];if(m.map!==next){m.map=next;m.needsUpdate=true}m.opacity=p.alpha*cover;
-   const light=1-.77*w.night-.48*w.rain;
-   m.color.setRGB(light,light*(1-.38*w.dusk),light*(1-.57*w.dusk)+.15*w.night);
+   if(rig){const fade=Math.min(1,Math.max(0,(p.range-90)/210))*.55;
+    const lit=rig.cloudLit,fg=fog?[fog.r,fog.g,fog.b]:rig.fog;
+    m.color.setRGB(lit[0]+(fg[0]-lit[0])*fade,lit[1]+(fg[1]-lit[1])*fade,lit[2]+(fg[2]-lit[2])*fade);}
+   else{const light=1-.77*w.night-.48*w.rain;
+    m.color.setRGB(light,light*(1-.38*w.dusk),light*(1-.57*w.dusk)+.15*w.night);}
   }
  }
 }
@@ -109,7 +113,7 @@ export function createHorizon(scene,T){
   const region=g.free?regionIndex(g.x):stageAt(g.d),name=['mountain-panorama',null,'city-panorama','mountain-panorama','ice-panorama','desert-panorama'][region];
   if(region===1){if(mountain)mountain.visible=false;for(const m of ranges)m.visible=false;return;}
   if(mountain&&loaded.has(name)){const map=textures.get(name);if(mountain.material.map!==map){mountain.material.map=map;mountain.material.needsUpdate=true;}mountain.visible=true;mountain.position.copy(camera.position);mountain.position.y+=region===2?18:45-(g.free?Math.max(0,g.y-8)*.65:0);mountain.scale.y=region===2?.62:1;
-   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,region===2?.06:.15+w.rain*.27+w.night*.42);mountain.material.opacity=.96-w.rain*.12;for(const m of ranges)m.visible=false;return;}
+   mountain.rotation.y=origin(g)[2];mountain.material.color.copy(new T.Color(0xffffff)).lerp(fog,region===2?.10:.30+w.rain*.30+w.night*.40);mountain.material.opacity=.96-w.rain*.12;for(const m of ranges)m.visible=false;return;}
   if(mountain)mountain.visible=false;for(const m of ranges)m.visible=true;
   const [x,z,yaw]=origin(g);
   ranges.forEach((mesh,l)=>{
@@ -121,8 +125,8 @@ export function createHorizon(scene,T){
    }
    p.needsUpdate=true;colors.needsUpdate=true;
    mesh.rotation.y=yaw;mesh.position.copy(camera.position);
-   mesh.material.color.copy(fog).lerp(tint.set(0x235768),(.24+.18*l)*(1-.6*w.rain))
-    .lerp(tint.set(0xcfe7ef),w.snow*.52).lerp(tint.set(0xa56651),w.dusk*.31);
+   mesh.material.color.copy(fog).lerp(tint.set(0x1d4453),([.16,.34,.52][l])*(1-.55*w.rain)*(1-.5*w.night))
+    .lerp(tint.set(0xcfe7ef),w.snow*.45);
   });
  };
 }
