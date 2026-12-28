@@ -1,0 +1,14 @@
+{
+  "name": "River Glide 3D",
+  "short_name": "River Glide",
+  "description": "12-mission browser flight campaign over real Matterhorn terrain. No install.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10292f",
+  "theme_color": "#122b36",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

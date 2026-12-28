@@ -230,6 +230,20 @@ try{
   assert(tpl.includes('max-height:54dvh'),'compact mobile mission panel');
  }
  report.scenarios.push('cannon crack vs rocket whoosh-roar distinct profiles/functions; compact mobile briefing');
+ {
+  const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+  const tpl=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
+  assert(gameSrc.includes("screen.orientation?.lock?.('landscape')"),'landscape lock attempted after fullscreen');
+  assert(gameSrc.includes("requestFullscreen({navigationUI:'hide'})"),'fullscreen requested on first tap');
+  assert(gameSrc.includes("gameEl.addEventListener('pointerdown'"),'first tap anywhere enters immersive on touch');
+  assert(gameSrc.includes('if(portraitPhone()){updateRotate();return;}'),'no takeoff in portrait');
+  assert(gameSrc.includes('fsOptedOut=true'),'leaving fullscreen is respected, never forced back');
+  assert(tpl.includes('id="rotate"')&&tpl.includes('Vrid telefonen'),'rotate overlay present');
+  assert(tpl.includes('rel="manifest"'),'manifest linked');
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
+  assert.equal(manifest.display,'fullscreen');assert.equal(manifest.orientation,'landscape');
+ }
+ report.scenarios.push('landscape+fullscreen from first tap, portrait rotate overlay blocks takeoff, Esc respected, manifest fullscreen/landscape');
  report.scenarios.push('brake replaces roll (button+speed), loop maneuver/bonus/sting/help removed, hold pitch-up = plain climb');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

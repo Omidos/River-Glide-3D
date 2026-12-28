@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const {pathToFileURL}=require('url');cons
 (async()=>{let browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 const file=path.resolve(process.argv[2]||'index.html'),label=process.argv[3]||'test';let report=[];
 for(const mobile of [false,true]){
- let page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:700},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+ let page=await browser.newPage({viewport:mobile?{width:844,height:390}:{width:1100,height:700},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
  let errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await page.goto(pathToFileURL(file).href);await page.locator('#start').waitFor();
  await page.waitForFunction(()=>document.querySelector('#start').textContent.includes('Starta flygning'),undefined,{timeout:60000});

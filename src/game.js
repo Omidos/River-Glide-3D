@@ -994,6 +994,7 @@ function showMenu(next){
 }
 function startGame(){
  if(mode==='play')return;
+ if(portraitPhone()){updateRotate();return;} // landscape-first: no takeoff in portrait
  if(mode==='debrief'){if(campaign.done){campaign={level:1,completed:0,score:0,done:false};}showBriefing(campaign.level);return;}
  if(mode==='over'){showBriefing(campaign.level);return;}
  if(lan){action=mode==='pause'?'resume':'ready';awaiting=action==='ready';poll()}
@@ -1068,7 +1069,38 @@ $('restartCampaign').addEventListener('click',()=>{
 for(const ev of ['pointerdown','keydown'])window.addEventListener(ev,()=>{if(mode==='briefing'&&openingT<5)finishOpening();},true);$('pause').addEventListener('click',()=>{if(mode==='play')showMenu('pause')});
 $('difficulty').addEventListener('change',()=>{if(mode!=='play'&&mode!=='pause'){$('speed').textContent=Math.round(presets[$('difficulty').value].initial*3.6);}});
 $('sound').addEventListener('click',()=>{soundOn=!soundOn;audioEnabled(soundOn);$('sound').textContent=soundOn?'♫':'♪';$('sound').style.opacity=soundOn?'1':'.62';$('sound').setAttribute('aria-label',soundOn?'Stäng av ljud':'Sätt på ljud');$('sound').title=soundOn?'Ljud på':'Ljud av';if(soundOn)beep();});$('sound').style.opacity='1';$('sound').textContent='♫';$('sound').setAttribute('aria-label','Stäng av ljud');$('sound').title='Ljud på';
-$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await gameEl.requestFullscreen();}catch{notice('Helskärm stöds inte här');}});
+// ---- Landscape + fullscreen from the first tap (Omid 2026-12-28) ----
+// Browsers require a user gesture for fullscreen, so the earliest possible
+// moment is the first tap anywhere (menu/start). Android Chrome then allows
+// screen.orientation.lock('landscape'); iOS Safari has neither for pages, so
+// there the rotate overlay guides the player and the game runs windowed.
+// If the player leaves fullscreen (Esc/swipe), we never force it back during
+// this session — only the fullscreen button re-enters, on their say-so.
+let fsOptedOut=false,fsWasImmersive=false;
+function touchDevice(){return matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<820);}
+function portraitPhone(){return location.search.includes('rotate=1')||(touchDevice()&&innerHeight>innerWidth);}
+async function enterImmersive(){
+ if(document.fullscreenElement||!gameEl.requestFullscreen)return;
+ try{await gameEl.requestFullscreen({navigationUI:'hide'});}catch{try{await gameEl.requestFullscreen();}catch{return;}}
+ try{await screen.orientation?.lock?.('landscape');}catch{} // unsupported (iOS/desktop): rotate overlay covers it
+}
+function updateRotate(){
+ const show=portraitPhone();
+ $('rotate').hidden=!show;
+ if(show&&mode==='play')showMenu('pause'); // rotated mid-flight: pause behind the prompt
+}
+gameEl.addEventListener('pointerdown',()=>{if(touchDevice()&&!fsOptedOut)enterImmersive();},true);
+document.addEventListener('fullscreenchange',()=>{
+ if(document.fullscreenElement)fsWasImmersive=true;
+ else if(fsWasImmersive){fsWasImmersive=false;fsOptedOut=true;try{screen.orientation?.unlock?.();}catch{}}
+ updateRotate();
+});
+for(const ev of ['resize','orientationchange'])window.addEventListener(ev,updateRotate);
+updateRotate();
+$('full').addEventListener('click',async()=>{try{
+ if(document.fullscreenElement){fsOptedOut=true;await document.exitFullscreen();}
+ else{fsOptedOut=false;await enterImmersive();if(!document.fullscreenElement)notice('Helskärm stöds inte här');}
+}catch{notice('Helskärm stöds inte här');}});
 const handled=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','KeyX','KeyB','KeyR','KeyP','Escape','Enter']);
 window.addEventListener('keydown',e=>{if(/^[a-z]$/i.test(e.key)){egg.seq=(egg.seq+e.key.toUpperCase()).slice(-4);if(egg.seq==='MUSE'||egg.seq==='OMID')activateEgg();}
  if($('config').open||!handled.has(e.code))return;usingPad=false;if(e.target.tagName==='SELECT'&&mode!=='play')return;
