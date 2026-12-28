@@ -222,6 +222,9 @@ try{
   assert.notEqual(SOUND_PROFILES.rocket.kind,SOUND_PROFILES.cannon.kind);
   const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
   assert(gameSrc.includes("e.type==='rocket')rocketLaunch()"),'rocket event uses rocket sound');
+  assert(/import \{[^}]*\brocketLaunch\b[^}]*\} from "@@audio\.js@@"/.test(gameSrc),'game.js must import rocketLaunch (missing import froze the game on rocket fire)');
+  assert(gameSrc.includes('for(const e of game.events){try{'),'event/audio errors must not kill the frame loop');
+  assert(gameSrc.includes('function frame(now){\n requestAnimationFrame(frame);'),'next frame scheduled first so the loop survives exceptions');
   assert(!gameSrc.includes("e.type==='rocket')gun"),'rocket must not reuse cannon sound');
   const tpl=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
   assert(tpl.includes('max-height:54dvh'),'compact mobile mission panel');

@@ -36,7 +36,7 @@ import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.j
 import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
-import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
+import {audioEnabled,gun,rocketLaunch,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
 import {clamp,hash,riverCenter,riverWidth,banks,coastFactor,regionName,islandsForChunk,presets,createGame,stepGame} from "@@engine.js@@";
 const $=id=>document.getElementById(id);
@@ -942,8 +942,8 @@ function hud(){
 function notice(s){$('notice').textContent=s;$('notice').classList.add('visible');noticeTimer=2;}
 function beep(freq=420,duration=.08,type='sine',volume=.04){signal(freq,duration,volume);}
 function events(){
- if(game.events.length)environment(weatherForGame(game),game.free?elevation(game.x,game.z)<0:coastFactor(game.d)>.5,game.inside);
- for(const e of game.events){
+ if(game.events.length)try{environment(weatherForGame(game),game.free?elevation(game.x,game.z)<0:coastFactor(game.d)>.5,game.inside)}catch{}
+ for(const e of game.events){try{
   if(e.type==='hit'||e.type==='bossDown'||e.type==='crash'){
    if(!lan&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const duration=cfg.slow&&cinematic(e,game.elapsed,lastSlow);
@@ -974,7 +974,7 @@ function events(){
   const before=mission?mission.progress:0;
   if(missionEvent(mission,e.type)==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
   else if(mission&&mission.progress>before){notice('✅ '+mission.progress+'/'+mission.def.goal+' — nästa mål på markören 🎯');beep(880,.18,'triangle',.07);}
- }game.events.length=0;
+ }catch{}}game.events.length=0;
 }
 function saveRecord(){if(lan)return;if(game.score>high){high=game.score;try{localStorage.setItem('river-glide-3d-best',String(high));}catch{}}}
 $('newFlight').onclick=()=>{
@@ -1011,8 +1011,9 @@ function startGame(){
 }
 function real0(now){return last?Math.min(.12,Math.max(0,(now-last)/1000)):0}
 function frame(now){
+ requestAnimationFrame(frame);
  pollController();
- if(mode!=='play'&&mode!=='briefing'&&now-restFrame<150){requestAnimationFrame(frame);return}
+ if(mode!=='play'&&mode!=='briefing'&&now-restFrame<150){return}
  restFrame=now;
  if((mode==='ready'||mode==='briefing')&&game.free)terrain();
  if(mode==='briefing'&&!lan&&game.free){
@@ -1055,7 +1056,7 @@ function frame(now){
   if(game.over){finish+=real;if(!game.crashTime||finish>1.3)showMenu('over');}}
   if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').classList.remove('visible');}
  }
- flightAudio(game,mode==='play');render(Math.max(dt,.001));requestAnimationFrame(frame);
+ try{flightAudio(game,mode==='play')}catch{} render(Math.max(dt,.001));
 }
 $('score').addEventListener('click',()=>{if(++egg.taps>=5)activateEgg();});
 $('start').addEventListener('click',startGame);
