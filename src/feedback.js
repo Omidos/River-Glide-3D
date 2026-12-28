@@ -24,11 +24,27 @@ function safe(fn){
 }
 
 export function feedback(nav){
- let protectedUntil=0,actuator=null,mobileUntil=0;
+ let protectedUntil=0,actuator=null,mobileUntil=0,boostOn=false,boostNext=0;
  function stop(){
   if(actuator)safe(()=>actuator.reset?.());
-  if(mobileUntil)safe(()=>nav.vibrate?.(0));
-  protectedUntil=mobileUntil=0;actuator=null;
+  if(mobileUntil||boostOn)safe(()=>nav.vibrate?.(0));
+  protectedUntil=mobileUntil=0;actuator=null;boostOn=false;
+ }
+ // Afterburner rumble (Omid 2026-12-28): a short kick when it lights, then
+ // gentle pulses while held, stopping the instant it is released. Short
+ // pulses keep it a felt tremor rather than a buzz. iOS Safari has no
+ // navigator.vibrate; safe() swallows every failure so it can never crash.
+ function boost(active,touch,now){
+  if(active&&!boostOn){
+   boostOn=true;boostNext=now+420;
+   if(touch&&nav.vibrate&&now>=mobileUntil)safe(()=>nav.vibrate(28));
+  }else if(active&&now>=boostNext){
+   boostNext=now+420;
+   if(touch&&nav.vibrate&&now>=mobileUntil&&now>=protectedUntil)safe(()=>nav.vibrate(16));
+  }else if(!active&&boostOn){
+   boostOn=false;
+   if(nav.vibrate)safe(()=>nav.vibrate(0));
+  }
  }
  function pulse(event,pad,touch,now){
   const shot=event.type==='fire'||event.type==='rocket',boss=event.type==='bossDown'||event.type==='crash';
@@ -49,5 +65,5 @@ export function feedback(nav){
    safe(()=>nav.vibrate(boss?[95,38,135]:85));
   }
  }
- return {pulse,stop};
+ return {pulse,stop,boost};
 }

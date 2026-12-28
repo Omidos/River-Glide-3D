@@ -828,7 +828,8 @@ function render(dt){
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
  if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,410);const glow=(.16+Math.max(0,w.dusk)*.8)*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.34;sunGlow.streak.material.opacity=glow*.16;} // tamed: sunset blew out yellow/pink
  if(birds){birds.points.position.copy(camera.position);birds.points.rotation.y=yaw;birds.uniforms.uTime.value=game.elapsed;birds.uniforms.uPixelRatio.value=renderer.getPixelRatio();birds.uniforms.uAlpha.value=.75*(1-w.night*.7)*(1-w.rain*.6);birds.points.geometry.setDrawRange(0,[24,45,70,90,90][quality]);}
- if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
+ if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=0; // wind along camera forward; yaw would skew it sideways
+  streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
  timer?.end();drawRain(w);drawFlight();
 }
@@ -1057,6 +1058,7 @@ function frame(now){
   if(game.over){finish+=real;if(!game.crashTime||finish>1.3)showMenu('over');}}
   if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').classList.remove('visible');}
  }
+ try{rumble.boost(mode==='play'&&!!game.boostActive&&cfg.vibrate,touchMode,now)}catch{}
  try{flightAudio(game,mode==='play')}catch{} render(Math.max(dt,.001));
 }
 $('score').addEventListener('click',()=>{if(++egg.taps>=5)activateEgg();});

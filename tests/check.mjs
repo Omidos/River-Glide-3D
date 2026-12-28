@@ -244,6 +244,28 @@ try{
   assert.equal(manifest.display,'fullscreen');assert.equal(manifest.orientation,'landscape');
  }
  report.scenarios.push('landscape+fullscreen from first tap, portrait rotate overlay blocks takeoff, Esc respected, manifest fullscreen/landscape');
+ {
+  // Wind direction regression (Omid 2026-12-28): streaks must stream
+  // toward the plane/camera (+z, spawning far ahead at z=-102), never
+  // away from the viewer in the flight direction.
+  const filmSrc=fs.readFileSync(path.join(root,'src/film.js'),'utf8');
+  assert(filmSrc.includes('p.z=-102.+travel;'),'speed streaks spawn ahead and stream toward camera');
+  assert(!filmSrc.includes('p.z=18.-travel'),'old reversed wind direction must not return');
+  assert(filmSrc.includes('p.z-=aEnd*'),'streak tail trails behind the head (motion toward viewer)');
+  const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+  assert(gameSrc.includes('streaks.lines.rotation.y=0'),'streaks aligned to camera forward, not skewed by heading yaw');
+  assert(gameSrc.includes('rumble.boost(mode===\'play\'&&!!game.boostActive&&cfg.vibrate,touchMode,now)'),'afterburner vibration wired to boost state + Vibrationer setting');
+  const {feedback}=await load('feedback.js');
+  const calls=[];const fb=feedback({vibrate:v=>{calls.push(v);return true}});
+  fb.boost(true,true,1000);assert.deepEqual(calls,[28],'kick pulse when afterburner lights');
+  fb.boost(true,true,1200);assert.deepEqual(calls,[28],'no pulse before interval');
+  fb.boost(true,true,1500);assert.deepEqual(calls,[28,16],'gentle pulse while held');
+  fb.boost(false,true,1600);assert.deepEqual(calls,[28,16,0],'vibration stops on release');
+  fb.boost(false,true,2000);assert.deepEqual(calls,[28,16,0],'no repeat stop');
+  const noVib=feedback({});noVib.boost(true,true,0);noVib.boost(true,true,1000);noVib.boost(false,true,2000); // iOS: no vibrate, no crash
+  const boom=feedback({vibrate:()=>{throw new Error('nope')}});boom.boost(true,true,0);boom.boost(false,true,100); // throwing vibrate swallowed
+ }
+ report.scenarios.push('wind streaks stream toward plane/camera; afterburner phone vibration kick+pulses+stop, iOS-safe');
  report.scenarios.push('brake replaces roll (button+speed), loop maneuver/bonus/sting/help removed, hold pitch-up = plain climb');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

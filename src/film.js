@@ -168,6 +168,11 @@ export function addIridescence(material,uniforms,strength=.5){
 // Speed streaks (Ski the Alps lesson): near-camera particles rushing past
 // sell velocity more than FOV alone. One LineSegments draw call; positions
 // wrap in the vertex shader, length/alpha scale with airspeed + boost.
+// Direction (Omid 2026-12-28): the wind must come TOWARD the plane. The
+// camera looks down -z with the plane ahead, so streaks spawn far ahead
+// (z=-102) and stream toward/past the camera (+z). The old shader did the
+// opposite, sending the wind away from the viewer in the
+// same direction the plane flies, which killed the speed sensation.
 export function createSpeedStreaks(count=150){
  const pos=new Float32Array(count*2*3),seed=new Float32Array(count*2),end=new Float32Array(count*2);
  for(let i=0;i<count;i++){
@@ -187,8 +192,8 @@ export function createSpeedStreaks(count=150){
    void main(){
     vec3 p=position;
     float travel=mod(p.z+uTime*(26.+uSpeed*3.2)*(0.7+aSeed*0.6),120.);
-    p.z=18.-travel;
-    p.z+=aEnd*(1.2+uSpeed*.16)*(0.6+aSeed);
+    p.z=-102.+travel;
+    p.z-=aEnd*(1.2+uSpeed*.16)*(0.6+aSeed);
     vA=(1.-aEnd*.85)*smoothstep(0.,14.,travel)*(1.-smoothstep(88.,120.,travel));
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    }`,
