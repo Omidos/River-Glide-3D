@@ -475,29 +475,16 @@ function endCombat(){
  game.peace=true;game.objects=[];game.hostile=[];game.lock=null;game.tracking=null;
 }
 
-// ---- Mission guidance: rings + tanker, visible from level start ----
-let rings=[],tanker=null,wrongT=0,wrongHintAt=-99;
+// ---- Mission guidance: tanker only. Gates/bridges are bonus in the
+// world (points on fly-through) with NO marker/arrow/radar guidance. ----
+let tanker=null,wrongT=0,wrongHintAt=-99;
 function clearGuide(){
- for(const r of rings)disposeGroup(r.group);rings=[];
  if(tanker){disposeGroup(tanker.group);tanker=null;}
  wrongT=0;
 }
 function ensureGuide(){
  if(fallback||!world||!mission)return;
  const stage=mission.def.stage,origin=stage*21600;
- if(mission.def.events.includes('ring')&&!rings.length){
-  const spots=[[70,400,20],[45,545,25],[85,690,21]];
-  rings=spots.map(([x,z,y],i)=>{
-   const g=new THREE.Group();g.position.set(origin+x,y,-z);
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.75,10,40),
-    new THREE.MeshBasicMaterial({color:0x51ff8a,transparent:true,opacity:.95}));
-   ring.name='ring';g.add(ring);
-   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.6,70,12,1,true),
-    new THREE.MeshBasicMaterial({color:0x51ff8a,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-   beam.position.y=22;g.add(beam);
-   g.visible=false;world.add(g);return {group:g,x:origin+x,z,y,done:false,index:i};
-  });
- }
  if(mission.def.finish==='refuel'&&!tanker){
   const cx=origin+(stage===1?65:-20),cz=stage===1?880:780;
   const g=makeAircraft();g.scale.setScalar(2.3);
@@ -509,7 +496,7 @@ function ensureGuide(){
 }
 function updateGuide(){
  // Future steps stay invisible: tanker only when refuel/tanker is the
- // current step, rings only the active one (below).
+ // current step.
  if(tanker)tanker.group.visible=guidanceStep(mission)==='tanker';
  if(tanker){
   const a=game.elapsed*.075;tanker.angle=a;
@@ -519,18 +506,10 @@ function updateGuide(){
   tanker.group.rotation.y=Math.atan2(Math.cos(a),-Math.sin(a))+Math.PI;
   tanker.group.rotation.z=.18;
  }
- rings.forEach((r,i)=>{
-  const active=guidanceStep(mission)==='ring'&&!r.done&&mission.progress===i;
-  r.group.visible=!!active; // later rings appear only when their turn comes
-  const ring=r.group.getObjectByName('ring');
-  if(ring&&active){ring.material.opacity=.95;
-   ring.material.color.setHex(0x51ff8a);
-   const sc=1+.05*Math.sin(game.elapsed*3.2);ring.scale.set(sc,sc,1);}
- });
 }
 // The one current objective: always a marker + distance, never a guess.
 // Sequenced by guidanceStep(): only the active step gets an arrow. The
-// airport/tanker/gates never leak in early as a fallback.
+// airport/tanker never leak in early; gates never get guidance at all.
 function objectiveTarget(){
  if(!mission||!game.free)return null;
  const step=guidanceStep(mission);
@@ -538,11 +517,6 @@ function objectiveTarget(){
   return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:mission.def.base,color:'#8dffb4'};
  if(step==='tanker'&&tanker)
   return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:mission.phase==='refuel'?'Tankern':'Tankflyget',color:'#ffd85c'};
- if(step==='ring'){
-  const r=rings[mission.progress];
-  if(r)return {x:r.x,z:r.z,y:r.y,icon:'⭕',label:'Ring '+(mission.progress+1)+'/'+mission.def.goal,color:'#51ff8a'};
-  return null;
- }
  if(step==='enemies'){
   let best=null,bd=1e9;
   for(const o of game.objects){
@@ -552,29 +526,11 @@ function objectiveTarget(){
   }
   return best; // no enemies yet -> no arrow, never the airport
  }
- if(step==='gates'&&game.gates){
-  let best=null,bd=1e9;
-  for(const gt of game.gates){
-   const d=Math.hypot(gt.x-game.x,gt.z-game.z);
-   if(d<bd){bd=d;best={x:gt.x,z:gt.z,y:8,icon:gt.tunnel?'🚇':'🌉',label:gt.tunnel?'Tunnel':'Port',color:'#8fd8ff'};}
-  }
-  return best;
- }
  return null;
 }
 function guideCheck(dt){
  updateGuide();
  if(mode!=='play'||!mission)return;
- if(mission.phase==='mission'&&mission.def.events.includes('ring')){
-  const r=rings[mission.progress];
-  if(r&&Math.hypot(game.x-r.x,game.z-r.z,game.y-r.y)<19){
-   r.done=true;
-   const done=missionEvent(mission,'ring')==='done';
-   beep(1046,.25,'triangle',.08);
-   if(done){endCombat();notice(landingNotice());}
-   else notice('⭕ Ring '+mission.progress+'/'+mission.def.goal+' klar! Nästa ring på markören');
-  }
- }
  if(mission.phase==='mission'&&mission.def.events.includes('tanker')&&tanker){
   if(Math.hypot(game.x-tanker.x,game.z-tanker.z)<85){
    if(missionEvent(mission,'tanker')==='done'){endCombat();notice(landingNotice());beep(1046,.25,'triangle',.08);}
@@ -970,11 +926,11 @@ function events(){
   if(mode==='play'&&(e.type!=='fire'||!lan||(e.player??1)===game.player))
    if(cfg.vibrate)rumble.pulse(e,usingPad?pad:null,touchMode,performance.now());
   if(e.type==='locked')beep(800,.055,'sine',.032);
-  if(e.type==='clear'){notice('✦  +'+e.points);beep(900,.13)}
+  if(e.type==='clear'){notice('✦ Bonus +'+e.points);beep(900,.13)}
   if(e.type==='fire')gun(game.weapon>0);if(e.type==='rocket')rocketLaunch();
   if(e.type==='hit'){explosion(e.x,e.d,e.kind,e.y);boom(e.kind);}
   if(e.type==='fuel'){notice('Bränsle påfyllt +35%');beep(880,.2,'sine',.065);}
-  if(e.type==='bridge'){notice('Bro passerad +150');beep(650,.13);}
+  if(e.type==='bridge'){notice('✦ Bonus +150');beep(650,.13);}
   if(e.type==='region'&&!(touchMode&&e.label.includes('Shift')))notice(e.label);if(e.type==='level'){notice(e.label+' · +200');beep(760,.3,'triangle',.065);}
   if(e.type==='boss'){notice(e.label);beep(260,.35,'triangle',.08);}
   if(e.type==='bossHit')beep(210,.07,'triangle',.035);
@@ -1141,7 +1097,7 @@ try{init();showBriefing(campaign.level);
  const qs=new URLSearchParams(location.search);
  gameEl.classList.add('opening');$('start').focus({preventScroll:true});
  if(qs.has('quality')){debugQuality=Math.max(0,Math.min(4,Number(qs.get('quality'))||0));governor.level=debugQuality;governor.limit=debugQuality;cfg.tier=5;applyQuality();}
- if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG rings='+rings.length+' tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
+ if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
  if(qs.has('shot')){
   const shot=qs.get('shot'),origin=3*21600;
   if(shot==='meny'){openingT=2.3;openingFrozen=true;}

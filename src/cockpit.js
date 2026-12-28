@@ -78,7 +78,7 @@ export function instruments(c,g,W,H,fps,objective=null,mission=null){
   const grad=c.createConicGradient?c.createConicGradient(sweep,cx,cy):null;
   if(grad){grad.addColorStop(0,'rgba(166,255,173,.30)');grad.addColorStop(.14,'rgba(166,255,173,0)');grad.addColorStop(1,'rgba(166,255,173,0)');c.fillStyle=grad;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();}
   c.strokeStyle='rgba(200,255,205,.9)';line(cx,cy,cx+Math.sin(sweep)*r,cy-Math.cos(sweep)*r);
-  // Blips: fiender amber, boss röd, bränsle/eskort cyan-grön diamant, bro guld, flygplats grön diamant.
+  // Blips: fiender amber, boss röd, målet grön diamant. Portar/broar: aldrig.
   const drawArrow=(ang,color)=>{
    c.save();c.translate(cx+Math.sin(ang)*(r-6),cy-Math.cos(ang)*(r-6));c.rotate(ang);
    c.fillStyle=color;c.shadowBlur=6;c.shadowColor=color;
@@ -94,11 +94,10 @@ export function instruments(c,g,W,H,fps,objective=null,mission=null){
    else{c.beginPath();c.arc(px,py,size,0,Math.PI*2);c.fill();}
    c.shadowBlur=3;
   };
-  // Only the current step gets guidance blips/arrows on the radar:
-  // no airport, gate/tunnel or fuel markers before their turn.
+  // Radar guidance: enemies + the one objective only. Gates/bridges are
+  // bonus and never get a blip or arrow (Omid 2026-12-28).
   const inMission=!!(mission&&mission.phase==='mission');
   const wantsFuel=inMission&&mission.def?.events?.includes('fuel');
-  const wantsBridge=inMission&&mission.def?.events?.includes('bridge')&&!mission.def?.events?.includes('hit');
   let nearestObj=null,nearestDist=Infinity;
   for(const o of g.objects||[]){
    if(o.dead||o.passed)continue;
@@ -108,9 +107,7 @@ export function instruments(c,g,W,H,fps,objective=null,mission=null){
     plot(o.x,o.d,'#5dffcf',pulse,true,false);
     if(wantsFuel){const dist=Math.hypot(o.x-g.x,o.d-g.z);if(dist<nearestDist){nearestDist=dist;nearestObj={x:o.x,z:o.d,color:'#5dffcf'};}}
    }else if(o.type==='bridge'){
-    if(!wantsBridge)continue;
-    plot(o.x,o.d,'#ffe066',4,true,false);
-    if(wantsBridge){const dist=Math.hypot(o.x-g.x,o.d-g.z);if(dist<nearestDist){nearestDist=dist;nearestObj={x:o.x,z:o.d,color:'#ffe066'};}}
+    continue; // bonus only: no radar blip, no arrow
    }else{
     plot(o.x,o.d,o.type==='boss'?'#ff5f4a':'#ffb35c',o.type==='boss'?4.4:2.8,false,o.type==='boss');
    }

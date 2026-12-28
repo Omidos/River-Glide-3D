@@ -32,8 +32,14 @@ try{
  for(const h of [-2,0,2,12,30,85])for(const x of [-100,0,150])assert(terrainRGB(x,12,h,.7).every(n=>Number.isFinite(n)&&n>=0&&n<=255));
  assert(forestCoverage(2,3)>=0&&forestCoverage(2,3)<=1);assert(slopeLight(0,0,0,0,4,4).light>.9);
  assert.equal(forestCardGeometry().index.count/3,4);report.scenarios.push('shared terrain palette, slope lighting and instanced foliage card geometry');
- const {bridgeParts,detailedPass,detailedLandmark}=await load('world-detail.js'),{passages,passBlocks}=await load('passes.js');
+ const {bridgeParts,detailedPass,detailedLandmark}=await load('world-detail.js'),{passages,passBlocks,checkPass}=await load('passes.js');
  const bp=bridgeParts(32,7.6);assert(bp.some(b=>b.y>6&&b.w>=7.6));assert(bp.filter(b=>b.r!==0).length>4);assert(!bp.some(b=>Math.abs(b.x)<.1&&b.y<5&&b.w>7));
+ { // Bonus fly-through still pays: enter a gate, exit the other side.
+  const gt=passages(0,142,40).find(p=>!p.tunnel);
+  const bg={x:gt.x,z:gt.z,y:Math.min(6,gt.top-2),bank:0,roll:0,yaw:0,bonus:0,events:[],lives:3,peace:false,crashTime:0,passage:null};
+  checkPass(bg,.016);bg.z=gt.z+gt.length/2+3;checkPass(bg,.016);
+  assert(bg.bonus>0&&bg.events.some(e=>e.type==='clear'),'gate fly-through pays bonus points');
+ }
  const gate=passages(0,142,40).find(p=>!p.tunnel);const detailed=detailedPass(gate,2);assert(detailed.length>passBlocks(gate).length);assert(detailed.some(b=>Math.abs(b.x-gate.x)>gate.width));assert(detailed.every(b=>[b.x,b.y,b.z,b.w,b.t,b.l].every(Number.isFinite)));assert(detailedLandmark({x:0,z:100,type:'port'},2).length>20);
  const {controlPose,vaporTrail}=await load('flight-detail.js');assert.equal(controlPose({bank:-.8,climb:0}).sprite,'-left');assert.equal(controlPose({bank:0,climb:1}).sprite,'-up');assert.equal(controlPose({bank:0,climb:0}).sprite,'');
  const plume=vaporTrail(),vg={free:true,scenerySeed:1,x:0,z:0,y:8,elapsed:0,bank:.8,yaw:0};for(let k=0;k<100;k++){vg.elapsed=k*.06;vg.z+=1;plume(vg,{rain:.4});}const trails=plume(vg);assert(trails.every(p=>p.length>8&&p.length<=43&&p.every(q=>q.a>0&&Number.isFinite(q.x))));vg.elapsed=0;assert(plume(vg).every(p=>p.length<=1));
@@ -88,12 +94,12 @@ try{
  for(let i=0;i<30;i++)assert.notEqual(landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:false}),'landed','no landing away from airport');
  let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:true});
  assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1).join(' ').includes('NÄSTA'));
- // Level 2 rebuilt: 3 rings in order -> tanker -> guided refuel.
+ // Level 2: straight to the tanker (rings are bonus, never required).
  m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);
- assert(objectiveLabel(m).includes('ringen 1/3'),'level 2 first step is ring 1');
- assert.equal(missionEvent(m,'ring'),null);assert(objectiveLabel(m).includes('ringen 2/3'));
- assert.equal(missionEvent(m,'ring'),null);
- assert.equal(missionEvent(m,'ring'),'done');assert.equal(m.phase,'refuel');
+ assert.equal(guidanceStep(m),'tanker','level 2 guides to tanker only');
+ assert(objectiveLabel(m).includes('tankflyget'),'level 2 objective is the tanker');
+ assert.equal(missionEvent(m,'ring'),null);assert.equal(m.progress,0,'ring never counts');
+ assert.equal(missionEvent(m,'tanker'),'done');assert.equal(m.phase,'refuel');
  assert(objectiveLabel(m).includes('tankern'),'refuel step names the tanker');
  for(let i=0;i<40;i++)assert.notEqual(landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0,nearTanker:false}),'landed','no refuel away from tanker');
  r=null;for(let i=0;i<40&&r!=='landed';i++)r=landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0,nearTanker:true});
@@ -103,8 +109,8 @@ try{
   assert(objectiveLabel(mm).length>5,'level '+lv+' objective at briefing');
   startMission(mm);takeoffSample(mm,3.1);assert(objectiveLabel(mm).length>5,'level '+lv+' objective in mission');}
  // Guidance sequencing: only the current step may show an arrow/marker.
- // No airport before the objective is done, no tanker before the rings,
- // no gate/tunnel arrow while enemies are the step, nothing in briefing.
+ // No airport before the objective is done, nothing in briefing, and
+ // gates/rings/bridges NEVER get guidance (bonus only, Omid 2026-12-28).
  for(let lv=1;lv<=12;lv++){
   const mm=createMission(lv,0);
   assert.equal(guidanceStep(mm),'none','level '+lv+': no marker in briefing');
@@ -112,10 +118,14 @@ try{
   takeoffSample(mm,3.1);
   const step=guidanceStep(mm);
   assert.notEqual(step,'airport','level '+lv+': airport arrow hidden during mission');
-  if(mm.def.events.includes('ring'))assert.equal(step,'ring','level '+lv+': rings first, tanker later');
-  else if(mm.def.events.includes('tanker'))assert.equal(step,'tanker','level '+lv+': tanker is the step');
-  else if(mm.def.events.includes('hit'))assert.equal(step,'enemies','level '+lv+': enemies before gates/airport');
-  else assert.equal(step,'gates','level '+lv+': gates are the step');
+  assert(step!=='gates'&&step!=='ring','level '+lv+': gates/rings never guided');
+  if(mm.def.events.includes('tanker'))assert.equal(step,'tanker','level '+lv+': tanker is the step');
+  else assert.equal(step,'enemies','level '+lv+': only the enemy is guided');
+  // Bonus events never progress or complete any level.
+  for(const ev of ['bridge','clear','ring']){assert.equal(missionEvent(mm,ev),null,'level '+lv+': '+ev+' is bonus only');}
+  assert.equal(mm.progress,0,'level '+lv+': bonus never counts toward goal');
+  assert(!/port|ring|bro/i.test(objectiveLabel(mm)),'level '+lv+': HUD never steers to a gate');
+  assert(!/portar|ringar|broar/i.test(mm.def.brief),'level '+lv+': briefing never requires gates');
   // Finish the objective -> only then airport (or tanker) guidance.
   mm.progress=mm.def.goal-1;
   const ev=mm.def.events[0];
@@ -126,10 +136,13 @@ try{
  const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
  assert(!gameSrc.includes('objectiveTarget()||airport'),'radar never falls back to airport');
  assert(gameSrc.includes("beam.visible=!!landing")&&gameSrc.includes("ring.visible=!!landing"),'airport beacon+ring only in landing');
- assert(gameSrc.includes("r.group.visible=!!active"),'only active ring visible');
  assert(gameSrc.includes("tanker.group.visible=guidanceStep(mission)==='tanker'"),'tanker hidden until its step');
- report.scenarios.push('guidance sequencing: current step only, airport/tanker/gates never leak early (all 12 levels)');
- report.scenarios.push('guidance: every level has story + one objective label from start; level 2 rings in order -> tanker -> refuel only near tanker');
+ assert(!gameSrc.includes("label:'Port'")&&!gameSrc.includes("step==='gates'")&&!gameSrc.includes("step==='ring'"),'no gate/ring marker ever');
+ const cockpitSrc=fs.readFileSync(path.join(root,'src/cockpit.js'),'utf8');
+ assert(!cockpitSrc.includes('wantsBridge'),'no bridge radar blip/arrow');
+ report.scenarios.push('guidance sequencing: current step only, airport/tanker never leak early (all 12 levels)');
+ report.scenarios.push('gates/rings/bridges are bonus only: no marker/arrow/radar/HUD, never required, bonus points on fly-through');
+ report.scenarios.push('guidance: every level has story + one objective label from start; level 2 tanker -> refuel only near tanker');
  m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),'done');
  // autosave round-trip + death keeps same level
  const mem={v:null,getItem(){return this.v},setItem(k,v){this.v=v}};
