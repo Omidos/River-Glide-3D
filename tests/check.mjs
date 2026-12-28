@@ -147,13 +147,30 @@ try{
   assert(checked>50,'props inspected around airfield: '+checked);
  }
  report.scenarios.push('fixed airfields: same place whole level, terrain flattened in ellipse, approach corridor capped, no props inside field, carrier sea clear');
- const {introPhase,INTRO_SECONDS,hasSeenIntro,markIntroSeen}=await load('intro.js');
- assert.equal(introPhase(0),'raid');assert.equal(introPhase(4.5),'amiga');assert.equal(introPhase(7.5),'wire');
- assert.equal(introPhase(11.5),'approach');assert.equal(introPhase(14.5),'title');assert.equal(introPhase(INTRO_SECONDS+1),'done');
- const introMem={v:{},getItem(k){return this.v[k]??null},setItem(k,v){this.v[k]=v}};
- assert.equal(hasSeenIntro(introMem),false,'first visit plays intro');
- markIntroSeen(introMem);assert.equal(hasSeenIntro(introMem),true,'returning visit skips intro, menu offers Se intro');
- report.scenarios.push('epic intro regi: top-down Atari river -> old 3D flat -> Matrix wireframe flyover/jerk-turn/return -> approach graphics ramp -> title, epic score, skippable, first-visit only + menu replay/restart');
+ // Wow opening replaces the intro film entirely (Omid 2026-12-28):
+ // game opens inside the hero scene, menu present, any press settles.
+ {
+  assert(!fs.existsSync(path.join(root,'src/intro.js')),'intro.js deleted');
+  const tpl=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
+  const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+  assert(!tpl.includes('watchIntro')&&!tpl.includes('Se intro'),'no Se intro in menu');
+  assert(!gameSrc.includes('playIntro')&&!gameSrc.includes('hasSeenIntro'),'no intro player in game');
+  assert(gameSrc.includes('heroBackdrop')&&gameSrc.includes('openingT'),'living hero-scene opening sweep');
+  assert(tpl.includes('#game.opening'),'opening title/menu styling');
+  // Houses/bridge/world upgrades are present in the detail generators.
+  const bp2=bridgeParts(32,7.6);
+  assert(bp2.some(b=>b.c===0xffc978),'bridge lamps');
+  assert(bp2.filter(b=>b.r!==0).length>10,'bridge stay cables + truss');
+  const pass2=detailedPass(gate,2);
+  assert(pass2.some(b=>b.c===0xffc978),'pass bridge lamps');
+  assert(pass2.some(b=>b.c===0xffb34d),'pylon beacon');
+  const village=detailedLandmark({x:3*21600-36,z:90,type:'city'},2);
+  assert(village.length>60,'terraced alpine village density: '+village.length);
+  assert(village.some(b=>b.c===0xffc978),'village warm windows');
+  const colored=houseInstances([{m:new T.Matrix4(),c:0xf2e6cf},{m:new T.Matrix4(),c:0xc98d64}]);
+  assert(colored.children[0].instanceColor,'house instance colours');
+ }
+ report.scenarios.push('wow opening: intro film deleted, opens in hero scene with menu, press settles; bridge lamps/stays/truss, terraced village, coloured houses');
  // Brake replaces roll; the loop maneuver is removed entirely (Omid 2026-12-27).
  {
   const a=startFlight('normal',1,false),b=startFlight('normal',1,false);
@@ -197,6 +214,19 @@ try{
  const {createBirds}=await load('film.js');const birds=createBirds(12);
  assert.equal(birds.points.geometry.attributes.position.count,12);
  report.scenarios.push('hero light rig: one sun drives sky/fog/clouds/water, Alps golden vs storm mission, volume cloud tiers, bird flock');
+ {
+  const {SOUND_PROFILES,rocketLaunch,gun}=await load('audio.js');
+  assert.equal(typeof rocketLaunch,'function');assert.equal(typeof gun,'function');
+  assert(SOUND_PROFILES.rocket.seconds>SOUND_PROFILES.cannon.seconds*8,'rocket whoosh far longer than cannon crack');
+  assert.notEqual(SOUND_PROFILES.rocket.filter,SOUND_PROFILES.cannon.filter);
+  assert.notEqual(SOUND_PROFILES.rocket.kind,SOUND_PROFILES.cannon.kind);
+  const gameSrc=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+  assert(gameSrc.includes("e.type==='rocket')rocketLaunch()"),'rocket event uses rocket sound');
+  assert(!gameSrc.includes("e.type==='rocket')gun"),'rocket must not reuse cannon sound');
+  const tpl=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
+  assert(tpl.includes('max-height:54dvh'),'compact mobile mission panel');
+ }
+ report.scenarios.push('cannon crack vs rocket whoosh-roar distinct profiles/functions; compact mobile briefing');
  report.scenarios.push('brake replaces roll (button+speed), loop maneuver/bonus/sting/help removed, hold pitch-up = plain climb');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

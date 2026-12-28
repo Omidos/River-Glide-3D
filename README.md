@@ -12,10 +12,10 @@ A Swedish-language open-world flying and combat game built with **Three.js (WebG
 
 - **12-level campaign** (`src/missions.js`): briefing → start → mission → landing / aerial refueling / aircraft carrier landing → debrief & automatic save (`localStorage`).
 - **6 distinct regions & real DEM terrain**: Floddalen, Stilla havet, Nattattack (city), Alperna (real Matterhorn/Zermatt DEM via AWS Terrain Tiles, `src/dem-alps.js`), Arktis, and Öknen.
-- **Epic skippable intro** (`src/intro.js`): top-down Atari river → old flat-polygon 3D → Matrix-style green wireframe flyover with quantized jerk turn → approach graphics ramp to modern lighting & bloom → **RIVER GLIDE 3D** title reveal with procedural Web Audio bass/drums/synth/lead score.
+- **Wow opening, no intro film**: the game opens inside the real 3D hero scene — golden Alps, low sweep over the valley, plane crossing the camera with afterburner, title and menu already present; any press settles the sweep.
 - **Real landing phase**: runway, markings, approach/edge lights, tower/hangars, marker with name & distance, automatic gear at low altitude, subtle assist when slowing down, and no enemies once objectives are complete.
 - **Minimal HUD**: rotating radar top-left with discreet `SPD` / `ALT` right below; full unobstructed sightline in the center.
-- **Main menu**: *Fortsätt / Starta*, *Börja om*, *Se intro*, *Inställningar*.
+- **Main menu**: *Fortsätt / Starta*, *Börja om*, *Inställningar*.
 
 ## Controls
 
@@ -41,7 +41,7 @@ Open **index.html** in a modern WebGL2-capable browser (with `assets/` alongside
 # Rebuild index.html from src/
 python3 tools/build.py
 
-# Run syntax, GLB bounds, campaign, DEM, intro & Governor tests
+# Run syntax, GLB bounds, campaign, DEM, opening & Governor tests
 node tests/check.mjs
 
 # Preview locally

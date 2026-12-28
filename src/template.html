@@ -100,6 +100,16 @@
 #game.playing .combat{top:68px}
 @media(pointer:coarse){#game.playing footer{display:none}}
 </style>
+<style>
+/* Wow opening: no film — the real 3D hero scene is the first impression. */
+#game.opening .overlay{background:linear-gradient(90deg,#010e07d9,#05170966 34%,transparent 72%),linear-gradient(0deg,#09263140,transparent 45%)}
+#game.opening .panel{background:linear-gradient(145deg,#021809b8,#02180970);backdrop-filter:blur(5px)}
+#game.opening .panel h1{font-size:clamp(38px,5.4vw,64px);text-shadow:0 3px 24px #000c,0 0 34px #ffd47855;animation:rgTitle 1.6s ease-out both}
+#game.opening .panel #mainMenu{animation:rgMenu 1.1s .35s ease-out both}
+@keyframes rgTitle{from{opacity:0;transform:translateY(14px);letter-spacing:-.01em}to{opacity:1;transform:none}}
+@keyframes rgMenu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#game.opening .panel h1,#game.opening .panel #mainMenu{animation:none}}
+</style>
 <style>:root{--lime:#a4ffac;--amber:#ffd478;--ink:#091910;--rule:1px solid #91ff9b38}
 #game,.panel,button,select,#config{font-family:"Lucida Console",Consolas,monospace}
 #game:not(.playing) :is(.top,.combat,.side-info,footer),#game.playing footer,#game.open .side-info{display:none}
@@ -154,7 +164,22 @@
 </style>
 <style>
 .boost-meter{display:flex;align-items:center;gap:7px;justify-content:flex-end;color:#ffd2a0;font-size:11px;white-space:nowrap}.boost-track{width:75px;height:7px;border-radius:4px;background:#172b35;border:1px solid #ffc79777;overflow:hidden}.boost-track i{height:100%;display:block;background:linear-gradient(90deg,#657dff,#ef9a5d);width:100%;transition:width .1s}.boosting .boost-track i{background:linear-gradient(90deg,#ff784a,#ffdfa4);box-shadow:0 0 8px #ffae5b}.rocket-meter{color:#c6e8ff;font-size:11px}.touch .flight-actions{display:grid;grid-template-columns:repeat(2,clamp(44px,13vmin,60px));gap:7px;align-items:center}.touch .flight-actions button{width:100%;height:clamp(44px,13vmin,60px);border-radius:11px}.touch .flight-actions .fire{border-radius:50%;height:clamp(44px,13vmin,60px)}.touch .boost-touch{color:#ffd2a0;border-color:#ffc797aa;background:#453128bd}.touch .rocket-touch{color:#b9e2ff;border-color:#a6d9ffaa;background:#142c4cbf}.rocket-cooling .rocket-touch{opacity:.55}.boosting .boost-touch{background:#ff985b;color:#172237}.touch .flight-actions svg{width:24px;height:24px}@media(max-width:600px){.boost-meter,.rocket-meter{font-size:10px}.boost-track{width:57px}}
-</style><style>#game.playing .metrics{position:absolute;left:158px;top:14px}#game.playing .actions{position:absolute;right:18px;top:14px}@media(max-width:600px){#game.playing .metrics{left:128px;top:9px}}</style></head>
+</style><style>#game.playing .metrics{position:absolute;left:158px;top:14px}#game.playing .actions{position:absolute;right:18px;top:14px}@media(max-width:600px){#game.playing .metrics{left:128px;top:9px}}</style><style>
+/* Compact mission presentation on mobile: small panel, world stays visible. */
+@media(max-width:640px){
+ #game .overlay{padding:12px 10px;align-items:end;background:linear-gradient(0deg,#010e07d9,#05170955 42%,transparent 68%)}
+ #game .panel{width:100%;max-height:54dvh;padding:12px 14px;background:#021809c9}
+ #game .panel h1{font-size:28px;margin:0 0 2px}
+ #game .panel p{font-size:13px;margin:2px 0}
+ #game .panel #briefing{font-size:12.5px!important;line-height:1.45!important;margin:6px 0 8px!important}
+ #game .panel .mode{margin:6px 0;font-size:13px}
+ #game .primary{min-height:50px;font-size:16px}
+ #game .menu-btn,#game #tune{min-height:40px;padding:6px}
+ #game .panel .mode{display:none}
+ #game #notice{font-size:12.5px;max-width:88vw;white-space:normal;text-align:center;padding:7px 12px}
+}
+</style>
+</head>
 <body>
 <main id="game">
   <div id="viewport" aria-label="River Glide 3D, spelområde" tabindex="0"></div>
@@ -184,10 +209,7 @@
       <button id="newFlight" hidden>Ny flygning</button>
       <nav id="mainMenu" aria-label="Huvudmeny" style="display:grid;gap:6px">
         <button id="start" class="primary" disabled>Laddar spelet…</button>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          <button id="restartCampaign" class="menu-btn" title="Börja om kampanjen från nivå 1, med intro">↺ Börja om</button>
-          <button id="watchIntro" class="menu-btn" title="Se introt igen utan att förlora sparade framsteg">🎬 Se intro</button>
-        </div>
+        <button id="restartCampaign" class="menu-btn" title="Börja om kampanjen från nivå 1">↺ Börja om</button>
         <button id="tune">⚙ Inställningar</button>
       </nav>
       <div class="mode"><label for="difficulty">Tempo</label><select id="difficulty"><option value="relaxed">Lugnt</option><option value="normal">Normalt</option><option value="fast">Snabbt</option></select></div>

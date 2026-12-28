@@ -33,9 +33,17 @@ export function bridgeParts(width,gap){
   }
   box(tower,7.67,0,1.18,.52,2.75,edge);
   box(tower,4.0,0,.24,.20,2.4,steel);
+  // Stay cables from tower crown down to deck, lamps along the rail.
+  for(const z of [-1.12,1.12]){
+   for(let n=1;n<=3;n++)beam(tower,7.3,tower+sign*n*2.6,1.45,z,.055,0x3d4c52);
+   for(let u=a+1.2;u<b;u+=3.4){box(sign*u,1.78,z,.09,.62,.09,steel);box(sign*u,2.14,z,.30,.16,.30,0xffc978);}
+  }
+  for(let u=a+.8;u<b;u+=2.2)beam(sign*u,.62,-1.28,sign*(u+2.2),1.18,-1.28,.09,steel);
  }
  const span=gap+1.3;
  box(0,top,0,span,.40,2.50,steel);box(0,top+.24,0,span,.10,2.29,road);
+ for(const z of [-1.12,1.12])for(let x=-span/2+1;x<span/2;x+=3.2){box(x,top+.62,z,.09,.7,.09,steel);box(x,top+1.02,z,.30,.16,.30,0xffc978);}
+ for(let x=-span/2+.7;x<span/2;x+=1.4)box(x,top-.28,0,.55,.16,2.52,(Math.round(x*2)%2)?0xd8b13c:0x2e3a40);
  for(const z of [-1.10,1.10]){
   box(0,top+1.05,z,span,.19,.19,edge);
   const n=Math.max(2,Math.ceil(span/1.5));for(let i=0;i<n;i++){
@@ -59,11 +67,30 @@ export function detailedLandmark(o,quality=2){
   add(-12,8,h+.1,7,3.1,4,0x96948a);add(-12,8,h+3.2,7.25,.25,4.25,0x576a75);
   add(-14,0,h+3.8,1.4,.75,1.35,0xc0ad68);add(-14,0,h+5.25,1.6,.35,1.42,0x596a70);
   for(let i=0;i<3;i++){add(-10+i*1.35,7.7,h+.15,.8,2.45,.12,0x434d52);add(-10+i*1.35,7.55,h+2.6,.9,.13,.22,0xc2b7a3)}
-  for(let i=0;i<5;i++)add(-8-i*1.45,-1.2,h+.65,.12,.43,.12,0xd5ad57);
+  for(let i=0;i<5;i++)add(-8-i*1.45,-1.2,h+.65,.12,.43,.12,0xd5ad57);for(let i=0;i<6;i++){add(-14+i*2.8,-2.6,h+.2,.14,2.6,.14,0x465954);add(-14+i*2.8,-2.6,h+2.9,.42,.3,.42,0xffc978);}
  }else if(o.type==='city'){
   if(region===2){
    for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){const a=i*6.6,b=j*7.5,y=elevation(o.x+a,o.z+b);if(y<0||i===0||j===0)continue;const t=7+hash(i*41+j*97)*15;add(a,b,y,4.7,t,4.9,0x405763);add(a,b,y+t,4.9,.35,5.1,0x81929b);if((i+j)%3===0)add(a,b,y+t+.35,1.3,1.6,1.4,0x617981);for(let r=1;r<Math.min(11,Math.floor(t/2));r+=(quality===0?3:quality===1?2:1))for(let col=quality===0?0:-1;col<=(quality===0?0:1);col++)add(a+col*1.25,b-2.47,y+r*2, .70,.67,.085,hash(i*72+j*19+r*5+col)>.45?0xffd08d:0x537a91);}
    for(let n=-2;n<=2;n++){const a=n*7,y=Math.max(.08,elevation(o.x+a,o.z));add(a,0,y+.04,6.7,.09,2.1,0x354249);add(0,n*8,Math.max(.08,elevation(o.x,o.z+n*8))+.04,2.2,.09,7.9,0x354249);}
+  }
+  if(region!==2){
+   // Terraced village spilling down the slope: varied houses, roofs,
+   // warm window bands, a church tower as the vertical accent.
+   const pal=[0xf2e6cf,0xe3c298,0xd9b48c,0xefe9dc,0xc98d64,0xb98a5e],roofPal=[0x6e4a33,0x7c4a34,0xa45d3f,0x5d4030];
+   const count=quality===0?14:quality===1?24:36;
+   for(let n=0;n<count;n++){
+    const a=(hash(n*37+o.x)-.5)*44,b=(hash(n*53+o.z)-.5)*40,y=elevation(o.x+a,o.z+b);
+    if(y<.3||Math.abs(a)<9&&Math.abs(b)<8)continue;
+    const w=2.6+hash(n*7)*1.8,t=1.8+hash(n*11)*2.6;
+    add(a,b,y-.4,w,t,w*.92,pal[n%pal.length]);
+    add(a,b,y+t-.4,w*1.16,.85,w*1.07,roofPal[n%roofPal.length]);add(a,b,y+t+.45,w*.62,.5,w*.58,roofPal[(n+1)%roofPal.length]);
+    if(quality>=1)for(const wx of[-.55,.55])add(a+wx*w*.5,b-w*.47,y+t*.35,.5,.55,.09,hash(n*13+wx)>.4?0xffc978:0x39505e);
+   }
+   const cy=Math.max(0,elevation(o.x+7,o.z+6));
+   add(7,6,cy-.4,3.4,3.2,6.5,0xe9dcc2);add(7,6,cy+2.8,3.8,.6,6.9,0x6e4a33);
+   add(7,2.6,cy-.4,2.0,8.5,2.0,0xf2e6cf);add(7,2.6,cy+8.1,2.5,1.6,2.5,0x8a5a3c);add(7,2.6,cy+9.7,.28,1.6,.28,0xd8b13c);
+   add(7,1.55,cy+5.6,.9,1.5,.1,0xffc978);
+   for(let n=-3;n<=3;n++)add(n*6.5,0,Math.max(.1,elevation(o.x+n*6.5,o.z))+.05,6.4,.1,2.4,0x4a4f4c);
   }
   for(const b of base.filter(b=>b.t>1.8)){
    const a=b.x-o.x,z=b.z-o.z;const windows=quality>1?3:2;
@@ -76,7 +103,7 @@ export function detailedLandmark(o,quality=2){
   }
  }else if(o.type==='resort'){
   // White villas, terracotta roofs, pier and huts in an island resort.
-  for(let i=-2;i<=2;i++){const a=i*4.3,b=3+Math.abs(i)*2.1,y=Math.max(0,elevation(o.x+a,o.z+b));add(a,b,y,3.8,1.9,3.4,0xead8b4);add(a,b,y+1.9,4.15,.42,3.75,0xa45d3f);add(a,b-1.74,y+.55,1.3,.8,.10,0x4a92a4)}
+  for(let i=-2;i<=2;i++){const a=i*4.3,b=3+Math.abs(i)*2.1,y=Math.max(0,elevation(o.x+a,o.z+b));add(a,b,y,3.8,1.9+Math.abs(i)*.3,3.4,[0xead8b4,0xf2e3c8,0xe3c298,0xefe9dc,0xdcc7a8][i+2]);add(a,b,y+1.9+Math.abs(i)*.3,4.15,.42,3.75,[0xa45d3f,0x8f4f38,0xb06a44,0x7c4a34,0xa45d3f][i+2]);add(a,b-1.74,y+.55,1.3,.8,.10,0x4a92a4);add(a+1.2,b-1.74,y+1.1,.55,.6,.1,0xffc978)}
   add(0,-6,.16,2.9,.45,10,0xb18a5a);for(let j=-4;j<=-1;j++)for(const p of [-1,1])add(p*1.1,j*2,-.8,.22,1.3,.22,0x897456);
  }else if(o.type==='airport'){
   const runway=Math.max(.15,h);add(0,0,runway,6.5,.20,45,0x3f4547);for(let j=-19;j<=19;j+=4)add(0,j,runway+.21,.16,.03,1.75,0xe5e7d5);
@@ -118,12 +145,16 @@ export function detailedPass(p,quality=2){
   for(const dz of [-l/2+.63,l/2-.63]){
    put(tower,roadY,dz,1.62,12.0,1.38,0x829193);
    put(tower,crown,dz,2.1,1.05,1.7,0xa3aca6);
-   for(const direction of [-1,1])for(let n=1;n<=(quality===0?2:3);n++){
-    const ax=tower,ay=crown-.2*n,bx=tower+direction*n*5.2,by=roadY+.2,dy=by-ay,dx=bx-ax;
-    put((ax+bx)/2,(ay+by)/2-.09,dz,Math.hypot(dx,dy),.17,.18,0x788b8d,Math.atan2(dy,dx));
+   for(const direction of [-1,1])for(let n=1;n<=(quality===0?2:quality===1?4:6);n++){
+    const ax=tower,ay=crown-.2*n,bx=tower+direction*n*4.4,by=roadY+.2,dy=by-ay,dx=bx-ax;
+    put((ax+bx)/2,(ay+by)/2-.09,dz,Math.hypot(dx,dy),.13,.14,0x54666e,Math.atan2(dy,dx));
    }
   }
   put(tower,crown-1.0,0,1.62,.68,l-.62,0x819493);put(tower,roadY+5.9,0,1.62,.65,l-.62,0x718486);
+  put(tower,crown+1.15,0,.5,.9,.5,0xffb34d); // aviation beacon on the crown
+  // Lamps + under-deck truss so the span reads as built, not a flat box.
+  for(let u=2;u<w;u+=6)for(const dz of [-l/2+.5,l/2-.5]){put(side*u,roadY+.15,dz,.16,1.7,.16,0x54666e);put(side*u,roadY+1.95,dz,.55,.28,.55,0xffc978);}
+  for(let u=0;u<w-4;u+=4)for(const dz of [-l/2+.18,l/2-.18])put(side*(u+2),t-.55,dz,4.6,.22,.22,0x5d6f74,side*.42);
   // More piers anchor the long approaches rather than leaving unsupported deck.
   for(const off of [h+13,w-4]){const u=side*off,y=Math.min(0,elevation(x+u,z));put(u,y-1,0,2.4,t-y+1,l*.83,0x8c999a);put(u,t-1.45,0,4.2,1.45,l,0x647b80);}
   for(const dz of [-l/2+.24,l/2-.24]){

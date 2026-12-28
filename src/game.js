@@ -37,7 +37,6 @@ import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingL
 import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
 import {audioEnabled,gun,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
-import {playIntro,hasSeenIntro} from "@@intro.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
 import {clamp,hash,riverCenter,riverWidth,banks,coastFactor,regionName,islandsForChunk,presets,createGame,stepGame} from "@@engine.js@@";
 const $=id=>document.getElementById(id);
@@ -96,15 +95,28 @@ async function poll(){
 const keys=new Set(), touchKeys=new Set(), heldPointers=new Map();
 let high=0;try{high=Number(localStorage.getItem('river-glide-3d-best'))||0;}catch{}
 let campaign=loadSave(localStorage);
+// Wow opening (Omid 2026-12-28): no intro film. The game opens inside the
+// real hero scene — golden Alps, low sweep over the valley water, his plane
+// crossing the camera with afterburner — menu already present, any press
+// settles the sweep. Reduced motion gets the living backdrop, no sweep.
+let openingT=0,openingFrozen=false;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function heroBackdrop(){
+ game=startFlight('relaxed',4,true);game.missionLevel=4;game.peace=true;
+ game.x=3*21600-62;game.z=18;game.yaw=.30; // valley mouth: village, water, Matterhorn ahead
+ game.speed=25;game.boostVisual=.9;game.bank=-.42;game.trail=-.42;game.climb=.12;
+ game.y=Math.max(14,elevation(game.x,game.z)+11);game.alt=11;camX=game.x;
+}
+function finishOpening(){openingT=Math.max(openingT,5);gameEl.classList.remove('opening');}
 function autosave(){storeSave(localStorage,campaign);}
 function showBriefing(level){
  campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
  clearAirport();clearGuide();mission=createMission(campaign.level,0);
- try{game=startFlight('relaxed',mission.def.stage+1,false);game.missionLevel=campaign.level;camX=riverCenter(game.d);ensureAirport();ensureGuide();}catch{}
+ try{if(!lan)heroBackdrop();ensureAirport();ensureGuide();}catch{}
  mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;
- $('headline').textContent='Nivå '+mission.level+' · '+mission.def.region;
- $('subtitle').textContent=mission.def.name;
- $('briefing').textContent=briefingLines(mission,campaign.completed).join('\n');
+ $('headline').innerHTML='River Glide<span>3D</span>';
+ $('subtitle').textContent='Nivå '+mission.level+' · '+mission.def.region+' — '+mission.def.name;
+ $('briefing').textContent=[mission.def.story,'🎯 '+mission.def.brief,(mission.def.finish==='carrier'?'🚢':mission.def.finish==='refuel'?'⛽':'🛬')+' '+mission.def.base+' · +'+mission.def.points+(innerWidth<640?'':' · '+mission.def.weather)].join('\n');
  $('results').hidden=true;$('start').textContent=(campaign.level>1||campaign.completed>0?'▶ Fortsätt — nivå '+campaign.level:'▶ Starta — nivå 1');$('pause').disabled=true;
 }
 function fireworks(){
@@ -652,7 +664,7 @@ function makeEnvironment(){
 }
 function init(){
  scene=new THREE.Scene();scene.background=color(0xb3d6c6);scene.fog=new THREE.FogExp2(0xb3d6c6,.009);
- camera=new THREE.PerspectiveCamera(62,1,.1,375);
+ camera=new THREE.PerspectiveCamera(62,1,.1,560);
  try{renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,stencil:false,depth:true,powerPreference:'high-performance'});}catch(e){fallback=true;renderer=softwareRenderer(view,camera,()=>game); console.info('WebGL saknas. Three.js perspektiv med CPU-rendering används.');}
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
@@ -660,7 +672,7 @@ function init(){
  hemi=new THREE.HemisphereLight(0xcfe6ff,0x4a6b4a,1.35);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xffe2ae,3.4);sun.position.set(-37,57,-63);scene.add(sun);
  rim=new THREE.DirectionalLight(0xbfe0ff,.85);rim.position.set(46,26,58);scene.add(rim);
- if(!fallback){updateClouds=createClouds(scene,THREE);updateHorizon=createHorizon(scene,THREE);skyMat=createSkyMaterial();skyMesh=new THREE.Mesh(new THREE.SphereGeometry(325,32,18),skyMat);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10;scene.add(skyMesh);}
+ if(!fallback){updateClouds=createClouds(scene,THREE);updateHorizon=createHorizon(scene,THREE);skyMat=createSkyMaterial();skyMesh=new THREE.Mesh(new THREE.SphereGeometry(470,32,18),skyMat);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10;scene.add(skyMesh);}
  if(!fallback){film=createFilm(renderer);dust=createDust();scene.add(dust.points);sunGlow=createSunGlow();scene.add(sunGlow.group);streaks=createSpeedStreaks();scene.add(streaks.lines);birds=createBirds();scene.add(birds.points);}
  rainCanvas=document.createElement('canvas');rainCanvas.className='weather-layer';rainCtx=rainCanvas.getContext('2d');view.append(rainCanvas);
  world=new THREE.Group();scene.add(world);
@@ -723,7 +735,7 @@ function render(dt){
  const w=weatherForGame(game),fog=fogColor(w),rig=lightRig(w);forestLighting(w);
  waterMat.uniforms.uTime.value=game.elapsed;waterMat.uniforms.uNight.value=w.night;waterMat.uniforms.uRain.value=w.rain;waterMat.uniforms.fogColor.value.copy(fog);for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])waterMat.uniforms[k].value=v;
  waterMat.uniforms.uSunDir.value.set(...rig.sun);waterMat.uniforms.uSunColor.value.setRGB(...rig.sunColor);waterMat.uniforms.uHorizon.value.setRGB(...rig.horizon);waterMat.uniforms.uZenith.value.setRGB(...rig.zenith);
- scene.fog.color.copy(fog);scene.background.copy(fog);scene.fog.density=(.0038+w.rain*.0065+w.night*.0018+w.dust*.004)*cfg.mist/100;terrainUniforms.uTime.value=game.elapsed;terrainUniforms.uCloudShadow.value=(1-w.night)*(1-w.rain*.75);waterMat.uniforms.uMist.value=cfg.mist/100;
+ scene.fog.color.copy(fog);scene.background.copy(fog);scene.fog.density=(.00255+w.rain*.0060+w.night*.0016+w.dust*.0038)*cfg.mist/100; // longer sight: world feels bigger, horizon still dissolvesterrainUniforms.uTime.value=game.elapsed;terrainUniforms.uCloudShadow.value=(1-w.night)*(1-w.rain*.75);waterMat.uniforms.uMist.value=cfg.mist/100;
  hemi.intensity=rig.hemiI;hemi.color.setRGB(...rig.hemiSky);hemi.groundColor.setRGB(...rig.hemiGround);
  if(scene.environment)scene.environmentIntensity=.55-w.night*.3-w.rain*.18;
  if(rim){rim.intensity=.95+w.dusk*.8+w.night*.35;rim.color.setRGB(1,.78,.58);}
@@ -745,7 +757,7 @@ function render(dt){
  }
  if(game.other){camX=(game.x+game.other.x)/2;const span=Math.abs(game.x-game.other.x)+8;
  const back=Math.max(21,span/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
- camera.position.set(camX,back*.78,back);camera.far=Math.max(375,back+320);camera.updateProjectionMatrix();}
+ camera.position.set(camX,back*.78,back);camera.far=Math.max(560,back+420);camera.updateProjectionMatrix();}
  if(!game.other)camera.position.set(camX,narrow?22:14.6+Math.sin(game.elapsed*.48)*.24,narrow?26:17.2);
  if(game.free){
   const back=Math.max(narrow?14:7.1,4.7/(.69*Math.tan(camera.fov*Math.PI/360)*camera.aspect))*cfg.zoom/100+Math.abs(game.trail)*1.25;
@@ -759,6 +771,13 @@ function render(dt){
   camera.lookAt(motion.lead,game.y+rise-(back+34)*.203+game.climb*4,-34);
  }else camera.lookAt(camX+.12*(riverCenter(game.d+44)-camX),0,-29);
  camera.rotateZ(motion.roll);
+ if(mode==='briefing'&&!lan&&game.free){
+  // Low sweep over the valley toward Matterhorn, easing into the menu view.
+  const t=reducedMotion?1:Math.min(1,openingT/5),e=1-Math.pow(1-t,3);
+  camera.fov=cfg.fov+7*(1-e);camera.updateProjectionMatrix();
+  camera.position.set(-8+10*e,game.y-4+6*e,13-8*e);
+  camera.lookAt(10,game.y+6-e*2,-80);camera.rotateZ(-.045*(1-e));
+ }
  updateHorizon?.(game,w,camera,fog);
  if(skyMesh){skyMesh.position.copy(camera.position);applyRigToSky(skyMat,rig,w);skyMat.uniforms.uTime.value=game.elapsed;skyMat.uniforms.uNight.value=w.night;skyMat.uniforms.uRain.value=w.rain;for(const [k,v] of [["uDusk",w.dusk],["uSnow",w.snow],["uDust",w.dust]])skyMat.uniforms[k].value=v;}
  aircraft.position.set(game.x,2.8,-(game.lead||0));
@@ -785,6 +804,18 @@ function render(dt){
   planeShadow.position.set(0,Math.max(0,elevation(game.x,game.z))+.14,.45);
   shieldRing.position.copy(aircraft.position);
  }
+ if(mode==='briefing'&&!lan&&game.free){
+  const t=reducedMotion?1:Math.min(1,openingT/5),e=1-Math.pow(1-t,2);
+  if(t<1){ // his plane crosses the camera, afterburner lit
+   aircraft.position.set(-15+29*e,game.y+.5+2.5*e,-30+15*e);
+   aircraft.rotation.set(-.06,-.85+.35*e,-.55+.25*e);aircraft.scale.setScalar(1.45);
+  }else{ // then a distant slow circle over the valley, world stays alive
+   const a=game.elapsed*.14;
+   aircraft.position.set(Math.sin(a)*34,game.y+9+Math.sin(game.elapsed*.5)*1.2,-62+Math.cos(a)*14);
+   aircraft.rotation.set(0,-a,-.38);
+  }
+  aircraft.visible=true;planeShadow.visible=false;shieldRing.visible=false;if(t>=1)aircraft.scale.setScalar(1);
+ }
  updateGuide();
  if(airport){const t=game.elapsed;const ring=airport.group.getObjectByName('beacon-ring');if(ring){const sc=1+.16*Math.sin(t*2.4);ring.scale.set(sc,sc,1);ring.material.opacity=.38+.22*Math.sin(t*2.4);}
   const beam=airport.group.getObjectByName('beacon');if(beam)beam.material.opacity=(mission&&mission.phase==='landing'?.16:.05)+.05*Math.sin(t*2.4);
@@ -795,7 +826,7 @@ function render(dt){
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
  if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
- if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,290);const glow=(.16+Math.max(0,w.dusk)*.8)*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.34;sunGlow.streak.material.opacity=glow*.16;} // tamed: sunset blew out yellow/pink
+ if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,410);const glow=(.16+Math.max(0,w.dusk)*.8)*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.34;sunGlow.streak.material.opacity=glow*.16;} // tamed: sunset blew out yellow/pink
  if(birds){birds.points.position.copy(camera.position);birds.points.rotation.y=yaw;birds.uniforms.uTime.value=game.elapsed;birds.uniforms.uPixelRatio.value=renderer.getPixelRatio();birds.uniforms.uAlpha.value=.75*(1-w.night*.7)*(1-w.rain*.6);birds.points.geometry.setDrawRange(0,[24,45,70,90,90][quality]);}
  if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=yaw;streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
@@ -929,7 +960,7 @@ function events(){
    if(cfg.vibrate)rumble.pulse(e,usingPad?pad:null,touchMode,performance.now());
   if(e.type==='locked')beep(800,.055,'sine',.032);
   if(e.type==='clear'){notice('✦  +'+e.points);beep(900,.13)}
-  if(e.type==='fire')gun(game.weapon>0);if(e.type==='rocket')gun(true);
+  if(e.type==='fire')gun(game.weapon>0);if(e.type==='rocket')rocketLaunch();
   if(e.type==='hit'){explosion(e.x,e.d,e.kind,e.y);boom(e.kind);}
   if(e.type==='fuel'){notice('Bränsle påfyllt +35%');beep(880,.2,'sine',.065);}
   if(e.type==='bridge'){notice('Bro passerad +150');beep(650,.13);}
@@ -978,11 +1009,18 @@ function startGame(){
  }
  if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice('🛫 Start från '+mission.def.base+' — '+mission.def.name);}view.focus({preventScroll:true});last=performance.now();
 }
+function real0(now){return last?Math.min(.12,Math.max(0,(now-last)/1000)):0}
 function frame(now){
  pollController();
- if(mode!=='play'&&now-restFrame<150){requestAnimationFrame(frame);return}
+ if(mode!=='play'&&mode!=='briefing'&&now-restFrame<150){requestAnimationFrame(frame);return}
  restFrame=now;
- if(mode==='ready'&&game.free)terrain();
+ if((mode==='ready'||mode==='briefing')&&game.free)terrain();
+ if(mode==='briefing'&&!lan&&game.free){
+  if(!openingFrozen)openingT+=real0(now);
+  game.elapsed+=real0(now);game.z+=real0(now)*6.5;game.yaw=.18+Math.sin(game.elapsed*.07)*.05;
+  game.y=Math.max(14,elevation(game.x,game.z)+11)+Math.sin(game.elapsed*.4)*.5;
+  if(openingT>=5)gameEl.classList.remove('opening');
+ }
  if(mode==='play'&&last&&debugQuality===null&&governor.sample((now-last)/1000,timer?.ms)){
    if(quality!==Math.min(governor.level,cfg.tier)||governor.drsChanged)applyQuality();
    $('zone').textContent=(fallback?'Canvas':'WebGL')+' · '+governor.fps+' FPS · '+tiers[quality]+' · '+Math.round(governor.drs*100)+'%';
@@ -1021,20 +1059,12 @@ function frame(now){
 }
 $('score').addEventListener('click',()=>{if(++egg.taps>=5)activateEgg();});
 $('start').addEventListener('click',startGame);
-let introPlaying=false;
-function showIntroThen(after){
- if(introPlaying)return;introPlaying=true;
- playIntro(gameEl,()=>{introPlaying=false;after();$('start').focus({preventScroll:true});});
-}
-$('watchIntro').addEventListener('click',()=>{
- const back=mode;
- showIntroThen(()=>{if(back==='pause')showMenu('pause');else showBriefing(campaign.level);});
-});
 $('restartCampaign').addEventListener('click',()=>{
- if(introPlaying||!confirm('Börja om från nivå 1? Sparade framsteg raderas.'))return;
- campaign=resetSave(localStorage);
- showIntroThen(()=>showBriefing(1));
-});$('pause').addEventListener('click',()=>{if(mode==='play')showMenu('pause')});
+ if(!confirm('Börja om från nivå 1? Sparade framsteg raderas.'))return;
+ campaign=resetSave(localStorage);openingT=0;gameEl.classList.add('opening');
+ showBriefing(1);$('start').focus({preventScroll:true});
+});
+for(const ev of ['pointerdown','keydown'])window.addEventListener(ev,()=>{if(mode==='briefing'&&openingT<5)finishOpening();},true);$('pause').addEventListener('click',()=>{if(mode==='play')showMenu('pause')});
 $('difficulty').addEventListener('change',()=>{if(mode!=='play'&&mode!=='pause'){$('speed').textContent=Math.round(presets[$('difficulty').value].initial*3.6);}});
 $('sound').addEventListener('click',()=>{soundOn=!soundOn;audioEnabled(soundOn);$('sound').textContent=soundOn?'♫':'♪';$('sound').style.opacity=soundOn?'1':'.62';$('sound').setAttribute('aria-label',soundOn?'Stäng av ljud':'Sätt på ljud');$('sound').title=soundOn?'Ljud på':'Ljud av';if(soundOn)beep();});$('sound').style.opacity='1';$('sound').textContent='♫';$('sound').setAttribute('aria-label','Stäng av ljud');$('sound').title='Ljud på';
 $('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await gameEl.requestFullscreen();}catch{notice('Helskärm stöds inte här');}});
@@ -1064,10 +1094,18 @@ for(const button of document.querySelectorAll('[data-key]')){
 }
 try{init();showBriefing(campaign.level);
  const qs=new URLSearchParams(location.search);
- if(hasSeenIntro(localStorage)&&!qs.has('intro'))$('start').focus({preventScroll:true});
- else showIntroThen(()=>showBriefing(campaign.level));
+ gameEl.classList.add('opening');$('start').focus({preventScroll:true});
  if(qs.has('quality')){debugQuality=Math.max(0,Math.min(4,Number(qs.get('quality'))||0));governor.level=debugQuality;governor.limit=debugQuality;cfg.tier=5;applyQuality();}
  if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG rings='+rings.length+' tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
+ if(qs.has('shot')){
+  const shot=qs.get('shot'),origin=3*21600;
+  if(shot==='meny'){openingT=2.3;openingFrozen=true;}
+  else{campaign.level=4;showBriefing(4);startGame();mission.phase='mission';
+   if(shot==='by'){game.x=origin-58;game.z=44;game.yaw=.34;game.y=elevation(game.x,game.z)+17;}
+   else if(shot==='bro'){game.x=origin-20;game.z=82;game.yaw=0;game.y=24;}
+   else if(shot==='varld'){game.x=origin-78;game.z=26;game.yaw=.30;game.y=58;}
+   game.alt=game.y-elevation(game.x,game.z);game.speed=18;terrain();}
+ }
  if(qs.has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
   if(airport){game.x=airport.x;game.z=airport.z-125;game.yaw=0;game.alt=14;game.y=airport.y+17;}}
 }catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}

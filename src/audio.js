@@ -65,8 +65,41 @@ export function gun(twin=false){
  if(!play(name,v)&&t>duckUntil){burst(.09,2400,v*.42);pulse(162,66,.12,'sine',v*.34);}
  if(twin)play(name==='cannon'?'cannon2':'cannon',v*.53,.045);
 }
+// Cannon vs rocket must never sound alike (Omid 2026-12-28): cannon is a
+// short dry crack; rocket is a launch whoosh + rising motor roar that
+// follows the missile away and fades. Profiles exported for tests.
+export const SOUND_PROFILES={
+ cannon:{kind:'crack',seconds:.09,filter:'lowpass-fall',pitch:'fall'},
+ rocket:{kind:'whoosh-roar',seconds:1.45,filter:'bandpass-rise',pitch:'rise-fall'},
+ rocketBoom:{kind:'deep-boom',seconds:.95,filter:'lowpass-fall',pitch:'fall'},
+};
+export function rocketLaunch(){
+ if(!enabled)return;const c=init();if(!c)return;priority(.5);
+ const t=c.currentTime;
+ // Whoosh: noise through a bandpass sweeping up as the missile leaves.
+ const src=c.createBufferSource();src.buffer=noise;src.loop=true;
+ const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
+ bp.frequency.setValueAtTime(320,t);bp.frequency.exponentialRampToValueAtTime(2600,t+.38);
+ bp.frequency.exponentialRampToValueAtTime(700,t+1.45);
+ const ng=c.createGain();ng.gain.setValueAtTime(.0001,t);
+ ng.gain.exponentialRampToValueAtTime(.5,t+.07);ng.gain.exponentialRampToValueAtTime(.34,t+.45);
+ ng.gain.exponentialRampToValueAtTime(.0001,t+1.45);
+ src.connect(bp).connect(ng).connect(master);src.start(t,Math.random()*.1);src.stop(t+1.5);
+ // Motor roar: saw pitch rises with acceleration, then falls away.
+ const osc=c.createOscillator();osc.type='sawtooth';
+ osc.frequency.setValueAtTime(72,t);osc.frequency.exponentialRampToValueAtTime(210,t+.5);
+ osc.frequency.exponentialRampToValueAtTime(58,t+1.45);
+ const og=c.createGain();og.gain.setValueAtTime(.0001,t);
+ og.gain.exponentialRampToValueAtTime(.20,t+.09);og.gain.exponentialRampToValueAtTime(.0001,t+1.45);
+ const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
+ osc.connect(lp).connect(og).connect(master);osc.start(t);osc.stop(t+1.5);
+ pulse(58,34,.5,'sine',.30); // launch thump, felt more than heard
+}
 export function splash(){burst(.15,2400,.095);pulse(240,70,.09,'sine',.04)}
 export function boom(kind){
+ if(kind==='rocket'){ // distinct deep missile explosion
+  priority(.8);burst(.95,1100,.62);burst(.5,2600,.20,.03);pulse(84,30,.9,'sine',.55);return;
+ }
  priority(kind==='boss'?1.25:.63);
  if(room.tunnel)play('impact',.42,.115);
  if(kind==='boss'||kind==='bridge')play('boat',.36,.16+Math.random()*.15);

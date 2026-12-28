@@ -108,7 +108,7 @@ export function createHorizon(scene,T){
  });
  const tint=new T.Color();let mountain=null;const textures=new Map(),loaded=new Set();
  for(const name of ['mountain-panorama','city-panorama','ice-panorama','desert-panorama']){const image=spriteAsset(name);if(!image)continue;const map=new T.TextureLoader().load(image,()=>loaded.add(name));map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;map.repeat.x=3;map.anisotropy=4;textures.set(name,map);}
- if(textures.size){mountain=new T.Mesh(new T.CylinderGeometry(294,294,154,128,1,true),new T.MeshBasicMaterial({map:textures.get('mountain-panorama'),side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.03,fog:false,opacity:.9}));mountain.visible=false;mountain.frustumCulled=false;mountain.renderOrder=-5;scene.add(mountain);}
+ if(textures.size){mountain=new T.Mesh(new T.CylinderGeometry(435,435,205,128,1,true),new T.MeshBasicMaterial({map:textures.get('mountain-panorama'),side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.03,fog:false,opacity:.9}));mountain.visible=false;mountain.frustumCulled=false;mountain.renderOrder=-5;scene.add(mountain);}
  return (g,w,camera,fog)=>{
   const region=g.free?regionIndex(g.x):stageAt(g.d),name=['mountain-panorama',null,'city-panorama','mountain-panorama','ice-panorama','desert-panorama'][region];
   if(region===1){if(mountain)mountain.visible=false;for(const m of ranges)m.visible=false;return;}
@@ -117,15 +117,15 @@ export function createHorizon(scene,T){
   if(mountain)mountain.visible=false;for(const m of ranges)m.visible=true;
   const [x,z,yaw]=origin(g);
   ranges.forEach((mesh,l)=>{
-   const p=mesh.geometry.attributes.position,colors=mesh.geometry.attributes.color,d=300-l*17;
+   const p=mesh.geometry.attributes.position,colors=mesh.geometry.attributes.color,d=445-l*26;
    for(let i=0;i<=n;i++){
     const a=2*Math.PI*i/n,u=Math.sin(a)*d,v=-Math.cos(a)*d;
     p.setXYZ(i*2,u,d*ridge(l,a,x,z,camera.position.y),v);
-    p.setXYZ(i*2+1,u,-130,v);const slope=ridge(l,a+.012,x,z,camera.position.y)-ridge(l,a-.012,x,z,camera.position.y),shade=1+Math.max(-.14,Math.min(.10,slope*1.9));colors.setXYZ(i*2,shade*.92,shade*.95,shade);colors.setXYZ(i*2+1,1.20,1.23,1.23);
+    p.setXYZ(i*2+1,u,-130,v);const slope=ridge(l,a+.012,x,z,camera.position.y)-ridge(l,a-.012,x,z,camera.position.y),shade=1+Math.max(-.18,Math.min(.16,slope*2.2)),snow=Math.max(0,Math.min(1,(ridge(l,a,x,z,camera.position.y)-.10)*7));colors.setXYZ(i*2,shade*(.92+.5*snow),shade*(.95+.45*snow),shade*(1+.42*snow));colors.setXYZ(i*2+1,1.20,1.23,1.23);
    }
    p.needsUpdate=true;colors.needsUpdate=true;
    mesh.rotation.y=yaw;mesh.position.copy(camera.position);
-   mesh.material.color.copy(fog).lerp(tint.set(0x1d4453),([.16,.34,.52][l])*(1-.55*w.rain)*(1-.5*w.night))
+   mesh.material.color.copy(fog).lerp(tint.set(0x1d4453),([.13,.30,.50][l])*(1-.55*w.rain)*(1-.5*w.night))
     .lerp(tint.set(0xcfe7ef),w.snow*.45);
   });
  };

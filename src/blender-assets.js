@@ -76,8 +76,10 @@ export function pineGeometry(q){
 }
 export function houseInstances(list){
  const base=model('house');if(!base)return null;
- const result=new T.Group();
+ const result=new T.Group(),col=new T.Color();
  for(const mesh of base.children){
-  const o=new T.InstancedMesh(mesh.geometry,mesh.material,list.length);list.forEach((v,k)=>o.setMatrixAt(k,v));o.castShadow=true;o.receiveShadow=true;result.add(o);
+  const o=new T.InstancedMesh(mesh.geometry,mesh.material,list.length);
+  list.forEach((v,k)=>{o.setMatrixAt(k,v.m||v);if(v.c)o.setColorAt(k,col.set(v.c));});
+  o.castShadow=true;o.receiveShadow=true;result.add(o);
  }return result;
 }
