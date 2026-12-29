@@ -31,8 +31,8 @@ export function cssColor(a,b,c,w){return 'rgb('+mixRGB(a,b,c,w).join(',')+')';}
 // z toward viewer; the game flies toward -z, so a sun ahead-left has
 // negative x and negative z). Colours are 0..1 triples.
 const RIGS={
- golden:{sun:[-.52,.34,-.78],sunColor:[1,.82,.58],sunI:3.6,hemiSky:[.62,.72,.88],hemiGround:[.42,.44,.36],hemiI:1.38,
-  horizon:[.98,.72,.46],zenith:[.06,.26,.52],fog:[.72,.76,.78],cloudLit:[1,.93,.84],cloudShade:[.52,.60,.72],exposure:1.12},
+ golden:{sun:[-.52,.30,-.78],sunColor:[1,.78,.50],sunI:3.9,hemiSky:[.55,.68,.88],hemiGround:[.38,.42,.32],hemiI:1.30,
+  horizon:[1.0,.66,.38],zenith:[.04,.22,.50],fog:[.68,.70,.72],cloudLit:[1,.92,.82],cloudShade:[.46,.56,.70],exposure:1.14},
  dusk:{sun:[-.58,.13,-.80],sunColor:[1,.55,.30],sunI:3.1,hemiSky:[.42,.48,.68],hemiGround:[.36,.32,.30],hemiI:1.18,
   horizon:[.96,.48,.26],zenith:[.10,.16,.36],fog:[.76,.60,.52],cloudLit:[1,.72,.52],cloudShade:[.38,.40,.56],exposure:1.10},
  night:{sun:[-.30,.42,-.86],sunColor:[.62,.76,1],sunI:.85,hemiSky:[.20,.28,.44],hemiGround:[.10,.12,.14],hemiI:.62,

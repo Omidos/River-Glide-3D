@@ -1,4 +1,7 @@
 import {local} from "@@flight.js@@";
+import {loadLang} from "@@i18n.js@@";
+const EN={'Styrning':'Controls','Kamera':'Camera','HUD & ljud':'HUD & sound','Grafik':'Graphics','Miljö':'Environment','Bildfilter':'Image filter','Styrspakens känslighet':'Stick sensitivity','Omvänd höjdled':'Invert pitch','Vibrationer':'Vibration','Kameraavstånd':'Camera distance','Synfält':'Field of view','Kameralutning':'Camera tilt','Flyginstrument':'Flight instruments','Ljusstyrka':'Brightness','Radarräckvidd':'Radar range','Visa FPS':'Show FPS','Ljudvolym':'Volume','Grafiknivå, max':'Graphics level, max','Renderingsskala':'Render scale','Dynamiska skuggor':'Dynamic shadows','Vattenreflektioner':'Water reflections','Moln på låg höjd':'Low clouds','Molnens täthet':'Cloud density','Atmosfärisk dimma':'Atmospheric fog','Kontrast':'Contrast','Färgmättnad':'Saturation','Bas':'Base','Mellan':'Medium','Hög':'High','Ultra':'Ultra','Max':'Max','Automatisk':'Automatic'};
+const L=x=>loadLang(localStorage)==='sv'?x:(EN[x]||x);
 const groups={
  'Styrning':[['stick','Styrspakens känslighet',100,40,160,'%'],['invert','Omvänd höjdled',false],['vibrate','Vibrationer',true]],
  'Kamera':[['zoom','Kameraavstånd',100,90,145,'%'],['fov','Synfält',62,55,85,'°'],['tilt','Kameralutning',100,0,150,'%'],['slow','Slow motion',true]],
@@ -22,15 +25,15 @@ export const cfg=settings(saved);
 export function setup(cpu,apply,stats){
  const menu=document.querySelector('#config'),nav=menu.querySelector('nav'),panel=menu.querySelector('section');
  function tab(name){
-  for(const item of nav.children)item.setAttribute('aria-pressed',item.textContent===name);
+  for(const item of nav.children)item.setAttribute('aria-pressed',item.textContent===L(name));
   panel.replaceChildren();
-  const heading=document.createElement('h2');heading.textContent=name;panel.append(heading);
+  const heading=document.createElement('h2');heading.textContent=L(name);panel.append(heading);
   for(const [key,title,d,min,max,unit,step=1] of groups[name]){
    if(cpu&&['shadow','mirror','mist'].includes(key))continue;
    const line=document.createElement('label'),out=document.createElement('output'),select=Array.isArray(min);
    const el=document.createElement(select?'select':'input');el.id='pref-'+key;
-   line.textContent=title;line.append(el,out);panel.append(line);
-   if(select)min.forEach((v,i)=>el.add(new Option(v,i)));
+   line.textContent=L(title);line.append(el,out);panel.append(line);
+   if(select)min.forEach((v,i)=>el.add(new Option(L(v),i)));
    else if(typeof d==='boolean'){el.type='checkbox';el.checked=cfg[key]}
    else{el.type='range';Object.assign(el,{min,max,step})}
    el.value=cfg[key];
@@ -49,7 +52,7 @@ export function setup(cpu,apply,stats){
   }
  }
  for(const name of Object.keys(groups)){
-  const b=document.createElement('button');b.textContent=name;b.onclick=()=>tab(name);nav.append(b);
+  const b=document.createElement('button');b.textContent=L(name);b.onclick=()=>tab(name);nav.append(b);
  }
  tab('Grafik');
  document.querySelector('#tune').onclick=()=>{menu.querySelector('small').textContent=stats();menu.showModal()};

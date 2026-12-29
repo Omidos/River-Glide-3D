@@ -189,16 +189,16 @@ function build(i,j,q,stage,m,data,detail){
   }
   // Field patches and power poles: scale cues that make the world feel
   // inhabited and bigger, for a handful of instanced boxes.
-  if(q>=1&&h>.6&&h<10&&hash(seed+53)>.92&&!inAirfieldClear(x,z,14)){
-   helper.position.set(x,h+.06,-z);helper.scale.set(10+hash(seed+54)*7,.08,7+hash(seed+55)*5);helper.rotation.set(0,seed,0);helper.updateMatrix();
-   roads.push({m:helper.matrix.clone(),c:[0x87a254,0xb3a05e,0x74975a,0xa08d63][a%4]});
+  if(q>=1&&h>.6&&h<7&&hash(seed+53)>.94&&!inAirfieldClear(x,z,14)){
+   helper.position.set(x,h-.12,-z);helper.scale.set(7+hash(seed+54)*5,.30,5+hash(seed+55)*4);helper.rotation.set(0,Math.round(seed*2)/2,0);helper.updateMatrix();
+   roads.push({m:helper.matrix.clone(),c:[0x6d8a4e,0x9a8a58,0x5f7f52,0x8a7a5c][a%4]});
   }
-  if(q>=2&&h>.6&&h<14&&hash(seed+57)>.965){
+  if(q>=2&&h>.6&&h<14&&hash(seed+57)>.978){
    for(let n=0;n<4;n++){
     const px=x+n*11,pz=z+n*3.5,ph=elevation(px,pz);if(ph<.4||inAirfieldClear(px,pz,3))continue;
-    helper.position.set(px,ph+2.6,-pz);helper.scale.set(.16,5.2,.16);helper.rotation.set(0,0,0);helper.updateMatrix();
+    helper.position.set(px,ph+2.1,-pz);helper.scale.set(.11,4.2,.11);helper.rotation.set(0,0,0);helper.updateMatrix();
     roads.push({m:helper.matrix.clone(),c:0x5d4a38});
-    helper.position.set(px,ph+5.0,-pz);helper.scale.set(2.2,.14,.14);helper.rotation.set(0,.31,0);helper.updateMatrix();
+    helper.position.set(px,ph+4.05,-pz);helper.scale.set(1.7,.10,.10);helper.rotation.set(0,.31,0);helper.updateMatrix();
     roads.push({m:helper.matrix.clone(),c:0x5d4a38});
    }
   }

@@ -17,9 +17,28 @@ export const LEVELS=[
  {stage:4,region:'Arktis',name:'Isfalken',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöstorm',threat:'Boss-esset Isfalken',story:'📻 Isfalken själv leder basen på isen. Sänk esset så faller basen.',brief:'1) Följ markören i snöstormen 🎯 2) Sänk Isfalken eller 5 mål 3) Landa på Nordhamnen 🛬',goal:5,points:1500,events:['hit'],bossInstant:true,finish:'land',wow:'Snöstormen sluter sig. Isfalken jagar dig — eller tvärtom.'},
  {stage:1,region:'Stilla havet',name:'Finalen: Hemkomst',base:'Hangarfartyget',callsign:'ESS 1',weather:'Solnedgång, klart',threat:'Skuggvingens sista ess över havet',story:'📻 Sista esset, sista solnedgången. Avsluta det — och kom hem till däcket.',brief:'1) Följ markören 🎯 2) Sänk esset eller 6 mål 3) Landa på hangarfartyget 🚢',goal:6,points:2000,events:['hit'],bossInstant:true,finish:'carrier',wow:'Sista uppdraget. Solnedgång, hav och ett däck som väntar.'},
 ];
-export const MISSIONS=LEVELS; // back-compat name
+export const MISSIONS=LEVELS;
+// English first (Omid 2026-12-29). Swedish defs above stay as the 'sv'
+// translation; these override text fields only, never logic.
+export const LEVELS_EN=[
+ {region:'River Valley',name:'First Intercept',base:'River Base',callsign:'HAWK 1',weather:'Day, clear',threat:'Unknown drones low over the river',story:'📻 Shadow Wing is sending drones over the river. You are HAWK 1 — the first line.',brief:'1) Follow the marker 🎯 2) Shoot down 3 drones 3) Land at River Base 🛬',wow:'Sun over the river valley — your first mission, pilot.'},
+ {region:'Calm Sea',name:'The Tanker Waits',base:'Tanker',callsign:'HAWK 2',weather:'Sunset, calm sea',threat:'No enemies — learn to refuel',story:'📻 Not enough fuel to get home. The tanker circles over the sea, waiting for you.',brief:'1) Follow the marker to the tanker ⛽ 2) Settle level behind it — refuelling is automatic',wow:'Golden sea and the tanker waiting for you.'},
+ {region:'Night Strike',name:'Neon Recon',base:'City Airport',callsign:'NIGHT OWL',weather:'Night, neon and fog',threat:'Recon — do not be seen',story:'📻 We need photos of Shadow Wing bases in the city. Fly to the three photo points, the camera does the rest.',brief:'1) Follow the marker 📸 2) Photograph 3 targets over the city 3) Land at City Airport 🛬',wow:'The city glows below you. Low, fast, silent.'},
+ {region:'The Alps',name:'Matterhorn Run',base:'Zermatt Valley Strip',callsign:'ALP HAWK',weather:'Clear, thin air',threat:'Boss ace Thunderwing patrols the valley',story:'📻 Thunderwing, Shadow Wing\'s ace, waits by the Matterhorn. This is personal now.',brief:'1) Follow the marker toward the Matterhorn 🎯 2) Down the boss or 5 targets 3) Land in the valley 🛬',wow:'The Matterhorn right ahead — real terrain, real wow.'},
+ {region:'Arctic',name:'Polar Patrol',base:'North Harbour',callsign:'ICE FALCON',weather:'Snow showers, ice wind',threat:'Radar on the ice — fly low',story:'📻 Shadow Wing radar sees everything high. Skim low over the ice fjord, under the radar, all the way.',brief:'1) Follow the marker low over the fjord 🌊 2) Stay under 22 m for 20 seconds 3) Land gently at North Harbour 🛬',wow:'Northern lights, ice and silence — until the radio crackles.'},
+ {region:'Desert',name:'Desert Storm: Canyon Sweep',base:'Desert Airfield',callsign:'SAND WOLF',weather:'Clear desert sky',threat:'Tight canyon, hard turns',story:'📻 The convoy goes through the canyon at dawn. Show the way through the rings — exact, low, fast.',brief:'1) Follow the marker ⭕ 2) Fly through 5 rings in the canyon 3) Land at Desert Airfield 🛬',wow:'Clear desert sky, the canyon below. No clouds — just rock and sun.'},
+ {region:'River Valley',name:'Dawn Raid',base:'River Base',callsign:'HAWK 1',weather:'Dawn, fog over the water',threat:'Fast targets in the fog',story:'📻 They come back at dawn, more than before. River Base trusts you.',brief:'1) Follow the marker in the fog 🎯 2) Shoot down 4 targets 3) Land at River Base 🛬',wow:'Fog lifts over the river and the targets come in low.'},
+ {region:'Calm Sea',name:'Formation over the Sea',base:'Carrier',callsign:'HAWK 2',weather:'Evening, waves',threat:'Wingman needs escort home',story:'📻 Your wingman is damaged and heading for the deck. Stay close the whole way — formation is protection.',brief:'1) Follow the marker ✈️ 2) Hold formation with your wingman for 18 seconds 3) Land on the carrier 🚢',wow:'The deck pitches below. Top Gun feeling, for real.'},
+ {region:'Night Strike',name:'Midnight Hammer',base:'City Airport',callsign:'HAMMER',weather:'Midnight, clear',threat:'Radar domes over downtown',story:'📻 Midnight. Radar covers downtown — slip between the domes to the point. Inside a zone, you are seen.',brief:'1) Follow the marker 📡 2) Reach the point outside the radar zones (red domes) 3) Land at City Airport 🛬',wow:'Midnight. The hammer falls — and you are the hammer.'},
+ {region:'The Alps',name:'Alpine Rescue',base:'Tanker',callsign:'ALP HAWK',weather:'Storm gusts in the valley',threat:'Not enough fuel to get home',story:'📻 Storm in the valley and the tank nearly empty. The tanker waits above the clouds — reach it.',brief:'1) Follow the marker to the tanker ⛽ 2) Settle level behind it — refuelling is automatic',wow:'Storm in the Alps and the tanker waiting above the clouds.'},
+ {region:'Arctic',name:'Ice Falcon',base:'North Harbour',callsign:'ICE FALCON',weather:'Snowstorm',threat:'Boss ace Ice Falcon',story:'📻 Ice Falcon himself leads the ice base. Down the ace and the base falls.',brief:'1) Follow the marker in the snowstorm 🎯 2) Down Ice Falcon or 5 targets 3) Land at North Harbour 🛬',wow:'The snowstorm closes in. Ice Falcon hunts you — or the other way round.'},
+ {region:'Calm Sea',name:'Finale: Homecoming',base:'Carrier',callsign:'ACE 1',weather:'Sunset, clear',threat:'Shadow Wing\'s last ace over the sea',story:'📻 Last ace, last sunset. Finish it — and come home to the deck.',brief:'1) Follow the marker 🎯 2) Down the ace or 6 targets 3) Land on the carrier 🚢',wow:'Last mission. Sunset, sea and a deck waiting.'},
+];
+export function levelDef(m,lang){return lang==='sv'?m.def:{...m.def,...LEVELS_EN[m.index]};}
+export const RANKS_EN=['Cadet','Ensign','Lieutenant','Captain','Major','Colonel','Ace'];
+ // back-compat name
 export const RANKS=['Kadett','Fänrik','Löjtnant','Kapten','Major','Överste','Ess'];
-export const rankFor=completed=>RANKS[Math.min(RANKS.length-1,Math.floor(Math.max(0,completed||0)/2))];
+export const rankFor=(completed,lang)=> (lang==='sv'?RANKS:RANKS_EN)[Math.min(RANKS.length-1,Math.floor(Math.max(0,completed||0)/2))];
 export function loadSave(storage){
  try{const s=JSON.parse(storage?.getItem(SAVE_KEY)||'null');
   if(s&&Number.isFinite(s.level))return {level:Math.max(1,Math.min(LEVELS.length,s.level|0)),completed:Math.max(0,s.completed|0),score:Math.max(0,s.score|0),done:!!s.done};
@@ -39,28 +58,38 @@ export function createMission(level=1,startDistance=0){
   phase:'briefing',phaseT:0,landingT:0,grade:null,landed:false,gear:false,crashed:false,refuelT:0,objIndex:0,objT:0};
 }
 export function startMission(m){if(m&&m.phase==='briefing'){m.phase='takeoff';m.phaseT=0;}return m;}
-export function missionBriefing(m){return '✈ NIVÅ '+m.level+' · '+m.def.callsign+' · '+m.def.region+': '+m.def.name+' — '+m.def.brief;}
-export function briefingLines(m,completed=0){
+export function missionBriefing(m,lang='en'){const d=levelDef(m,lang);return lang==='sv'
+ ?'✈ NIVÅ '+m.level+' · '+d.callsign+' · '+d.region+': '+d.name+' — '+d.brief
+ :'✈ LEVEL '+m.level+' · '+d.callsign+' · '+d.region+': '+d.name+' — '+d.brief;}
+export function briefingLines(m,completed=0,lang='en'){
+ const d=levelDef(m,lang),sv=lang==='sv';
  return [
-  m.def.story,
-  m.def.wow,
-  'UPPDRAG: '+m.def.name+' ('+m.def.region+')',
-  'Anropssignal: '+m.def.callsign+' · Start: '+m.def.base,
-  'Väder: '+m.def.weather,
-  'Hot: '+m.def.threat,
-  'Mål: '+m.def.brief,
-  'Avslut: '+(m.def.finish==='carrier'?'Landning på hangarfartyg':m.def.finish==='refuel'?'Lufttankning':'Landning')+' · Belöning: +'+m.def.points,
-  'Rang: '+rankFor(completed)+' ('+completed+' uppdrag klara) · Sparas automatiskt',
+  d.story,
+  d.wow,
+  (sv?'UPPDRAG: ':'MISSION: ')+d.name+' ('+d.region+')',
+  (sv?'Anropssignal: ':'Callsign: ')+d.callsign+' · '+(sv?'Start: ':'Start: ')+d.base,
+  (sv?'Väder: ':'Weather: ')+d.weather,
+  (sv?'Hot: ':'Threat: ')+d.threat,
+  (sv?'Mål: ':'Goal: ')+d.brief,
+  (sv?'Avslut: ':'Finish: ')+(d.finish==='carrier'?(sv?'Landning på hangarfartyg':'Carrier landing'):d.finish==='refuel'?(sv?'Lufttankning':'Air refuelling'):(sv?'Landning':'Landing'))+' · '+(sv?'Belöning: ':'Reward: ')+'+'+d.points,
+  (sv?'Rang: ':'Rank: ')+rankFor(completed,lang)+' ('+completed+(sv?' uppdrag klara) · Sparas automatiskt':' missions done) · Autosaved'),
  ];
 }
-export function debriefLines(m,completed=0){
- const next=LEVELS[m.level]; // level is 1-based; next def or undefined
+export function debriefLines(m,completed=0,lang='en'){
+ const d=levelDef(m,lang),sv=lang==='sv';
+ const next=LEVELS[m.level];
+ const nextName=next?(sv?next:{...next,...LEVELS_EN[m.level]}):null;
  return [
-  'UPPDRAG KLART: '+m.def.name+' +'+m.def.points,
-  m.grade?('Landning '+m.grade.grade+' — '+m.grade.label+' (+'+m.grade.points+')'):'Lufttankning klar — snyggt kopplat!',
-  'Rang: '+rankFor(completed)+' ('+completed+' uppdrag klara)',
-  next?('NÄSTA: Nivå '+(m.level+1)+' · '+next.region+': '+next.name+'\n'+next.story):'Du har klarat alla 12 nivåer, Ess! 🏆',
+  (sv?'UPPDRAG KLART: ':'MISSION COMPLETE: ')+d.name+' +'+d.points,
+  m.grade?((sv?'Landning ':'Landing ')+m.grade.grade+' — '+landingLabel(m.grade.grade,lang)+' (+'+m.grade.points+')'):(sv?'Lufttankning klar — snyggt kopplat!':'Refuelling done — smooth hookup!'),
+  (sv?'Rang: ':'Rank: ')+rankFor(completed,lang)+' ('+completed+(sv?' uppdrag klara)':' missions done)'),
+  nextName?((sv?'NÄSTA: Nivå ':'NEXT: Level ')+(m.level+1)+' · '+nextName.region+': '+nextName.name+'\n'+nextName.story):(sv?'Du har klarat alla 12 nivåer, Ess! 🏆':'You cleared all 12 levels, Ace! 🏆'),
  ];
+}
+export function landingLabel(grade,lang='en'){
+ const en={S:'Perfect landing — carrier style!',A:'Soft and safe landing',B:'Good landing',C:'Hard landing, the plane holds',D:'Bumpy homecoming — practise more'};
+ const sv={S:'Perfekt landning — som på hangarfartyg!',A:'Mjuk och säker landning',B:'Godkänd landning',C:'Hård landning, planet håller',D:'Bumpig hemkomst — öva mer'};
+ return (lang==='sv'?sv:en)[grade]||'';
 }
 function finishObjective(m){m.done=true;m.phase=m.def.finish==='refuel'?'refuel':'landing';m.phaseT=0;m.landingT=0;return 'done';}
 export function missionEvent(m,type){
@@ -117,9 +146,9 @@ export function takeoffSample(m,dt){
 // Slow + level = discreet assist (returned factor, never announced in game).
 export function landingAssessment({speed=20,climb=0,bank=0,alt=8}={}){
  const carrier=false;
- if(alt<12&&speed>31)return {crash:true,reason:'För snabb inflygning'};
- if(alt<12&&Math.abs(bank)>.78)return {crash:true,reason:'Vingel vid landning'};
- if(alt<9&&climb<-.72)return {crash:true,reason:'För brant sjunkning'};
+ if(alt<12&&speed>31)return {crash:true,reason:'fast'};
+ if(alt<12&&Math.abs(bank)>.78)return {crash:true,reason:'wobble'};
+ if(alt<9&&climb<-.72)return {crash:true,reason:'steep'};
  const assist=speed<=25&&alt<16?Math.min(1,(16-alt)/10):0;
  return {crash:false,assist,gear:alt<15};
 }
@@ -131,7 +160,7 @@ export function landingGrade({speed=20,climb=0,alt=6,bank=0}={}){
  score-=Math.max(0,alt-7)*3;
  score=Math.max(0,Math.round(score));
  const grade=score>=90?'S':score>=75?'A':score>=55?'B':score>=35?'C':'D';
- const label={S:'Perfekt landning — som på hangarfartyg!',A:'Mjuk och säker landning',B:'Godkänd landning',C:'Hård landning, planet håller',D:'Bumpig hemkomst — öva mer'}[grade];
+ const label=landingLabel(grade);
  return {grade,score,points:Math.round(score*4),label};
 }
 // Sample during landing/refuel phase.
@@ -175,29 +204,31 @@ export function guidanceStep(m){
 
 // One objective at a time, always: icon + short imperative + progress.
 // The HUD marker points at it; the player never has to guess the next step.
-export function objectiveLabel(m){
+export function objectiveLabel(m,lang='en'){
  if(!m)return '';
- if(m.phase==='briefing'||m.phase==='takeoff')return '🛫 Starta — följ sedan markören 🎯';
- if(m.phase==='landing')return (m.def.finish==='carrier'?'🚢 Landa på hangarfartyget':'🛬 Landa på '+m.def.base)+' — följ markören';
- if(m.phase==='refuel')return '⛽ Lägg dig plant bakom tankern';
- if(m.phase==='debrief')return '🎆 Uppdrag klart!';
- if(m.def.events.includes('tanker'))return '⛽ Flyg till tankflyget — följ markören';
+ const d=levelDef(m,lang),sv=lang==='sv';
+ if(m.phase==='briefing'||m.phase==='takeoff')return sv?'🛫 Starta — följ sedan markören 🎯':'🛫 Take off — then follow the marker 🎯';
+ if(m.phase==='landing')return (d.finish==='carrier'?(sv?'🚢 Landa på hangarfartyget':'🚢 Land on the carrier'):(sv?'🛬 Landa på ':'🛬 Land at ')+d.base)+(sv?' — följ markören':' — follow the marker');
+ if(m.phase==='refuel')return sv?'⛽ Lägg dig plant bakom tankern':'⛽ Settle level behind the tanker';
+ if(m.phase==='debrief')return sv?'🎆 Uppdrag klart!':'🎆 Mission complete!';
+ if(d.events.includes('tanker'))return sv?'⛽ Flyg till tankflyget — följ markören':'⛽ Fly to the tanker — follow the marker';
  const type=missionType(m);
- if(type==='photo')return '📸 Fotografera mål '+Math.min(m.progress+1,m.def.goal)+'/'+m.def.goal+' — följ markören';
- if(type==='rings')return '⭕ Flyg genom ring '+Math.min(m.progress+1,m.def.goal)+'/'+m.def.goal+' — följ markören';
- if(type==='low')return '🌊 Lågt under radarn '+Math.floor(m.objT||0)+'/'+m.def.goal+' s — under 22 m';
- if(type==='escort')return '✈️ Håll formation '+Math.floor(m.objT||0)+'/'+m.def.goal+' s — nära wingman';
- if(type==='radar')return '📡 Smyg till punkten — undvik de röda kupolerna';
- return '🎯 Skjut ner målet '+Math.min(m.progress+1,m.def.goal)+'/'+m.def.goal+' — följ markören';
+ if(type==='photo')return (sv?'📸 Fotografera mål ':'📸 Photograph target ')+Math.min(m.progress+1,d.goal)+'/'+d.goal+(sv?' — följ markören':' — follow the marker');
+ if(type==='rings')return (sv?'⭕ Flyg genom ring ':'⭕ Fly through ring ')+Math.min(m.progress+1,d.goal)+'/'+d.goal+(sv?' — följ markören':' — follow the marker');
+ if(type==='low')return (sv?'🌊 Lågt under radarn ':'🌊 Low under the radar ')+Math.floor(m.objT||0)+'/'+d.goal+(sv?' s — under 22 m':' s — under 22 m');
+ if(type==='escort')return (sv?'✈️ Håll formation ':'✈️ Hold formation ')+Math.floor(m.objT||0)+'/'+d.goal+(sv?' s — nära wingman':' s — close to your wingman');
+ if(type==='radar')return sv?'📡 Smyg till punkten — undvik de röda kupolerna':'📡 Slip to the point — avoid the red domes';
+ return (sv?'🎯 Skjut ner målet ':'🎯 Shoot down target ')+Math.min(m.progress+1,d.goal)+'/'+d.goal+(sv?' — följ markören':' — follow the marker');
 }
-export function missionLabel(m){
+export function missionLabel(m,lang='en'){
  if(!m)return '';
- if(m.phase==='briefing')return '📋 Briefing · Nivå '+m.level;
- if(m.phase==='takeoff')return '🛫 Start · '+m.def.base;
- if(m.phase==='landing')return '🛬 Landa på '+m.def.base+' — följ markören'+(m.gear?' · hjul ute':'');
- if(m.phase==='refuel')return '⛽ Lufttankning: flyg plant och stadigt';
- if(m.phase==='debrief')return '✈ '+m.def.name+' ✓'+(m.grade?' landning '+m.grade.grade:'');
- if(m.done)return '✈ '+m.def.name+' ✓ +'+m.def.points;
- const dist=m.def.distance?' + '+m.def.distance+' m':'';
- return '✈ Nivå '+m.level+' · '+m.def.name+' '+Math.min(m.progress,m.def.goal)+'/'+m.def.goal+dist;
+ const d=levelDef(m,lang),sv=lang==='sv';
+ if(m.phase==='briefing')return (sv?'📋 Briefing · Nivå ':'📋 Briefing · Level ')+m.level;
+ if(m.phase==='takeoff')return (sv?'🛫 Start · ':'🛫 Takeoff · ')+d.base;
+ if(m.phase==='landing')return (sv?'🛬 Landa på ':'🛬 Land at ')+d.base+(sv?' — följ markören':' — follow the marker')+(m.gear?(sv?' · hjul ute':' · gear down'):'');
+ if(m.phase==='refuel')return sv?'⛽ Lufttankning: flyg plant och stadigt':'⛽ Refuelling: fly level and steady';
+ if(m.phase==='debrief')return '✈ '+d.name+' ✓'+(m.grade?(sv?' landning ':' landing ')+m.grade.grade:'');
+ if(m.done)return '✈ '+d.name+' ✓ +'+d.points;
+ const dist=d.distance?' + '+d.distance+' m':'';
+ return (sv?'✈ Nivå ':'✈ Level ')+m.level+' · '+d.name+' '+Math.min(m.progress,d.goal)+'/'+d.goal+dist;
 }

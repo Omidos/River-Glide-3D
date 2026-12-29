@@ -194,6 +194,18 @@
  #game #notice{font-size:12.5px;max-width:88vw;white-space:normal;text-align:center;padding:7px 12px}
 }
 </style>
+<style>
+/* First 20 seconds (Omid 2026-12-29): new players fly first. One icon,
+   one line, hero scene full-bleed — no menu, no briefing wall. */
+#tapFly{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;cursor:pointer;background:linear-gradient(0deg,#010e0755,transparent 45%)}
+#tapFly[hidden]{display:none}
+#tapFly .tap-ring{width:92px;height:92px;border-radius:50%;border:2px solid #a4ffaccc;background:#02180966;color:#eaffea;display:grid;place-items:center;font-size:38px;padding-left:6px;box-shadow:0 0 34px #a4ffac55;animation:rgPulse 1.6s ease-in-out infinite}
+#tapFlyText{color:#eaffea;font-weight:900;letter-spacing:.22em;font-size:15px;text-shadow:0 2px 14px #000}
+@keyframes rgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){#tapFly .tap-ring{animation:none}}
+#game .panel .lang-row{display:flex}
+@media(max-width:640px){#game .panel .lang-row{display:flex}}
+</style>
 </head>
 <body>
 <main id="game">
@@ -201,43 +213,45 @@
   <header class="top">
     <div class="brand"><div class="mark"><span></span><span></span><span></span></div><div>RIVER<span>GLIDE</span><small>3D · AIR STRIKE</small></div></div>
     <div class="metrics">
-      <div class="metric"><label>POÄNG</label><strong id="score">00000</strong></div>
-      <div class="metric best"><label>REKORD</label><strong id="best">00000</strong></div>
-      <div class="metric fuel"><label>BRÄNSLE <span id="fuelText">100%</span></label><div class="fuel-track"><div id="fuelFill"></div></div></div>
-      <div class="metric"><label>LIV</label><div id="lives" class="lives" aria-label="3 liv">♥ ♥ ♥</div></div>
+      <div class="metric"><label id="lblScore">SCORE</label><strong id="score">00000</strong></div>
+      <div class="metric best"><label id="lblBest">BEST</label><strong id="best">00000</strong></div>
+      <div class="metric fuel"><label><span id="lblFuel">FUEL</span> <span id="fuelText">100%</span></label><div class="fuel-track"><div id="fuelFill"></div></div></div>
+      <div class="metric"><label id="lblLives">LIVES</label><div id="lives" class="lives" aria-label="3 liv">♥ ♥ ♥</div></div>
     </div>
     <div class="actions"><button id="sound" class="icon" aria-label="Stäng av ljud" title="Ljud på">♫</button><button id="pause" class="icon" aria-label="Pausa" title="Pausa (P)" disabled>Ⅱ</button><button id="full" class="icon" aria-label="Helskärm" title="Helskärm">⛶</button></div>
   </header>
-  <div class="side-info" hidden style="display:none"><div><small>FART</small><span id="speed">65</span><small>KM/H</small></div><div class="divider"></div><div><small>FLUGET</small><span id="distance">0</span><small>M</small></div></div>
-  <div id="combat" class="combat"><span id="region">Floddalen</span><div class="level-indicator"><b id="levelName">Nivå 1 · Dag</b><div class="level-track"><i id="levelFill"></i></div></div><div id="brakeStatus">Broms · håll Shift</div><div id="weaponStatus" hidden></div><div class="boost-meter"><span aria-hidden="true">⚡</span><div class="boost-track" id="boostTrack" role="progressbar" aria-label="Efterbrännare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="boostFill"></i></div><span id="boostReadout">100%</span></div><div class="rocket-meter">◆ <span id="rocketReadout">Redo</span></div></div>
+  <div class="side-info" hidden style="display:none"><div><small id="lblSpeed">SPEED</small><span id="speed">65</span><small>KM/H</small></div><div class="divider"></div><div><small id="lblFlown">FLOWN</small><span id="distance">0</span><small>M</small></div></div>
+  <div id="combat" class="combat"><span id="region">River Valley</span><div class="level-indicator"><b id="levelName">Level 1</b><div class="level-track"><i id="levelFill"></i></div></div><div id="brakeStatus">Brake · hold Shift</div><div id="weaponStatus" hidden></div><div class="boost-meter"><span aria-hidden="true">⚡</span><div class="boost-track" id="boostTrack" role="progressbar" aria-label="Efterbrännare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="boostFill"></i></div><span id="boostReadout">100%</span></div><div class="rocket-meter">◆ <span id="rocketReadout">Ready</span></div></div>
   <div id="bossHUD" class="boss-hud" hidden><div><span id="bossName">BOSS</span><span id="bossHP"></span></div><div class="boss-track"><i id="bossFill"></i></div></div>
   <div id="connection" hidden></div><div id="notice" role="status" aria-live="polite"></div>
   <section id="overlay" class="overlay">
     <div class="panel">
       <div class="eyebrow">AIR STRIKE</div>
       <h1 id="headline">River Glide<span>3D</span></h1>
-      <p id="subtitle">Följ floden eller välj din egen kurs.</p>
+      <p id="subtitle">Follow the river — or choose your own course.</p>
       <div id="briefing" style="white-space:pre-line;font-size:14px;line-height:1.65;color:#e8f5d8;margin:0 0 18px"></div>
-      <div id="results" class="results" hidden><div><small>POÄNG</small><strong id="finalScore">0</strong></div><div><small>STRÄCKA</small><strong id="finalDistance">0 m</strong></div></div>
-      <div class="mode" id="network" hidden><label for="match">Wifi</label><select id="match"><option value="coop">Samarbete</option><option value="vs">Duell · först till 5</option></select></div>
-      <div class="mode"><label for="route">Flygläge</label><select id="route"><option value="open" selected>Flyg och skjut</option><option value="peace">Fri flygning</option><option value="river">Flodbanan</option></select></div>
-      <button id="newFlight" hidden>Ny flygning</button>
+      <div id="results" class="results" hidden><div><small id="lblFinalScore">SCORE</small><strong id="finalScore">0</strong></div><div><small id="lblFinalDist">DISTANCE</small><strong id="finalDistance">0 m</strong></div></div>
+      <div class="mode" id="network" hidden><label for="match">Wifi</label><select id="match"><option value="coop">Co-op</option><option value="vs">Duel · first to 5</option></select></div>
+      <div class="mode"><label for="route" id="lblRoute">Mode</label><select id="route"><option value="open" selected>Fly &amp; shoot</option><option value="peace">Free flight</option><option value="river">River course</option></select></div>
+      <button id="newFlight" hidden>New flight</button>
       <nav id="mainMenu" aria-label="Huvudmeny" style="display:grid;gap:6px">
-        <button id="start" class="primary" disabled>Laddar spelet…</button>
-        <button id="restartCampaign" class="menu-btn" title="Börja om kampanjen från nivå 1">↺ Börja om</button>
-        <button id="tune">⚙ Inställningar</button>
+        <button id="start" class="primary" disabled>Loading…</button>
+        <button id="restartCampaign" class="menu-btn" title="Restart the campaign from level 1">↺ Restart</button>
+        <button id="tune">⚙ Settings</button>
+        <div class="mode lang-row"><label for="langSel">🌐</label><select id="langSel" aria-label="Language / Språk"><option value="en">English</option><option value="sv">Svenska</option></select></div>
       </nav>
-      <div class="mode"><label for="difficulty">Tempo</label><select id="difficulty"><option value="relaxed">Lugnt</option><option value="normal">Normalt</option><option value="fast">Snabbt</option></select></div>
-      <div class="mode start-level"><label for="startLevel">Startnivå</label><select id="startLevel"><option value="1">1 · Floddalen</option><option value="2">2 · Stilla havet</option><option value="3">3 · Nattattack</option><option value="4">4 · Stormen</option><option value="5">5 · Arktis</option><option value="6">6 · Öknen</option></select></div><div class="instructions"><span><kbd>←</kbd><kbd>→</kbd> Styr</span><span><kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Höjd</span></span><span aria-label="Skjut med mellanslag"><kbd>SPACE</kbd> <svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span><kbd>SHIFT</kbd> Broms</span><span><kbd>B</kbd> Efterbrännare</span><span><kbd>R</kbd> Raket</span></div>
+      <div class="mode"><label for="difficulty" id="lblTempo">Tempo</label><select id="difficulty"><option value="relaxed">Calm</option><option value="normal">Normal</option><option value="fast">Fast</option></select></div>
+      <div class="mode start-level"><label for="startLevel" id="lblStartLevel">Start level</label><select id="startLevel"><option value="1">1 · River Valley</option><option value="2">2 · Calm Sea</option><option value="3">3 · Night Strike</option><option value="4">4 · The Alps</option><option value="5">5 · Arctic</option><option value="6">6 · Desert</option></select></div><div class="instructions"><span><kbd>←</kbd><kbd>→</kbd> <span class="i18n-steer">Steer</span></span><span><kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Height</span></span><span aria-label="Skjut med mellanslag"><kbd>SPACE</kbd> <svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span><kbd>SHIFT</kbd> <span class="i18n-brake">Brake</span></span><span><kbd>B</kbd> <span class="i18n-boost">Afterburner</span></span><span><kbd>R</kbd> <span class="i18n-rocket">Rocket</span></span></div>
     </div>
   </section>
+  <div id="tapFly" hidden><div class="tap-ring">▶</div><div id="tapFlyText">TAP TO FLY</div></div>
   <div class="touch">
     <div id="stick" role="group" aria-label="Styrspak"><span aria-hidden="true"></span></div>
     <div class="flight-actions"><button data-key="Space" class="fire" aria-label="Skjut"><svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button><button data-key="ShiftLeft" class="brake-touch" aria-label="Broms (håll)" title="Broms (håll)"><svg aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8Z"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button><button data-key="KeyR" class="rocket-touch" aria-label="Raket" title="Raket (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c5 4 6 9 2 14h-4C6 11 7 6 12 2Z M9 15l-4 4m10-4 4 4M10 19l2 3 2-3"/></svg></button><button data-key="KeyB" class="boost-touch" aria-label="Efterbrännare" title="Efterbrännare (håll B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 5 13h6l-1 9 9-12h-6Z"/></svg></button></div></div>
-  <div id="rotate" hidden role="alertdialog" aria-label="Vrid telefonen till liggande läge"><div><div class="phone" aria-hidden="true"><i></i></div><strong>Vrid telefonen</strong><span>River Glide flygs i liggande läge · tryck för helskärm</span></div></div>
-  <footer><span><kbd>←</kbd><kbd>→</kbd> Styr · <kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Höjd</span> · <kbd>SPACE</kbd> ◎ · <kbd>SHIFT</kbd> Broms · <kbd>P</kbd> Paus</span><span id="zone">SEKTOR 01</span></footer>
+  <div id="rotate" hidden role="alertdialog" aria-label="Vrid telefonen till liggande läge"><div><div class="phone" aria-hidden="true"><i></i></div><strong id="rotateTitle">Rotate your phone</strong><span id="rotateSub">River Glide flies in landscape · tap for fullscreen</span></div></div>
+  <footer><span><kbd>←</kbd><kbd>→</kbd> <span class="i18n-steer">Steer</span> · <kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Height</span> · <kbd>SPACE</kbd> ◎ · <kbd>SHIFT</kbd> <span class="i18n-brake">Brake</span> · <kbd>P</kbd> <span class="i18n-pause">Pause</span></span><span id="zone">SECTOR 01</span></footer>
 </main>
-<dialog id="config" aria-label="Inställningar"><h1>Inställningar</h1><nav></nav><section></section><button id="back">Tillbaka</button><small></small></dialog>
+<dialog id="config" aria-label="Settings"><h1 id="configTitle">Settings</h1><nav></nav><section></section><button id="back">Back</button><small></small></dialog>
 <!-- GAME_BUNDLE --><template id="credits">River Glide 3D
 Bearbetade ljud och 3D-modell under CC0 1.0
 https://creativecommons.org/publicdomain/zero/1.0/

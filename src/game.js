@@ -35,6 +35,9 @@ let film,dust,sunGlow,streaks,birds;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
 import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,missionSample,missionType,takeoffSample,landingSample,missionLabel,objectiveLabel,guidanceStep} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
+import {loadLang,storeLang,t} from "@@i18n.js@@";
+import {levelDef} from "@@missions.js@@";
+let lang=loadLang(localStorage);const T=k=>t(lang,k);const def=()=>levelDef(mission,lang);
 let mission=null;
 import {audioEnabled,gun,rocketLaunch,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
 import {CHUNK,chunkDelta} from "@@streaming.js@@";
@@ -55,9 +58,9 @@ function activateEgg(){
 }
 function controls(){
  const free=!lan&&$('route').value!=='river';
- for(const el of document.querySelectorAll('.axes'))el.textContent=free?'Höjd':'Fart';
- $('stick').setAttribute('aria-label',free?'Styrspak för kurs och höjd':'Styrspak för riktning och fart');
- if(!lan)$('subtitle').textContent=free?($('route').value==='peace'?'Utforska i egen takt.':'Håll målet i sikte tills ringen sluts.'):'Följ floden och samla bränsle.';
+ for(const el of document.querySelectorAll('.axes'))el.textContent=free?T('height'):T('speedAxis');
+ $('stick').setAttribute('aria-label',free?'Stick: course and height':'Stick: direction and speed');
+ if(!lan&&mode!=='briefing')$('subtitle').textContent=free?($('route').value==='peace'?(lang==='sv'?'Utforska i egen takt.':'Explore at your own pace.'):(lang==='sv'?'Håll målet i sikte tills ringen sluts.':'Keep the target in sight until the ring closes.')):(lang==='sv'?'Följ floden och samla bränsle.':'Follow the river and collect fuel.');
 
 }
 if(!lan)game=startFlight('relaxed',1);
@@ -113,11 +116,36 @@ function showBriefing(level){
  campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
  clearAirport();clearGuide();mission=createMission(campaign.level,0);
  try{if(!lan)heroBackdrop();ensureAirport();ensureGuide();}catch{}
- mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;
+ mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;const tf=$('tapFly');if(tf)tf.hidden=true;
  $('headline').innerHTML='River Glide<span>3D</span>';
- $('subtitle').textContent='Nivå '+mission.level+' · '+mission.def.region+' — '+mission.def.name;
- $('briefing').textContent=[mission.def.story,'🎯 '+mission.def.brief,(mission.def.finish==='carrier'?'🚢':mission.def.finish==='refuel'?'⛽':'🛬')+' '+mission.def.base+' · +'+mission.def.points+(innerWidth<640?'':' · '+mission.def.weather)].join('\n');
- $('results').hidden=true;$('start').textContent=(campaign.level>1||campaign.completed>0?'▶ Fortsätt — nivå '+campaign.level:'▶ Starta — nivå 1');$('pause').disabled=true;
+ $('subtitle').textContent=T('level')+' '+mission.level+' · '+def().region+' — '+def().name;
+ $('briefing').textContent=[def().story,'🎯 '+def().brief,(mission.def.finish==='carrier'?'🚢':mission.def.finish==='refuel'?'⛽':'🛬')+' '+def().base+' · +'+mission.def.points+(innerWidth<640?'':' · '+def().weather)].join('\n');
+ $('results').hidden=true;$('start').textContent=(campaign.level>1||campaign.completed>0?T('cont')+campaign.level:T('start'));$('pause').disabled=true;
+}
+function applyLang(){
+ document.documentElement.lang=lang;
+ const set=(id,key)=>{const e=$(id);if(e)e.textContent=T(key)};
+ set('lblScore','score');set('lblBest','best');set('lblFuel','fuel');set('lblLives','lives');
+ set('lblSpeed','speed');set('lblFlown','flown');set('lblFinalScore','score');set('lblFinalDist','distance');
+ set('lblRoute','mode');set('lblTempo','tempo');set('lblStartLevel','startLevel');
+ set('rotateTitle','rotate');set('rotateSub','rotateSub');set('configTitle','settings');set('back','back');
+ set('tapFlyText','tapToFly');set('newFlight','newFlight');
+ $('restartCampaign').textContent=T('restart');$('restartCampaign').title=T('restartTitle');
+ $('tune').textContent=T('settings');
+ for(const e of document.querySelectorAll('.i18n-steer'))e.textContent=T('steer');
+ for(const e of document.querySelectorAll('.i18n-brake'))e.textContent=T('brake');
+ for(const e of document.querySelectorAll('.i18n-boost'))e.textContent=T('boost');
+ for(const e of document.querySelectorAll('.i18n-rocket'))e.textContent=T('rocket');
+ for(const e of document.querySelectorAll('.i18n-pause'))e.textContent=T('pause');
+ const opt=(id,i,key)=>{const e=$(id);if(e&&e.options[i])e.options[i].textContent=T(key)};
+ opt('route',0,'modeOpen');opt('route',1,'modePeace');opt('route',2,'modeRiver');
+ opt('difficulty',0,'calm');opt('difficulty',1,'normal');opt('difficulty',2,'fast');
+ opt('match',0,'coop');opt('match',1,'vs');
+ const regions=lang==='sv'?['Floddalen','Stilla havet','Nattattack','Alperna','Arktis','Öknen']:['River Valley','Calm Sea','Night Strike','The Alps','Arctic','Desert'];
+ regions.forEach((r,i)=>{const e=$('startLevel');if(e&&e.options[i])e.options[i].textContent=(i+1)+' · '+r;});
+ $('langSel').value=lang;
+ if(mode==='briefing'&&mission)showBriefing(campaign.level);
+ hud();
 }
 function fireworks(){
  for(let i=0;i<7;i++)setTimeout(()=>{if(mode==='play')explosion(game.x+(Math.random()-.5)*36,game.z+26+Math.random()*22,'boss',game.y+6+Math.random()*9);},i*380);
@@ -595,22 +623,22 @@ function objectiveTarget(){
  if(!mission||!game.free)return null;
  const step=guidanceStep(mission);
  if(step==='airport'&&airport)
-  return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:mission.def.base,color:'#8dffb4'};
+  return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:def().base,color:'#8dffb4'};
  if(step==='tanker'&&tanker)
-  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:mission.phase==='refuel'?'Tankern':'Tankflyget',color:'#ffd85c'};
+  return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:lang==='sv'?(mission.phase==='refuel'?'Tankern':'Tankflyget'):'Tanker',color:'#ffd85c'};
  if(step==='objective'&&objective){
   const type=objective.type;
   if(type==='escort')return {x:objective.x,z:objective.z,y:objective.y+5,icon:'✈️',label:'Wingman',color:'#8dd5ff'};
   const pt=objective.pts[Math.min(mission.objIndex,objective.pts.length-1)];
   if(pt)return {x:pt.x,z:pt.z,y:pt.y+5,icon:type==='rings'?'⭕':type==='photo'?'📸':type==='low'?'🌊':'📡',
-   label:type==='rings'?'Ring '+(mission.objIndex+1):type==='photo'?'Fotopunkt '+(mission.objIndex+1):type==='low'?'Lågt över fjorden':'Punkten',color:'#ffd85c'};
+   label:type==='rings'?'Ring '+(mission.objIndex+1):type==='photo'?(lang==='sv'?'Fotopunkt ':'Photo ')+(mission.objIndex+1):type==='low'?(lang==='sv'?'Lågt över fjorden':'Low over the fjord'):(lang==='sv'?'Punkten':'The point'),color:'#ffd85c'};
  }
  if(step==='enemies'){
   let best=null,bd=1e9;
   for(const o of game.objects){
    if(o.dead)continue;
    const d=Math.hypot(o.x-game.x,o.d-game.z);
-   if(d<bd){bd=d;best={x:o.x,z:o.d,y:(o.y||3)+4,icon:o.type==='boss'?'👑':'🎯',label:o.type==='boss'?'Boss':'Mål',color:'#ff9a7a'};}
+   if(d<bd){bd=d;best={x:o.x,z:o.d,y:(o.y||3)+4,icon:o.type==='boss'?'👑':'🎯',label:o.type==='boss'?'Boss':(lang==='sv'?'Mål':'Target'),color:'#ff9a7a'};}
   }
   return best; // no enemies yet -> no arrow, never the airport
  }
@@ -638,7 +666,7 @@ function guideCheck(dt){
    objective.zones.forEach((zn,i)=>{
     if(Math.hypot(game.x-zn.x,game.z-zn.z)<zn.r&&!radarWarned.has(i)){
      radarWarned.add(i);game.bonus=Math.max(0,game.bonus-100);
-     notice('📡 SEDD AV RADARN! −100 — ut ur kupolen!');beep(220,.3,'square',.06);
+     notice(lang==='sv'?'📡 SEDD AV RADARN! −100 — ut ur kupolen!':'📡 SPOTTED BY RADAR! −100 — get out of the dome!');beep(220,.3,'square',.06);
     }
    });
    if(pt&&Math.hypot(game.x-pt.x,game.z-pt.z)<46)sample={atWaypoint:true};
@@ -647,7 +675,7 @@ function guideCheck(dt){
    const r=missionSample(mission,dt,sample);
    if(r==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
    else if(r==='step'){
-    notice(type==='photo'?'📸 Bild tagen! '+mission.progress+'/'+mission.def.goal:'⭕ Ring '+mission.progress+'/'+mission.def.goal+'!');
+    notice(type==='photo'?(lang==='sv'?'📸 Bild tagen! ':'📸 Photo taken! ')+mission.progress+'/'+mission.def.goal:'⭕ Ring '+mission.progress+'/'+mission.def.goal+'!');
     beep(990,.16,'triangle',.07);game.bonus+=150;
    }
   }
@@ -659,15 +687,15 @@ function guideCheck(dt){
   wrongT=f<-25?wrongT+dt:0;
   if(wrongT>4&&game.elapsed-wrongHintAt>9){
    wrongHintAt=game.elapsed;wrongT=0;
-   notice('↩ Markören är bakom dig — vänd mot pilen '+t.icon);
+   notice((lang==='sv'?'↩ Markören är bakom dig — vänd mot pilen ':'↩ The marker is behind you — turn toward the arrow ')+t.icon);
   }
  }
 }
 
 function landingNotice(){
  return mission.def.finish==='refuel'
-  ?'✈ Uppdrag klart! ⛽ Följ markören till tankern och lägg dig plant bakom den'
-  :'✈ Uppdrag klart! 🛬 Landa på '+mission.def.base+' — följ markören';
+  ?(lang==='sv'?'✈ Uppdrag klart! ⛽ Följ markören till tankern och lägg dig plant bakom den':'✈ Objective done! ⛽ Follow the marker to the tanker and settle level behind it')
+  :(lang==='sv'?'✈ Uppdrag klart! 🛬 Landa på ':'✈ Objective done! 🛬 Land at ')+def().base+(lang==='sv'?' — följ markören':' — follow the marker');
 }
 
 function makeShadow(){
@@ -777,7 +805,7 @@ function init(){
  $('game').append($('config'));
  setup(fallback,preferences,()=>[fallback?'Canvas':'WebGL',tiers[quality],governor.fps?governor.fps+' FPS':'',timer?.ms?timer.ms.toFixed(1)+' ms GPU':''].filter(Boolean).join(' · '));
  preferences();
- $('start').disabled=false;$('start').textContent='Starta flygning';hud();render(1/60);
+ $('start').disabled=false;$('start').textContent=T('startFlight');hud();render(1/60);
  requestAnimationFrame(frame);
 }
 function pollController(){
@@ -891,7 +919,7 @@ function render(dt){
    aircraft.rotation.set(-.06,-.85+.35*e,-.55+.25*e);aircraft.scale.setScalar(1.45);
   }else{ // then a distant slow circle over the valley, world stays alive
    const a=game.elapsed*.14;
-   aircraft.position.set(Math.sin(a)*34,game.y+9+Math.sin(game.elapsed*.5)*1.2,-62+Math.cos(a)*14);
+   aircraft.position.set(Math.sin(a)*24,game.y+5+Math.sin(game.elapsed*.5)*1.2,-46+Math.cos(a)*10);aircraft.scale.setScalar(1.25);
    aircraft.rotation.set(0,-a,-.38);
   }
   aircraft.visible=true;planeShadow.visible=false;shieldRing.visible=false;if(t>=1)aircraft.scale.setScalar(1);
@@ -912,7 +940,7 @@ function render(dt){
  if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,410);const glow=(.16+Math.max(0,w.dusk)*.8)*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.34;sunGlow.streak.material.opacity=glow*.16;} // tamed: sunset blew out yellow/pink
  if(birds){birds.points.position.copy(camera.position);birds.points.rotation.y=yaw;birds.uniforms.uTime.value=game.elapsed;birds.uniforms.uPixelRatio.value=renderer.getPixelRatio();birds.uniforms.uAlpha.value=.75*(1-w.night*.7)*(1-w.rain*.6);birds.points.geometry.setDrawRange(0,[10,18,28,40,48][quality]);}
  if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=0; // wind along camera forward; yaw would skew it sideways
-  streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
+  streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=(mode==='play'?1:0)*Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
  timer?.end();drawRain(w);drawFlight();
 }
@@ -932,7 +960,7 @@ function drawFlight(){
  if(mode==='play'&&mission){
   const t=objectiveTarget();
   // Next-step chip: icon + short imperative + progress, always visible.
-  const chip=objectiveLabel(mission);
+  const chip=objectiveLabel(mission,lang);
   c.save();c.font='bold '+Math.max(15,Math.round(H*.027))+'px system-ui,sans-serif';c.textAlign='center';
   const tw=c.measureText(chip).width+34,cx0=W/2-tw/2,cy0=W<640?Math.max(118,H*.13):Math.max(10,H*.015);
   c.fillStyle='rgba(6,24,18,.62)';c.beginPath();c.roundRect(cx0,cy0,tw,Math.max(34,H*.052),16);c.fill();
@@ -962,7 +990,7 @@ function drawFlight(){
   if(mission.phase==='refuel'&&tanker){
    const d=Math.hypot(g.x-tanker.x,g.z-tanker.z,g.y-tanker.y);
    const steady=d<34&&Math.abs(g.climb)<.35&&Math.abs(g.bank)<.5&&g.speed<=30;
-   const hint=d>=34?'⛽ Flyg till tankern — följ markören':steady?'✅ Plant och stadigt — håll kvar!':'✈ Nära! Flyg plant, lugnt och rakt';
+   const hint=d>=34?(lang==='sv'?'⛽ Flyg till tankern — följ markören':'⛽ Fly to the tanker — follow the marker'):steady?(lang==='sv'?'✅ Plant och stadigt — håll kvar!':'✅ Level and steady — hold it!'):(lang==='sv'?'✈ Nära! Flyg plant, lugnt och rakt':'✈ Close! Fly level, calm and straight');
    c.save();c.font='bold '+Math.max(16,Math.round(H*.03))+'px system-ui,sans-serif';c.textAlign='center';
    c.shadowColor='#241a03';c.shadowBlur=6;c.fillStyle=steady?'#8dffb4':'#ffd85c';
    c.fillText(hint,W/2,H*.80);
@@ -997,28 +1025,28 @@ function clearInputs(){stick.reset();keys.clear();touchKeys.clear();for(const he
 function hud(){
  gameEl.classList.toggle('open',!!game.free);
 
- gameEl.classList.toggle('braking',!!game.braking);gameEl.classList.toggle('boosting',!!game.boostActive);gameEl.classList.toggle('rocket-cooling',game.rocketCooldown>0);$('boostFill').style.width=(game.boostCharge??100)+'%';$('boostReadout').textContent=game.boostActive?'BOOST':Math.round(game.boostCharge??100)+'%';$('boostTrack').setAttribute('aria-valuenow',String(Math.round(game.boostCharge??100)));$('rocketReadout').textContent=game.rocketCooldown>0?game.rocketCooldown.toFixed(1)+' s':'Redo';
+ gameEl.classList.toggle('braking',!!game.braking);gameEl.classList.toggle('boosting',!!game.boostActive);gameEl.classList.toggle('rocket-cooling',game.rocketCooldown>0);$('boostFill').style.width=(game.boostCharge??100)+'%';$('boostReadout').textContent=game.boostActive?'BOOST':Math.round(game.boostCharge??100)+'%';$('boostTrack').setAttribute('aria-valuenow',String(Math.round(game.boostCharge??100)));$('rocketReadout').textContent=game.rocketCooldown>0?game.rocketCooldown.toFixed(1)+' s':T('ready');
 
  $('score').textContent=String(game.score).padStart(5,'0');$('best').textContent=String(Math.max(high,game.score)).padStart(5,'0');
  $('fuelText').textContent=Math.ceil(game.fuel)+'%';$('fuelFill').style.width=game.fuel+'%';$('fuelFill').style.background=game.fuel<24?'#ff8b6a':'#d8f6a0';
- $('lives').textContent='♥ '.repeat(game.lives)+'♡ '.repeat(3-game.lives);$('lives').setAttribute('aria-label',game.lives+' liv');
+ $('lives').textContent='♥ '.repeat(game.lives)+'♡ '.repeat(3-game.lives);$('lives').setAttribute('aria-label',game.lives+' '+T('lives').toLowerCase());
  $('speed').textContent=Math.round(game.speed*3.6);$('distance').textContent=Math.floor(game.d-game.startDistance);
- if(!governor.fps)$('zone').textContent=fallback?'Canvas':'WebGL';const w=weatherForGame(game);$('levelName').textContent=mission?missionLabel(mission):'Nivå '+game.level+' · '+w.name;$('levelFill').style.width=(mission?Math.min(100,mission.progress/mission.def.goal*100):w.progress*100)+'%';
- $('region').textContent=regionName(game.d);$('brakeStatus').textContent=game.braking?'🛑 Bromsar · '+Math.round(game.speed*3.6)+' km/h':'Broms · håll Shift';
- $('weaponStatus').hidden=game.weapon<=0;$('weaponStatus').textContent='Dubbelskott '+Math.ceil(game.weapon)+' s';
+ if(!governor.fps)$('zone').textContent=fallback?'Canvas':'WebGL';const w=weatherForGame(game);$('levelName').textContent=mission?missionLabel(mission,lang):T('level')+' '+game.level+' · '+w.name;$('levelFill').style.width=(mission?Math.min(100,mission.progress/mission.def.goal*100):w.progress*100)+'%';
+ $('region').textContent=lang==='sv'?regionName(game.d):({Floddalen:'River Valley','Stilla havet':'Calm Sea',Nattattack:'Night Strike',Alperna:'The Alps',Arktis:'Arctic','Öknen':'Desert'}[regionName(game.d)]||regionName(game.d));$('brakeStatus').textContent=game.braking?(lang==='sv'?'🛑 Bromsar · ':'🛑 Braking · ')+Math.round(game.speed*3.6)+' km/h':T('brakeHint');
+ $('weaponStatus').hidden=game.weapon<=0;$('weaponStatus').textContent=(lang==='sv'?'Dubbelskott ':'Twin shot ')+Math.ceil(game.weapon)+' s';
  if(lan&&game.kind==='coop'){
-  $('score').previousElementSibling.textContent='POÄNG';$('best').parentElement.style.display='none';
+  $('score').previousElementSibling.textContent=T('score');$('best').parentElement.style.display='none';
   $('fuelFill').closest('.fuel').hidden=false;$('lives').parentElement.style.display='';
  }
  if(game.kind==='vs'){
   $('score').textContent=game.hits[game.player-1];$('best').textContent=game.hits[2-game.player];
-  $('score').previousElementSibling.textContent='DU';$('best').previousElementSibling.textContent='MOTSTÅNDARE';
+  $('score').previousElementSibling.textContent=lang==='sv'?'DU':'YOU';$('best').previousElementSibling.textContent=lang==='sv'?'MOTSTÅNDARE':'OPPONENT';
   $('best').parentElement.style.display='block';$('fuelFill').closest('.fuel').hidden=true;$('lives').parentElement.style.display='none';
-  $('region').textContent='Duell · först till 5';
+  $('region').textContent=T('vs');
  }
  if(game.free){
   $('lives').parentElement.hidden=game.peace;
-  $('region').textContent=['N','NO','Ö','SO','S','SV','V','NV'][((Math.round(game.yaw*4/Math.PI)%8)+8)%8]+'';
+  $('region').textContent=(lang==='sv'?['N','NO','Ö','SO','S','SV','V','NV']:['N','NE','E','SE','S','SW','W','NW'])[((Math.round(game.yaw*4/Math.PI)%8)+8)%8]+'';
   $('fuelFill').closest('.fuel').hidden=true;
  }else if(!lan){$('lives').parentElement.hidden=false;$('fuelFill').closest('.fuel').hidden=false;}
  const boss=game.objects.find(o=>o.type==='boss'&&o.encounter&&!o.passed&&!o.dead);$('bossHUD').hidden=!boss;if(boss){$('bossName').textContent=boss.boss?.name||'Boss';$('bossHP').textContent=boss.hp+' / '+boss.maxHP;$('bossFill').style.width=(boss.hp/boss.maxHP*100)+'%';}
@@ -1043,21 +1071,21 @@ function events(){
   if(mode==='play'&&(e.type!=='fire'||!lan||(e.player??1)===game.player))
    if(cfg.vibrate)rumble.pulse(e,usingPad?pad:null,touchMode,performance.now());
   if(e.type==='locked')beep(800,.055,'sine',.032);
-  if(e.type==='clear'){notice('✦ Bonus +'+e.points);beep(900,.13)}
+  if(e.type==='clear'){notice(T('bonus')+e.points);beep(900,.13)}
   if(e.type==='fire')gun(game.weapon>0);if(e.type==='rocket')rocketLaunch();
   if(e.type==='hit'){explosion(e.x,e.d,e.kind,e.y);boom(e.kind);}
-  if(e.type==='fuel'){notice('Bränsle påfyllt +35%');beep(880,.2,'sine',.065);}
-  if(e.type==='bridge'){notice('✦ Bonus +150');beep(650,.13);}
+  if(e.type==='fuel'){notice(T('fuelUp'));beep(880,.2,'sine',.065);}
+  if(e.type==='bridge'){notice(T('bonus')+'150');beep(650,.13);}
   if(e.type==='region'&&!(touchMode&&e.label.includes('Shift')))notice(e.label);if(e.type==='level'){notice(e.label+' · +200');beep(760,.3,'triangle',.065);}
   if(e.type==='boss'){notice(e.label);beep(260,.35,'triangle',.08);}
   if(e.type==='bossHit')beep(210,.07,'triangle',.035);
-  if(e.type==='bossDown'){explosion(e.x,e.d,'boss'+e.boss,e.y);notice('Boss nedskjuten +1200');boom('boss');}
-  if(e.type==='bossEscape')notice('Flygplanet kom undan');
+  if(e.type==='bossDown'){explosion(e.x,e.d,'boss'+e.boss,e.y);notice(T('bossDown'));boom('boss');}
+  if(e.type==='bossEscape')notice(T('bossEscape'));
   if(e.type==='power'){notice(e.label);beep(980,.2,'sine',.065);}
-  if(e.type==='damage'){notice(e.reason+' · −1 liv');impact();}
+  if(e.type==='damage'){notice((lang==='sv'?'Träffad':'Hit')+' · −1 '+(lang==='sv'?'liv':'life'));impact();}
   const before=mission?mission.progress:0;
   if(missionEvent(mission,e.type)==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
-  else if(mission&&mission.progress>before){notice('✅ '+mission.progress+'/'+mission.def.goal+' — nästa mål på markören 🎯');beep(880,.18,'triangle',.07);}
+  else if(mission&&mission.progress>before){notice(mission.level===1&&before===0?T('firstKill'):'✅ '+mission.progress+'/'+mission.def.goal+T('nextTarget'));beep(880,.18,'triangle',.07);}
  }catch{}}game.events.length=0;
 }
 function saveRecord(){if(lan)return;if(game.score>high){high=game.score;try{localStorage.setItem('river-glide-3d-best',String(high));}catch{}}}
@@ -1070,9 +1098,9 @@ function showMenu(next){
  $('newFlight').hidden=lan||next!=='pause';
  if(lan&&next==="pause"){action="pause";poll()}mode=next;flightAudio(game,false);gameEl.classList.remove('playing');clearInputs();saveRecord();overlay.hidden=false;$('pause').disabled=true;$('results').hidden=next!=='over';
  $('route').disabled=next==='pause';$('match').disabled=next==='pause';$('difficulty').disabled=next==='pause';$('startLevel').disabled=next==='pause';
- if(next==='pause'){$('headline').textContent='Paus';$('subtitle').textContent='Flygningen är pausad. Fortsätt där du slutade.';$('start').textContent='▶ Fortsätt';}
- if(next==='debrief'){$('headline').textContent='🎆 Uppdrag klart!';$('subtitle').textContent=mission.def.name;$('briefing').textContent=debriefLines(mission,campaign.completed).join('\n');$('start').textContent=campaign.done?'🏆 Spela om från nivå 1':'📋 Briefing: nivå '+campaign.level;}
- if(next==='over'){$('headline').textContent='💥 Krasch';$('subtitle').textContent='Du börjar om på samma nivå: nivå '+campaign.level+' · '+LEVELS[campaign.level-1].name;$('briefing').textContent='';$('start').textContent='Försök igen — nivå '+campaign.level;$('finalScore').textContent=game.score;$('finalDistance').textContent=Math.floor(game.d-game.startDistance)+' m';
+ if(next==='pause'){$('headline').textContent=T('paused');$('subtitle').textContent=T('pausedSub');$('start').textContent=T('continueBtn');}
+ if(next==='debrief'){$('headline').textContent=T('missionDone');$('subtitle').textContent=def().name;$('briefing').textContent=debriefLines(mission,campaign.completed,lang).join('\n');$('start').textContent=campaign.done?T('replay'):T('briefingBtn')+campaign.level;}
+ if(next==='over'){$('headline').textContent=T('crash');$('subtitle').textContent=T('crashSub')+campaign.level+' · '+(lang==='sv'?LEVELS[campaign.level-1].name:levelDef({def:LEVELS[campaign.level-1],index:campaign.level-1},lang).name);$('briefing').textContent='';$('start').textContent=T('retry')+campaign.level;$('finalScore').textContent=game.score;$('finalDistance').textContent=Math.floor(game.d-game.startDistance)+' m';
  if(lan){$('subtitle').textContent=game.kind==='vs'?'Duell · '+game.hits.join(' – '):'Gemensam poäng · '+game.score;if(game.kind==='vs'){$('headline').textContent=game.winner===game.player?'Du vann!':'Du förlorade';$('results').hidden=true}}
  }
 }
@@ -1092,7 +1120,13 @@ function startGame(){
   resetMusic();fragments=[];lastSplash=-10;
   game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);game.missionLevel=mission?mission.level:0;if(mission&&['refuel'].includes(mission.def.finish)||mission&&['photo','low','rings','escort','radar'].includes(missionType(mission)))game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
  }
- if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice('🛫 Start från '+mission.def.base+' — '+mission.def.name);}view.focus({preventScroll:true});last=performance.now();
+ if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('tapFly').hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&mission.level===1&&mission.progress===0&&game.free&&!game.objects.some(o=>o.firstDrone)){
+  // First victory inside 30 s (Omid 2026-12-29): one drone dead ahead,
+  // same heading, drifting back toward the player. Easy lock, easy kill.
+  const a=game.yaw;game.objects.push({id:++game.serial,x:game.x+Math.sin(a)*54,d:game.z+Math.cos(a)*54,y:game.y+1,type:'fighter',variant:'',phase:a,flight:0,hp:1,maxHP:1,boss:null,encounter:true,fired:false,firstDrone:true});
+  game.nextWave=Math.max(game.nextWave,26);
+ }
+ if(mission&&!mission.announced){mission.announced=true;notice(mission.level===1?T('firstDrone'):T('startFrom')+def().base+' — '+def().name);}view.focus({preventScroll:true});last=performance.now();
 }
 function real0(now){return last?Math.min(.12,Math.max(0,(now-last)/1000)):0}
 function frame(now){
@@ -1118,7 +1152,7 @@ function frame(now){
   // Substeps make collision checks and speed independent of monitor refresh rate.
   if(lan){updateEffects(dt);if(game.other)ambient(game.elapsed,missionAt(game.d));}else{const steps=Math.max(1,Math.ceil(dt/(1/90)));for(let i=0;i<steps;i++)(game.free?fly:stepGame)(game,dt/steps,input());
   terrain();syncObjects();events();guideCheck(dt);
-  if(takeoffSample(mission,dt)==='mission')notice(missionBriefing(mission));
+  if(takeoffSample(mission,dt)==='mission')notice(missionBriefing(mission,lang));
   if(missionDistance(mission,game.d)==='done'){endCombat();notice(landingNotice());}
   if(mission&&(mission.phase==='landing'||mission.phase==='refuel')){
    if(!game.peace)endCombat();
@@ -1126,13 +1160,13 @@ function frame(now){
    const tkDist=tanker?Math.hypot(game.x-tanker.x,game.z-tanker.z,game.y-tanker.y):999;
    const r=landingSample(mission,dt,{alt:game.alt,speed:game.speed,climb:game.climb,bank:game.bank,nearAirport:apDist<90,nearTanker:tkDist<34});
    if(r==='assist'){game.bank*=.92;game.climb*=.92;} // discreet help, never announced
-   else if(r&&r.startsWith('crash:')){notice('💥 '+r.slice(6)+' — krasch!');explosion(game.x,game.z,'crash',game.y);boom('boss');game.over=true;}
+   else if(r&&r.startsWith('crash:')){notice('💥 '+({fast:lang==='sv'?'För snabb inflygning':'Too fast on approach',wobble:lang==='sv'?'Vingel vid landning':'Wobbling at landing',steep:lang==='sv'?'För brant sjunkning':'Too steep descent'}[r.slice(6)]||r.slice(6))+T('crashBang'));explosion(game.x,game.z,'crash',game.y);boom('boss');game.over=true;}
    else if(r==='landed'){
     game.bonus+=mission.def.points+(mission.grade?mission.grade.points:300);
     campaign.completed++;campaign.score+=mission.def.points+(mission.grade?mission.grade.points:300);
     if(campaign.level>=LEVELS.length){campaign.done=true;}else campaign.level++;
     autosave();celebrate();fireworks();
-    notice('🎆 UPPDRAG KLART: '+mission.def.name+' +'+mission.def.points);
+    notice(T('missionComplete')+def().name+' +'+mission.def.points);
     setTimeout(()=>{if(mode==='play')showMenu('debrief');},2600);
    }
   }
@@ -1146,6 +1180,7 @@ function frame(now){
 }
 $('score').addEventListener('click',()=>{if(++egg.taps>=5)activateEgg();});
 $('start').addEventListener('click',startGame);
+$('langSel').addEventListener('change',e=>{lang=storeLang(localStorage,e.target.value);applyLang();});
 // Restart confirm INSIDE the game (Omid 2026-12-29): a browser confirm()
 // throws Android out of fullscreen/landscape. Two-step button instead:
 // first tap arms it (red, warning), second tap within 4 s restarts.
@@ -1155,7 +1190,7 @@ $('restartCampaign').addEventListener('click',()=>{
  const btn=$('restartCampaign');
  if(performance.now()>restartArmUntil){
   restartArmUntil=performance.now()+4000;
-  btn.dataset.orig=btn.textContent;btn.textContent='⚠ Radera framsteg? Tryck igen';
+  btn.dataset.orig=btn.textContent;btn.textContent=T('erase');
   btn.style.background='#8c2f22';btn.style.color='#ffe9e2';
   setTimeout(()=>{if(performance.now()>restartArmUntil){btn.textContent=btn.dataset.orig;btn.style.background='';btn.style.color='';}},4100);
   return;
@@ -1166,7 +1201,7 @@ $('restartCampaign').addEventListener('click',()=>{
 });
 for(const ev of ['pointerdown','keydown'])window.addEventListener(ev,()=>{if(mode==='briefing'&&openingT<5)finishOpening();},true);$('pause').addEventListener('click',()=>{if(mode==='play')showMenu('pause')});
 $('difficulty').addEventListener('change',()=>{if(mode!=='play'&&mode!=='pause'){$('speed').textContent=Math.round(presets[$('difficulty').value].initial*3.6);}});
-$('sound').addEventListener('click',()=>{soundOn=!soundOn;audioEnabled(soundOn);$('sound').textContent=soundOn?'♫':'♪';$('sound').style.opacity=soundOn?'1':'.62';$('sound').setAttribute('aria-label',soundOn?'Stäng av ljud':'Sätt på ljud');$('sound').title=soundOn?'Ljud på':'Ljud av';if(soundOn)beep();});$('sound').style.opacity='1';$('sound').textContent='♫';$('sound').setAttribute('aria-label','Stäng av ljud');$('sound').title='Ljud på';
+$('sound').addEventListener('click',()=>{soundOn=!soundOn;audioEnabled(soundOn);$('sound').textContent=soundOn?'♫':'♪';$('sound').style.opacity=soundOn?'1':'.62';$('sound').setAttribute('aria-label',soundOn?T('soundOff'):T('soundOn'));$('sound').title=soundOn?T('soundOn'):T('soundOff');if(soundOn)beep();});$('sound').style.opacity='1';$('sound').textContent='♫';$('sound').setAttribute('aria-label',T('soundOff'));$('sound').title=T('soundOn');
 // ---- Landscape + fullscreen from the first tap (Omid 2026-12-28) ----
 // Browsers require a user gesture for fullscreen, so the earliest possible
 // moment is the first tap anywhere (menu/start). Android Chrome then allows
@@ -1197,8 +1232,8 @@ for(const ev of ['resize','orientationchange'])window.addEventListener(ev,update
 updateRotate();
 $('full').addEventListener('click',async()=>{try{
  if(document.fullscreenElement){fsOptedOut=true;await document.exitFullscreen();}
- else{fsOptedOut=false;await enterImmersive();if(!document.fullscreenElement)notice('Helskärm stöds inte här');}
-}catch{notice('Helskärm stöds inte här');}});
+ else{fsOptedOut=false;await enterImmersive();if(!document.fullscreenElement)notice(lang==='sv'?'Helskärm stöds inte här':'Fullscreen is not supported here');}
+}catch{notice(lang==='sv'?'Helskärm stöds inte här':'Fullscreen is not supported here');}});
 const handled=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','KeyX','KeyB','KeyR','KeyP','Escape','Enter']);
 window.addEventListener('keydown',e=>{if(/^[a-z]$/i.test(e.key)){egg.seq=(egg.seq+e.key.toUpperCase()).slice(-4);if(egg.seq==='MUSE'||egg.seq==='OMID')activateEgg();}
  if($('config').open||!handled.has(e.code))return;usingPad=false;if(e.target.tagName==='SELECT'&&mode!=='play')return;
@@ -1223,8 +1258,15 @@ for(const button of document.querySelectorAll('[data-key]')){
  const release=e=>{held.delete(e.pointerId);if(held.size)return;touchKeys.delete(k);button.classList.remove('held');};
  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 }
-try{init();showBriefing(campaign.level);
+try{init();showBriefing(campaign.level);applyLang();
  const qs=new URLSearchParams(location.search);
+ if(qs.get('lang')==='sv'||qs.get('lang')==='en'){lang=storeLang(localStorage,qs.get('lang'));applyLang();}
+ // First 20 seconds ARE the game: a brand-new player gets no menu and no
+ // briefing wall — hero scene full-bleed, one tap, flying. Returning
+ // players keep the menu (Continue / Restart / Settings / language).
+ const newPlayer=campaign.level===1&&campaign.completed===0&&!campaign.done&&!lan;
+ if(newPlayer&&!qs.has('level')&&!qs.has('shot')){overlay.hidden=true;$('tapFly').hidden=false;}
+ $('tapFly').addEventListener('click',()=>{$('tapFly').hidden=true;startGame();});
  gameEl.classList.add('opening');$('start').focus({preventScroll:true});
  if(qs.has('quality')){debugQuality=Math.max(0,Math.min(4,Number(qs.get('quality'))||0));governor.level=debugQuality;governor.limit=debugQuality;cfg.tier=5;applyQuality();}
  if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
@@ -1246,4 +1288,4 @@ try{init();showBriefing(campaign.level);
  }
  if(qs.has('autolanding')){startGame();mission.phase='landing';mission.done=true;endCombat();
   if(airport){game.x=airport.x;game.z=airport.z-125;game.yaw=0;game.alt=14;game.y=airport.y+17;}}
-}catch(e){console.error(e);mode='loading';$('headline').textContent='3D kunde inte starta';$('subtitle').textContent='WebGL krävs för spelet. Testa en uppdaterad webbläsare med maskinvaruacceleration aktiverad.';$('start').textContent='Ladda om';$('start').disabled=false;$('start').onclick=()=>location.reload();}
+}catch(e){console.error(e);mode='loading';$('headline').textContent=T('webglFail');$('subtitle').textContent=T('webglSub');$('start').textContent=T('reload');$('start').disabled=false;$('start').onclick=()=>location.reload();}

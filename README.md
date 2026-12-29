@@ -6,7 +6,7 @@
 
 **Linux preview:** [River Glide 3D – Wild Edition (Godot 4)](native/README.md) is a separate native port in development; the web game remains unchanged.
 
-A Swedish-language open-world flying and combat game built with **Three.js (WebGL2)** and **Blender** — designed to look crisp and atmospheric on both mobile devices and laptops with integrated Intel graphics.
+An open-world flying and combat game (English first, Swedish selectable in settings) built with **Three.js (WebGL2)** and **Blender** — designed to look crisp and atmospheric on both mobile devices and laptops with integrated Intel graphics.
 
 ## What's Inside
 
@@ -15,7 +15,7 @@ A Swedish-language open-world flying and combat game built with **Three.js (WebG
 - **Wow opening, no intro film**: the game opens inside the real 3D hero scene — golden Alps, low sweep over the valley, plane crossing the camera with afterburner, title and menu already present; any press settles the sweep.
 - **Real landing phase**: runway, markings, approach/edge lights, tower/hangars, marker with name & distance, automatic gear at low altitude, subtle assist when slowing down, and no enemies once objectives are complete.
 - **Minimal HUD**: rotating radar top-left with discreet `SPD` / `ALT` right below; full unobstructed sightline in the center.
-- **Main menu**: *Fortsätt / Starta*, *Börja om*, *Inställningar*.
+- **First 20 seconds**: new players tap once and fly — no menu, no briefing wall, first drone dead ahead. Returning players get Continue / Restart / Settings / language (English default, Svenska selectable).
 
 ## Controls
 

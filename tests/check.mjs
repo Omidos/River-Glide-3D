@@ -83,24 +83,24 @@ try{
  assert.equal(LEVELS.length,12);
  assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
- let m=createMission(1,0);assert.equal(m.phase,'briefing');assert(briefingLines(m,0).join(' ').includes('Sparas automatiskt'));
+ let m=createMission(1,0);assert.equal(m.phase,'briefing');assert(briefingLines(m,0,'sv').join(' ').includes('Sparas automatiskt'),'svenska briefing kvar');assert(briefingLines(m,0).join(' ').includes('Autosaved'),'English briefing is default');
  startMission(m);assert.equal(m.phase,'takeoff');assert.equal(takeoffSample(m,3.1),'mission');
  assert.equal(missionEvent(m,'hit'),null);missionEvent(m,'hit');assert.equal(missionEvent(m,'bossDown'),'done');
  assert.equal(m.phase,'landing');
  // fast/wobble low = crash; slow+level = assist + gear + landed
  assert(landingAssessment({speed:40,alt:8}).crash);assert(landingAssessment({speed:20,alt:8,bank:.9}).crash);
  assert(landingAssessment({speed:20,alt:8}).assist>0);assert(landingAssessment({speed:20,alt:8}).gear);
- assert(missionLabel(m).includes(m.def.base),'landing label names the airport');
+ assert(missionLabel(m,'sv').includes(m.def.base),'landing label names the airport');assert(missionLabel(m).includes('River Base'),'English landing label default');
  for(let i=0;i<30;i++)assert.notEqual(landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:false}),'landed','no landing away from airport');
  let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:true});
- assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1).join(' ').includes('NÄSTA'));
+ assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1,'sv').join(' ').includes('NÄSTA'));assert(debriefLines(m,1).join(' ').includes('NEXT'),'English debrief default');
  // Level 2: straight to the tanker (rings are bonus, never required).
  m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);
  assert.equal(guidanceStep(m),'tanker','level 2 guides to tanker only');
- assert(objectiveLabel(m).includes('tankflyget'),'level 2 objective is the tanker');
+ assert(objectiveLabel(m,'sv').includes('tankflyget'),'level 2 objective is the tanker');assert(objectiveLabel(m).includes('tanker'),'English objective default');
  assert.equal(missionEvent(m,'ring'),null);assert.equal(m.progress,0,'ring never counts');
  assert.equal(missionEvent(m,'tanker'),'done');assert.equal(m.phase,'refuel');
- assert(objectiveLabel(m).includes('tankern'),'refuel step names the tanker');
+ assert(objectiveLabel(m,'sv').includes('tankern'),'refuel step names the tanker');
  for(let i=0;i<40;i++)assert.notEqual(landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0,nearTanker:false}),'landed','no refuel away from tanker');
  r=null;for(let i=0;i<40&&r!=='landed';i++)r=landingSample(m,.1,{alt:30,speed:20,climb:0,bank:0,nearTanker:true});
  assert.equal(r,'landed');
@@ -108,6 +108,27 @@ try{
  for(let lv=1;lv<=12;lv++){const mm=createMission(lv,0);assert(mm.def.story&&mm.def.story.length>20,'level '+lv+' story');
   assert(objectiveLabel(mm).length>5,'level '+lv+' objective at briefing');
   startMission(mm);takeoffSample(mm,3.1);assert(objectiveLabel(mm).length>5,'level '+lv+' objective in mission');}
+ // English first (Omid 2026-12-29): default en, sv selectable + persisted,
+ // every level has English text, Swedish defs untouched.
+ const {loadLang,storeLang,t}=await load('i18n.js');
+ const {LEVELS_EN,levelDef}=await load('missions.js');
+ assert.equal(loadLang(null),'en','English is the default language');
+ const store={v:{},getItem(k){return this.v[k]??null},setItem(k,x){this.v[k]=x}};
+ assert.equal(storeLang(store,'sv'),'sv');assert.equal(loadLang(store),'sv','Swedish choice persists');
+ assert.equal(storeLang(store,'xx'),'en','unknown language falls back to English');
+ assert.equal(t('en','tapToFly'),'TAP TO FLY');assert.equal(t('sv','tapToFly'),'TRYCK FÖR ATT FLYGA');
+ assert.equal(LEVELS_EN.length,12,'all 12 levels translated');
+ for(let lv=1;lv<=12;lv++){const mm=createMission(lv,0);
+  assert(levelDef(mm,'en').name&&levelDef(mm,'en').story.length>20,'level '+lv+' English story');
+  assert.equal(levelDef(mm,'sv'),mm.def,'level '+lv+' Swedish def untouched');
+  assert(!/[åäö]/i.test(objectiveLabel(mm)),'level '+lv+' English objective has no Swedish');}
+ const gameSrcI18n=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
+ const tplSrc=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
+ assert(gameSrcI18n.includes('newPlayer')&&gameSrcI18n.includes('tapFly'),'new player flies first, no menu wall');
+ assert(gameSrcI18n.includes('firstDrone'),'first drone dead ahead for the 30 s victory');
+ assert(tplSrc.includes('id="langSel"'),'language selector present');
+ assert(tplSrc.includes('TAP TO FLY'),'tap-to-fly overlay present');
+ report.scenarios.push('English default + Swedish selectable/persisted, 12 levels translated, tap-to-fly opening, first drone');
  // Guidance sequencing: only the current step may show an arrow/marker.
  // No airport before the objective is done, nothing in briefing, and
  // gates/rings/bridges NEVER get guidance (bonus only, Omid 2026-12-28).
@@ -322,7 +343,7 @@ try{
   const srcAll=['game.js','missions.js','open-terrain.js','world-detail.js','atmosphere.js','weather.js']
    .map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');
   assert(!/(^|[^\w.])confirm\s*\(|(^|[^\w.])alert\s*\(|(^|[^\w.])prompt\s*\(/.test(srcAll.replace(/\/\/.*$/gm,'')),'no confirm/alert/prompt dialogs anywhere');
-  assert(srcAll.includes('Radera framsteg? Tryck igen'),'restart is a two-step in-game button');
+  assert(srcAll.includes("T('erase')")&&fs.readFileSync(path.join(root,'src/i18n.js'),'utf8').includes('Radera framsteg? Tryck igen'),'restart is a two-step in-game button');
   const types=new Set(LEVELS.map((_,i)=>missionType(createMission(i+1,0))));
   for(const t of ['intercept','tanker','photo','low','rings','escort','radar'])assert(types.has(t),'campaign has mission type '+t);
   const {cloudCover,weatherForGame}=await load('weather.js');
