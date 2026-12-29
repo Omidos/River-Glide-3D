@@ -109,6 +109,18 @@ function build(i,j,q,stage,m,data,detail){
    const count=[4,7,10,13,16][q],cols=4;
    helper.position.set(x,h+.07,-z);helper.scale.set(cols*4.6,.12,2.3);helper.rotation.set(0,-angle,0);helper.updateMatrix();
    roads.push({m:helper.matrix.clone(),c:0x4a4f4c});
+   // Warm street lamps + centre dashes make the village road read at dusk.
+   if(q>=1)for(let n=0;n<4;n++){
+    const lx=(n-1.5)*5.2,lz=(n%2?1.45:-1.45),rx=lx*ca-lz*sa,rz=lx*sa+lz*ca,lh=elevation(x+rx,z+rz);
+    if(lh<.3||inAirfieldClear(x+rx,z+rz,3))continue;
+    helper.position.set(x+rx,lh+1.15,-(z+rz));helper.scale.set(.09,2.3,.09);helper.rotation.set(0,0,0);helper.updateMatrix();
+    roads.push({m:helper.matrix.clone(),c:0x3d4c52});
+    helper.position.set(x+rx,lh+2.42,-(z+rz));helper.scale.set(.34,.2,.34);helper.updateMatrix();
+    windows.push({m:helper.matrix.clone(),c:0xffd9a0});
+    const dx=(n-1.5)*5.2,drx=dx*ca,dry=dx*sa;
+    helper.position.set(x+drx,elevation(x+drx,z+dry)+.16,-(z+dry));helper.scale.set(1.5,.05,.16);helper.rotation.set(0,-angle,0);helper.updateMatrix();
+    roads.push({m:helper.matrix.clone(),c:0xd7c285});
+   }
    for(let n=0;n<count;n++){
     const row=Math.floor(n/cols),colI=n%cols;
     const lx=(colI-(cols-1)/2)*4.7+(hash(seed+n*7)-.5)*2.4,lz=(row-1)*5.6+(hash(seed+n*11)-.5)*2.6;
@@ -126,8 +138,49 @@ function build(i,j,q,stage,m,data,detail){
      helper.position.set(hx+rx,hh+(.95+wy*.85)*hs,-hz+rz);helper.scale.set(.36*hs,.44*hs,.07);helper.rotation.set(0,rot,0);helper.updateMatrix();
      windows.push({m:helper.matrix.clone(),c:hash(seed+n*31+wy*3+wx)>.42?0xffc978:0x39505e});
     }
+    // Chalet details (2026-12-29 houses/bridge/world lift): stone plinth,
+    // door with warm porch light, shutters, chimney, hedge and a lamp post
+    // turn flat boxes into lived-in houses. All instanced boxes, quality
+    // gated so integrated graphics and mobile keep the floor.
+    if(q>=1){
+     const local=(lx,ly,lz,sx,sy,sz,c,glow=false)=>{
+      const rx=lx*Math.cos(rot)-lz*Math.sin(rot),rz=-(lx*Math.sin(rot)+lz*Math.cos(rot));
+      helper.position.set(hx+rx,hh+ly,-hz+rz);helper.scale.set(sx,sy,sz);helper.rotation.set(0,rot,0);helper.updateMatrix();
+      (glow?windows:roads).push({m:helper.matrix.clone(),c});
+     };
+     local(0,.16*hs,0,2.62*hs,.34*hs,2.62*hs,0x8d8578); // stone plinth
+     local(0,.62*hs,-1.26*hs,.52*hs,1.05*hs,.08,0x5d4030); // door
+     local(.42*hs,1.28*hs,-1.30*hs,.16*hs,.16*hs,.16*hs,0xffd9a0,true); // porch light
+     for(const wx of [-.52,.52])for(const side of[-1,1])
+      local((wx+side*.30)*hs,1.38*hs,-1.25*hs,.17*hs,.72*hs,.06,stage===3?0x7c4a34:0x476c55); // shutters
+     local(.62*hs,(.72+ht)*hs+1.55*hs,.3*hs,.34*hs,1.15*hs,.34*hs,0x9b8b7a); // chimney
+     local(.62*hs,(.72+ht)*hs+2.16*hs,.3*hs,.46*hs,.12*hs,.46*hs,0x6e5a4a); // chimney cap
+     if(q>=2){
+      local(0,(.72+ht)*hs+.06*hs,0,2.85*hs,.13*hs,2.85*hs,0x4a3828); // eaves shadow line
+      for(const side of[-1,1])local(side*1.55*hs,.34*hs,-.9*hs,.5*hs,.68*hs,1.5*hs,0x3f6b46); // hedges
+      if(hash(seed+n*41)>.55){ // parked car by the house
+       local(1.9*hs,.34*hs,-1.7*hs,1.55*hs,.5*hs,.78*hs,[0xb03a2e,0x315e80,0xd8cfb8,0x476c55][n%4]);
+       local(1.85*hs,.72*hs,-1.7*hs,.85*hs,.34*hs,.7*hs,0x2e3a40);
+      }
+     }
+    }
    }
    continue;
+  }
+  // Field patches and power poles: scale cues that make the world feel
+  // inhabited and bigger, for a handful of instanced boxes.
+  if(q>=1&&h>.6&&h<10&&hash(seed+53)>.92&&!inAirfieldClear(x,z,14)){
+   helper.position.set(x,h+.06,-z);helper.scale.set(10+hash(seed+54)*7,.08,7+hash(seed+55)*5);helper.rotation.set(0,seed,0);helper.updateMatrix();
+   roads.push({m:helper.matrix.clone(),c:[0x87a254,0xb3a05e,0x74975a,0xa08d63][a%4]});
+  }
+  if(q>=2&&h>.6&&h<14&&hash(seed+57)>.965){
+   for(let n=0;n<4;n++){
+    const px=x+n*11,pz=z+n*3.5,ph=elevation(px,pz);if(ph<.4||inAirfieldClear(px,pz,3))continue;
+    helper.position.set(px,ph+2.6,-pz);helper.scale.set(.16,5.2,.16);helper.rotation.set(0,0,0);helper.updateMatrix();
+    roads.push({m:helper.matrix.clone(),c:0x5d4a38});
+    helper.position.set(px,ph+5.0,-pz);helper.scale.set(2.2,.14,.14);helper.rotation.set(0,.31,0);helper.updateMatrix();
+    roads.push({m:helper.matrix.clone(),c:0x5d4a38});
+   }
   }
   const groupType=kind==='rock'||h>25||a%8===0||hash(seed+34)>.80+.18*forestCoverage(x,z)?rocks:trees;
   helper.position.set(x,h+(groupType===trees?1.35:0)*s,-z);

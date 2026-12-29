@@ -85,12 +85,23 @@ export function detailedLandmark(o,quality=2){
     add(a,b,y-.4,w,t,w*.92,pal[n%pal.length]);
     add(a,b,y+t-.4,w*1.16,.85,w*1.07,roofPal[n%roofPal.length]);add(a,b,y+t+.45,w*.62,.5,w*.58,roofPal[(n+1)%roofPal.length]);
     if(quality>=1)for(const wx of[-.55,.55])add(a+wx*w*.5,b-w*.47,y+t*.35,.5,.55,.09,hash(n*13+wx)>.4?0xffc978:0x39505e);
+    if(quality>=1){ // chimney, door, porch light, plinth: lived-in, not boxes
+     add(a+w*.28,b+w*.18,y+t+.55,.42,1.25,.42,0x9b8b7a);
+     add(a,b-w*.47,y-.35,.62,1.25,.1,0x5d4030);
+     add(a+.55,b-w*.5,y+.85,.2,.2,.2,0xffd9a0);
+     add(a,b,y-.55,w*1.05,.3,w*.98,0x8d8578);
+    }
    }
    const cy=Math.max(0,elevation(o.x+7,o.z+6));
    add(7,6,cy-.4,3.4,3.2,6.5,0xe9dcc2);add(7,6,cy+2.8,3.8,.6,6.9,0x6e4a33);
    add(7,2.6,cy-.4,2.0,8.5,2.0,0xf2e6cf);add(7,2.6,cy+8.1,2.5,1.6,2.5,0x8a5a3c);add(7,2.6,cy+9.7,.28,1.6,.28,0xd8b13c);
    add(7,1.55,cy+5.6,.9,1.5,.1,0xffc978);
    for(let n=-3;n<=3;n++)add(n*6.5,0,Math.max(.1,elevation(o.x+n*6.5,o.z))+.05,6.4,.1,2.4,0x4a4f4c);
+   if(quality>=1){ // street lamps, market stalls and a fountain by the church
+    for(let n=-3;n<=3;n+=2){const y=Math.max(.1,elevation(o.x+n*6.5,o.z+1.7));add(n*6.5,1.7,y,.12,2.5,.12,0x3d4c52);add(n*6.5,1.7,y+2.5,.4,.24,.4,0xffd9a0);}
+    for(let n=0;n<4;n++){const a=1.5+n*2.6,y=Math.max(.1,elevation(o.x+a,o.z-4.5));add(a,-4.5,y,2.1,1.05,1.5,0x8a6a4a);add(a,-4.5,y+1.05,2.5,.5,1.9,[0xb03a2e,0x315e80,0xd9a441,0x476c55][n]);}
+    const fy=Math.max(.1,elevation(o.x+3,o.z+9));add(3,9,fy,3.4,.55,3.4,0x9aa39c);add(3,9,fy+.55,2.9,.18,2.9,0x4a92a4);add(3,9,fy+.7,.35,1.5,.35,0x8d8578);
+   }
   }
   for(const b of base.filter(b=>b.t>1.8)){
    const a=b.x-o.x,z=b.z-o.z;const windows=quality>1?3:2;
@@ -147,13 +158,21 @@ export function detailedPass(p,quality=2){
    put(tower,crown,dz,2.1,1.05,1.7,0xa3aca6);
    for(const direction of [-1,1])for(let n=1;n<=(quality===0?2:quality===1?4:6);n++){
     const ax=tower,ay=crown-.2*n,bx=tower+direction*n*4.4,by=roadY+.2,dy=by-ay,dx=bx-ax;
-    put((ax+bx)/2,(ay+by)/2-.09,dz,Math.hypot(dx,dy),.13,.14,0x54666e,Math.atan2(dy,dx));
+    // Sunlit cables: lighter and thicker so the fan reads against the sky.
+    put((ax+bx)/2,(ay+by)/2-.09,dz,Math.hypot(dx,dy),.19,.2,0xa8bcc2,Math.atan2(dy,dx));
    }
   }
   put(tower,crown-1.0,0,1.62,.68,l-.62,0x819493);put(tower,roadY+5.9,0,1.62,.65,l-.62,0x718486);
   put(tower,crown+1.15,0,.5,.9,.5,0xffb34d); // aviation beacon on the crown
   // Lamps + under-deck truss so the span reads as built, not a flat box.
   for(let u=2;u<w;u+=6)for(const dz of [-l/2+.5,l/2-.5]){put(side*u,roadY+.15,dz,.16,1.7,.16,0x54666e);put(side*u,roadY+1.95,dz,.55,.28,.55,0xffc978);}
+  // Continuous warm edge-light along the deck + lamp reflections streaking
+  // the water below: the bridge glows as one built thing at golden hour.
+  for(const dz of [-l/2+.28,l/2-.28])put(side*w/2,roadY+.52,dz,w,.13,.13,0xffc978);
+  if(quality>=1)for(let u=3;u<w;u+=6)put(side*u,.14,0,.5,.05,l*1.5,0xffc978);
+  // Dark pier inset gives the towers weight; the playable opening stays
+  // completely unobstructed.
+  put(tower,1.2,0,3.9,2.6,l+.2,0x5d6f74);
   for(let u=0;u<w-4;u+=4)for(const dz of [-l/2+.18,l/2-.18])put(side*(u+2),t-.55,dz,4.6,.22,.22,0x5d6f74,side*.42);
   // More piers anchor the long approaches rather than leaving unsupported deck.
   for(const off of [h+13,w-4]){const u=side*off,y=Math.min(0,elevation(x+u,z));put(u,y-1,0,2.4,t-y+1,l*.83,0x8c999a);put(u,t-1.45,0,4.2,1.45,l,0x647b80);}
