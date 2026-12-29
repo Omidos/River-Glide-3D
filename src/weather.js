@@ -18,6 +18,9 @@ export function weatherForGame(g){
  if(level===7)return {...w,day:1,night:0,rain:0,dusk:.5,name:'Gryning'};
  if(level===2||level===12)return {...w,dusk:Math.max(w.dusk,.85),name:'Solnedgång'};
  if(level===1)return {...w,dusk:Math.max(w.dusk,.30),name:'Morgonljus'};
+ // Desert = clear sky (Omid 2026-12-29: full of clouds in the desert is
+ // unrealistic). Sand haze stays, cloud cover goes.
+ if(w.dust>.5||level===6)return {...w,day:1,night:0,rain:0,dust:Math.min(w.dust,.35),name:'Klar ökenhimmel'};
  return w;
 }
 export function mixRGB(a,b,c,w){
@@ -68,11 +71,11 @@ export function createSkyMaterial(){
  return new THREE.ShaderMaterial({
   uniforms:{uOrigin:{value:new THREE.Vector2()},uTime:{value:0},uNight:{value:0},uRain:{value:0},uDusk:{value:0},uSnow:{value:0},uDust:{value:0},clouds:{value:cloud},
    uSunDir:v3(RIGS.golden.sun),uSunColor:v3(RIGS.golden.sunColor),uHorizon:v3(RIGS.golden.horizon),uZenith:v3(RIGS.golden.zenith),
-   uCloudLit:v3(RIGS.golden.cloudLit),uCloudShade:v3(RIGS.golden.cloudShade),uSunI:{value:1}},
+   uCloudLit:v3(RIGS.golden.cloudLit),uCloudShade:v3(RIGS.golden.cloudShade),uSunI:{value:1},uCloudAmount:{value:1}},
   side:THREE.BackSide,depthWrite:false,
   vertexShader:`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
-   varying vec3 vDir;uniform vec2 uOrigin;uniform float uTime,uNight,uRain,uDusk,uSnow,uDust,uSunI;uniform sampler2D clouds;
+   varying vec3 vDir;uniform vec2 uOrigin;uniform float uTime,uNight,uRain,uDusk,uSnow,uDust,uSunI,uCloudAmount;uniform sampler2D clouds;
    uniform vec3 uSunDir,uSunColor,uHorizon,uZenith,uCloudLit,uCloudShade;
    float h(vec2 p){return fract(sin(dot(p,vec2(17.31,97.7)))*43758.5453);}
    void main(){
@@ -84,10 +87,10 @@ export function createSkyMaterial(){
     sky+=uSunColor*(pow(sun,420.)*1.9+pow(sun,110.)*.42+mie)*uSunI;
     vec2 uv=n.xz/max(.20,n.y+.15)*.37+vec2(uTime*.0013,0.)+uOrigin*.00068;
     vec4 cl=texture2D(clouds,uv);
-    float amount=cl.a*.55*smoothstep(-.02,.16,n.y);
+    float amount=cl.a*.55*uCloudAmount*smoothstep(-.02,.16,n.y);
     float lit=clamp(cl.r*.85+sun*.45,0.,1.);
     vec3 cloudColor=mix(uCloudShade,uCloudLit,lit);
-    sky=mix(sky,cloudColor,clamp(amount+uRain*.30*smoothstep(0.,.20,y),0.,.94));
+    sky=mix(sky,cloudColor,clamp(amount+uRain*.30*uCloudAmount*smoothstep(0.,.20,y),0.,.94));
     vec3 moon=normalize(vec3(-.18,.37,-.92));float md=dot(n,moon);
     sky+=vec3(.65,.82,1.)*(smoothstep(.9988,.9992,md)*1.6+pow(max(0.,md),100.)*.11)*uNight;
     vec2 stars=floor(vec2(atan(n.z,n.x),asin(clamp(n.y,-1.,1.)))*170.);
@@ -108,4 +111,14 @@ export function applyRigToSky(skyMat,rig,w){
  u.uHorizon.value.set(...rig.horizon);u.uZenith.value.set(...rig.zenith);
  u.uCloudLit.value.set(...rig.cloudLit);u.uCloudShade.value.set(...rig.cloudShade);
  u.uSunI.value=(1-w.night)*(1-w.rain*.82);
+ u.uCloudAmount.value=cloudCover(w);
+}
+
+// Per-region cloud cover: desert nearly cloud-free, night thin, storm full.
+export function cloudCover(w){
+ if(w.dust>.2)return .05;
+ if(w.rain>.4)return 1;
+ if(w.night>.5)return .35;
+ if(w.snow>.4)return .55;
+ return .7;
 }

@@ -23,17 +23,17 @@ import {shapes} from "@@boulder.js@@";
 import {gpuTimer,Governor,resolution,tiers} from "@@quality.js@@";
 import {riverMirror} from "@@reflections.js@@";
 let timer,governor,quality=3,debugQuality=null,reflect,pressureObserver,restFrame=0;
-const rainCounts=[45,70,100,145,185],flakeCounts=[35,55,80,120,155],burstScales=[.48,.65,.82,1,1];
+const rainCounts=[22,34,48,70,90],flakeCounts=[16,26,38,58,75],burstScales=[.34,.46,.58,.72,.8]; // particle budget halved (heat)
 import * as THREE from "@@vendor/three.module.min.js@@";
 import {softwareRenderer} from "@@software-renderer.js@@";
 import {createWaterMaterial,setWaterQuality} from "@@water.js@@";
-import {weatherForGame,fogColor,createSkyMaterial,lightRig,applyRigToSky} from "@@weather.js@@";
+import {weatherForGame,fogColor,createSkyMaterial,lightRig,applyRigToSky,cloudCover} from "@@weather.js@@";
 import {effectStyle,particles} from "@@effects.js@@";
 import {createFilm,createDust,createSunGlow,createSpeedStreaks,createBirds,addIridescence,filmStrength} from "@@film.js@@";
 const filmUniforms={uTime:{value:0},uDusk:{value:0}};
 let film,dust,sunGlow,streaks,birds;
 import {missionAt,stageAt,landHeight,groundColor,treeDensity} from "@@campaign.js@@";
-import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,takeoffSample,landingSample,missionLabel,objectiveLabel,guidanceStep} from "@@missions.js@@";
+import {LEVELS,loadSave,storeSave,resetSave,createMission,startMission,briefingLines,debriefLines,missionBriefing,missionEvent,missionDistance,missionSample,missionType,takeoffSample,landingSample,missionLabel,objectiveLabel,guidanceStep} from "@@missions.js@@";
 import {airfieldForStage} from "@@airport.js@@";
 let mission=null;
 import {audioEnabled,gun,rocketLaunch,boom,signal,impact,ambient,resetMusic,celebrate} from "@@audio.js@@";
@@ -477,13 +477,74 @@ function endCombat(){
 
 // ---- Mission guidance: tanker only. Gates/bridges are bonus in the
 // world (points on fly-through) with NO marker/arrow/radar guidance. ----
-let tanker=null,wrongT=0,wrongHintAt=-99;
+let tanker=null,wrongT=0,wrongHintAt=-99,objective=null,radarWarned=new Set();
 function clearGuide(){
  if(tanker){disposeGroup(tanker.group);tanker=null;}
+ if(objective){disposeGroup(objective.group);objective=null;}
+ radarWarned=new Set();
  wrongT=0;
+}
+// Varied objectives (Omid 2026-12-29): rings/photo/low/escort/radar.
+// Points are fixed in the world from briefing; only the current one is
+// guided. Visual first: glowing ring, camera point, wingman, red domes.
+function objectivePoints(stage,type){
+ const o=stage*21600;
+ if(type==='rings')return [[-18,345],[14,435],[-10,525],[18,615],[0,705]].map(([dx,z])=>({x:o+dx,z,y:Math.max(14,elevation(o+dx,z)+15)}));
+ if(type==='photo')return [[-34,130],[36,235],[-18,345]].map(([dx,z])=>({x:o+dx,z,y:24}));
+ if(type==='low')return [{x:o+28,z:780,y:16}];
+ if(type==='radar')return [{x:o,z:640,y:22}];
+ return [];
+}
+function ensureObjective(){
+ if(objective||fallback||!world||!mission)return;
+ const type=missionType(mission);
+ if(!['rings','photo','low','escort','radar'].includes(type))return;
+ const stage=mission.def.stage,origin=stage*21600;
+ const group=new THREE.Group();world.add(group);
+ const pts=objectivePoints(stage,type),meshes=[];
+ if(type==='rings')for(const pt of pts){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(9,.55,10,40),
+   new THREE.MeshBasicMaterial({color:0xffd85c,transparent:true,opacity:.95}));
+  ring.position.set(pt.x,pt.y,-pt.z);group.add(ring);meshes.push(ring);
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(9,.18,8,40),
+   new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:.9}));
+  inner.position.copy(ring.position);group.add(inner);meshes.push(inner);
+ }
+ if(type==='photo')for(const pt of pts){
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(2.6),
+   new THREE.MeshBasicMaterial({color:0x7dd8ff}));
+  gem.position.set(pt.x,pt.y,-pt.z);group.add(gem);meshes.push(gem);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(7,8.2,40),
+   new THREE.MeshBasicMaterial({color:0x7dd8ff,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(pt.x,Math.max(1,elevation(pt.x,pt.z))+.4,-pt.z);group.add(ring);meshes.push(ring);
+ }
+ if(type==='low'||type==='radar'){
+  const pt=pts[0];
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,4.5,80,16,1,true),
+   new THREE.MeshBasicMaterial({color:type==='low'?0x7dffb0:0xffd85c,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  beam.position.set(pt.x,40,-pt.z);group.add(beam);meshes.push(beam);
+ }
+ let zones=[],wingmanObj=null;
+ if(type==='radar'){
+  zones=[[-32,270,52],[38,430,58],[-16,545,46]].map(([dx,z,r])=>({x:origin+dx,z,r}));
+  for(const zn of zones){
+   const dome=new THREE.Mesh(new THREE.SphereGeometry(zn.r,24,12,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshBasicMaterial({color:0xff4030,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));
+   dome.position.set(zn.x,Math.max(0,elevation(zn.x,zn.z)),-zn.z);group.add(dome);meshes.push(dome);
+   const rim=new THREE.Mesh(new THREE.RingGeometry(zn.r-1.6,zn.r,48),
+    new THREE.MeshBasicMaterial({color:0xff5040,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));
+   rim.rotation.x=-Math.PI/2;rim.position.set(zn.x,Math.max(0,elevation(zn.x,zn.z))+.5,-zn.z);group.add(rim);meshes.push(rim);
+  }
+ }
+ if(type==='escort'){
+  wingmanObj=makeAircraft();wingmanObj.scale.setScalar(1.15);group.add(wingmanObj);
+ }
+ objective={group,pts,meshes,zones,wingman:wingmanObj,type,
+  cx:origin+70,cz:540,r:75,y:26,x:origin+70,z:615};
 }
 function ensureGuide(){
  if(fallback||!world||!mission)return;
+ ensureObjective();
  const stage=mission.def.stage,origin=stage*21600;
  if(mission.def.finish==='refuel'&&!tanker){
   const cx=origin+(stage===1?65:-20),cz=stage===1?880:780;
@@ -498,6 +559,26 @@ function updateGuide(){
  // Future steps stay invisible: tanker only when refuel/tanker is the
  // current step.
  if(tanker)tanker.group.visible=guidanceStep(mission)==='tanker';
+ if(objective){
+  objective.group.visible=!!mission&&mission.phase==='mission';
+  const t=game.elapsed;
+  if(objective.type==='rings'||objective.type==='photo'){
+   objective.meshes.forEach((mesh,i)=>{
+    const idx=Math.floor(i/2),current=mission&&idx===mission.objIndex,done=mission&&idx<mission.objIndex;
+    mesh.visible=!done;
+    if(mesh.material&&'opacity' in mesh.material)mesh.material.opacity=current?.95:.32;
+    if(current)mesh.scale.setScalar(1+.07*Math.sin(t*3.4));
+   });
+  }
+  if(objective.wingman){
+   const a=t*.11;
+   objective.x=objective.cx+Math.sin(a)*objective.r;
+   objective.z=objective.cz+Math.cos(a)*objective.r;
+   objective.wingman.position.set(objective.x,objective.y+Math.sin(t*.9)*1.2,-objective.z);
+   objective.wingman.rotation.y=Math.atan2(Math.cos(a),-Math.sin(a))+Math.PI;
+   objective.wingman.rotation.z=.22;
+  }
+ }
  if(tanker){
   const a=game.elapsed*.075;tanker.angle=a;
   tanker.x=tanker.cx+Math.sin(a)*tanker.r;
@@ -517,6 +598,13 @@ function objectiveTarget(){
   return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:mission.def.base,color:'#8dffb4'};
  if(step==='tanker'&&tanker)
   return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:mission.phase==='refuel'?'Tankern':'Tankflyget',color:'#ffd85c'};
+ if(step==='objective'&&objective){
+  const type=objective.type;
+  if(type==='escort')return {x:objective.x,z:objective.z,y:objective.y+5,icon:'✈️',label:'Wingman',color:'#8dd5ff'};
+  const pt=objective.pts[Math.min(mission.objIndex,objective.pts.length-1)];
+  if(pt)return {x:pt.x,z:pt.z,y:pt.y+5,icon:type==='rings'?'⭕':type==='photo'?'📸':type==='low'?'🌊':'📡',
+   label:type==='rings'?'Ring '+(mission.objIndex+1):type==='photo'?'Fotopunkt '+(mission.objIndex+1):type==='low'?'Lågt över fjorden':'Punkten',color:'#ffd85c'};
+ }
  if(step==='enemies'){
   let best=null,bd=1e9;
   for(const o of game.objects){
@@ -534,6 +622,34 @@ function guideCheck(dt){
  if(mission.phase==='mission'&&mission.def.events.includes('tanker')&&tanker){
   if(Math.hypot(game.x-tanker.x,game.z-tanker.z)<85){
    if(missionEvent(mission,'tanker')==='done'){endCombat();notice(landingNotice());beep(1046,.25,'triangle',.08);}
+  }
+ }
+ // Varied objective sampling: proximity / altitude / formation.
+ if(mission.phase==='mission'&&objective){
+  const type=objective.type;
+  let sample=null;
+  if(type==='rings'||type==='photo'){
+   const pt=objective.pts[mission.objIndex];
+   if(pt&&Math.hypot(game.x-pt.x,game.z-pt.z,game.y-pt.y)<(type==='rings'?11:17))sample={near:true};
+  }else if(type==='low')sample={low:game.alt<22};
+  else if(type==='escort')sample={formation:Math.hypot(game.x-objective.x,game.z-objective.z,game.y-objective.y)<58};
+  else if(type==='radar'){
+   const pt=objective.pts[0];
+   objective.zones.forEach((zn,i)=>{
+    if(Math.hypot(game.x-zn.x,game.z-zn.z)<zn.r&&!radarWarned.has(i)){
+     radarWarned.add(i);game.bonus=Math.max(0,game.bonus-100);
+     notice('📡 SEDD AV RADARN! −100 — ut ur kupolen!');beep(220,.3,'square',.06);
+    }
+   });
+   if(pt&&Math.hypot(game.x-pt.x,game.z-pt.z)<46)sample={atWaypoint:true};
+  }
+  if(sample){
+   const r=missionSample(mission,dt,sample);
+   if(r==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
+   else if(r==='step'){
+    notice(type==='photo'?'📸 Bild tagen! '+mission.progress+'/'+mission.def.goal:'⭕ Ring '+mission.progress+'/'+mission.def.goal+'!');
+    beep(990,.16,'triangle',.07);game.bonus+=150;
+   }
   }
  }
  // Wrong-way hint: objective far behind for a while -> one discreet nudge.
@@ -602,7 +718,7 @@ function applyQuality(){
  quality=Math.min(governor.level,cfg.tier);
  if(fallback)renderer.setQuality(quality);
  else{waterMat.uniforms.uQuality.value=quality;setWaterQuality(waterMat,quality);const bump=quality>=1?terrainDetail:null;if(terrainMat.bumpMap!==bump){terrainMat.bumpMap=bump;terrainMat.needsUpdate=true;}renderer.shadowMap.enabled=cfg.shadow&&quality>=1;sun.castShadow=cfg.shadow&&quality>=1;
- const n=[512,640,1024,1536,2048][quality];
+ const n=Math.min(touchMode?1024:2048,[512,640,1024,1536,2048][quality]);
  if(sun.shadow.mapSize.x!==n){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(n,n);}
  }
  resize();
@@ -610,7 +726,8 @@ function applyQuality(){
 function resize(){
  if(!renderer)return;
  const w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight;
- renderer.setPixelRatio(cfg.scale/100*(governor?.drs||1)*resolution(quality,w,h,devicePixelRatio||1,fallback));renderer.setSize(w,h,false);if(rainCanvas){rainCanvas.width=w;rainCanvas.height=h;}camera.aspect=w/h;
+ renderer.setPixelRatio(Math.min(touchMode?1.3:2.2,cfg.scale/100*(governor?.drs||1)*resolution(quality,w,h,devicePixelRatio||1,fallback))); // mobile heat cap
+ renderer.setSize(w,h,false);if(rainCanvas){rainCanvas.width=w;rainCanvas.height=h;}camera.aspect=w/h;
  // On narrow screens, increase the vertical field of view to keep the river wide enough.
  camera.fov=camera.aspect<.8?cfg.fov+14:cfg.fov;camera.updateProjectionMatrix();
 }
@@ -716,7 +833,7 @@ function render(dt){
  if(skyMesh){
   skyMesh.rotation.y=yaw;
   skyMat.uniforms.uOrigin.value.set(east,-north);
-  updateClouds(game,quality,w,motion.roll,cfg.cloud?cfg.cover/100:0,rig,fog);
+  updateClouds(game,quality,w,motion.roll,cfg.cloud?cfg.cover/100*cloudCover(w):0,rig,fog);
  }
  if(game.other){camX=(game.x+game.other.x)/2;const span=Math.abs(game.x-game.other.x)+8;
  const back=Math.max(21,span/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
@@ -791,9 +908,9 @@ function render(dt){
  if(egg.mesh){egg.mesh.visible=aircraft.visible;egg.mesh.position.copy(aircraft.position).add(p(3.4,.55+Math.sin(game.elapsed*2.1)*.22,.9));egg.mesh.rotation.copy(aircraft.rotation);}
  syncDebris?.(fragments);timer?.begin();reflect?.(cfg.mirror?quality:Math.min(2,quality),game.elapsed);
  filmUniforms.uTime.value=game.elapsed;filmUniforms.uDusk.value=w.dusk;
- if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.07:.12+.32*w.dusk+.14*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
+ if(dust){dust.points.position.copy(camera.position);dust.uniforms.uTime.value=game.elapsed;dust.uniforms.uPixelRatio.value=renderer.getPixelRatio();dust.uniforms.uAlpha.value=(quality===0?.05:.08+.20*w.dusk+.08*w.dust)*(1-w.rain*.7)*(1-w.night*.55);}
  if(sunGlow){const dir=sun.position.clone().normalize();sunGlow.group.position.copy(camera.position).addScaledVector(dir,410);const glow=(.16+Math.max(0,w.dusk)*.8)*(1-w.rain*.85)*(1-w.night);sunGlow.halo.material.opacity=glow*.34;sunGlow.streak.material.opacity=glow*.16;} // tamed: sunset blew out yellow/pink
- if(birds){birds.points.position.copy(camera.position);birds.points.rotation.y=yaw;birds.uniforms.uTime.value=game.elapsed;birds.uniforms.uPixelRatio.value=renderer.getPixelRatio();birds.uniforms.uAlpha.value=.75*(1-w.night*.7)*(1-w.rain*.6);birds.points.geometry.setDrawRange(0,[24,45,70,90,90][quality]);}
+ if(birds){birds.points.position.copy(camera.position);birds.points.rotation.y=yaw;birds.uniforms.uTime.value=game.elapsed;birds.uniforms.uPixelRatio.value=renderer.getPixelRatio();birds.uniforms.uAlpha.value=.75*(1-w.night*.7)*(1-w.rain*.6);birds.points.geometry.setDrawRange(0,[10,18,28,40,48][quality]);}
  if(streaks){streaks.lines.position.copy(camera.position);streaks.lines.rotation.y=0; // wind along camera forward; yaw would skew it sideways
   streaks.uniforms.uTime.value=game.elapsed;streaks.uniforms.uSpeed.value=game.speed||0;streaks.uniforms.uAlpha.value=Math.min(.5,Math.max(0,((game.speed||0)-13)*.022)+(game.boostVisual||0)*.34)*(quality===0?.55:1)*(1-(game.brakeVisual||0)*.85);}
  if(film&&cfg.post)film.render(scene,camera,filmStrength[quality],game.elapsed,w.dusk,w.night,quality);else renderer.render(scene,camera);
@@ -973,7 +1090,7 @@ function startGame(){
   const reuse=false;
   if(!reuse){for(const g of chunks.values())disposeGroup(g);chunks.clear()}
   resetMusic();fragments=[];lastSplash=-10;
-  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);game.missionLevel=mission?mission.level:0;if(mission&&mission.def.finish==='refuel')game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
+  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);game.missionLevel=mission?mission.level:0;if(mission&&['refuel'].includes(mission.def.finish)||mission&&['photo','low','rings','escort','radar'].includes(missionType(mission)))game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
  }
  if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&!mission.announced){mission.announced=true;notice('🛫 Start från '+mission.def.base+' — '+mission.def.name);}view.focus({preventScroll:true});last=performance.now();
 }
@@ -1029,8 +1146,21 @@ function frame(now){
 }
 $('score').addEventListener('click',()=>{if(++egg.taps>=5)activateEgg();});
 $('start').addEventListener('click',startGame);
+// Restart confirm INSIDE the game (Omid 2026-12-29): a browser confirm()
+// throws Android out of fullscreen/landscape. Two-step button instead:
+// first tap arms it (red, warning), second tap within 4 s restarts.
+// Fullscreen and landscape are never left.
+let restartArmUntil=0;
 $('restartCampaign').addEventListener('click',()=>{
- if(!confirm('Börja om från nivå 1? Sparade framsteg raderas.'))return;
+ const btn=$('restartCampaign');
+ if(performance.now()>restartArmUntil){
+  restartArmUntil=performance.now()+4000;
+  btn.dataset.orig=btn.textContent;btn.textContent='⚠ Radera framsteg? Tryck igen';
+  btn.style.background='#8c2f22';btn.style.color='#ffe9e2';
+  setTimeout(()=>{if(performance.now()>restartArmUntil){btn.textContent=btn.dataset.orig;btn.style.background='';btn.style.color='';}},4100);
+  return;
+ }
+ restartArmUntil=0;btn.textContent=btn.dataset.orig||btn.textContent;btn.style.background='';btn.style.color='';
  campaign=resetSave(localStorage);openingT=0;gameEl.classList.add('opening');
  showBriefing(1);$('start').focus({preventScroll:true});
 });
@@ -1101,6 +1231,13 @@ try{init();showBriefing(campaign.level);
  if(qs.has('shot')){
   const shot=qs.get('shot'),origin=3*21600;
   if(shot==='meny'){openingT=2.3;openingFrozen=true;}
+  else if(shot==='oken'||shot==='ringar'){campaign.level=6;showBriefing(6);startGame();mission.phase='mission';
+   game.x=5*21600-6;game.z=270;game.yaw=.06;game.y=Math.max(20,elevation(game.x,game.z)+17);
+   game.alt=game.y-elevation(game.x,game.z);game.speed=18;terrain();}
+  else if(shot==='vag'){campaign.level=4;showBriefing(4);startGame();mission.phase='mission';
+   const p=game.gates?.find(q=>!q.tunnel)||{x:origin,z:142,width:47};
+   game.x=p.x+p.width+38;game.z=p.z-95;game.yaw=.5;game.y=elevation(game.x,game.z)+26;
+   game.alt=game.y-elevation(game.x,game.z);game.speed=18;terrain();}
   else{campaign.level=4;showBriefing(4);startGame();mission.phase='mission';
    if(shot==='by'){game.x=origin-58;game.z=44;game.yaw=.34;game.y=elevation(game.x,game.z)+17;}
    else if(shot==='bro'){game.x=origin-20;game.z=82;game.yaw=0;game.y=24;}

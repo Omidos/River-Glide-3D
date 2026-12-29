@@ -92,7 +92,7 @@ export function createFilm(renderer){
 }
 // Dust motes drifting in a box around the camera (Afterlight). One Points
 // draw call; positions wrap in the vertex shader, zero CPU cost per frame.
-export function createDust(count=420){
+export function createDust(count=130){
  const pos=new Float32Array(count*3),seed=new Float32Array(count);
  for(let i=0;i<count;i++){pos[i*3]=Math.random()*90;pos[i*3+1]=Math.random()*36;pos[i*3+2]=Math.random()*170;seed[i]=Math.random();}
  const geo=new THREE.BufferGeometry();
@@ -173,7 +173,7 @@ export function addIridescence(material,uniforms,strength=.5){
 // (z=-102) and stream toward/past the camera (+z). The old shader did the
 // opposite, sending the wind away from the viewer in the
 // same direction the plane flies, which killed the speed sensation.
-export function createSpeedStreaks(count=150){
+export function createSpeedStreaks(count=64){
  const pos=new Float32Array(count*2*3),seed=new Float32Array(count*2),end=new Float32Array(count*2);
  for(let i=0;i<count;i++){
   const a=Math.random()*Math.PI*2,r=3.5+Math.random()*16;
@@ -212,7 +212,7 @@ export function createSpeedStreaks(count=150){
 // Bird flock: one Points draw call, dark silhouettes with flapping wings
 // drawn in the point sprite. Density/life for almost no cost; the draw
 // range scales with the Governor tier.
-export function createBirds(count=90){
+export function createBirds(count=48){
  const pos=new Float32Array(count*3),seed=new Float32Array(count);
  for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*190;pos[i*3+1]=6+Math.random()*30;pos[i*3+2]=-Math.random()*230;seed[i]=Math.random();}
  const geo=new THREE.BufferGeometry();

@@ -184,12 +184,17 @@ export function detailedPass(p,quality=2){
   // Sloped, stepped approach spans, reaching the sampled landscape; placed
   // outside the playable portal so its width and height remain untouched.
   const steps=quality===0?6:9,run=81/steps,land=Math.max(0,elevation(x+side*(w+steps*run),z))+.15;
-  const endpoint=k=>k===0?roadY:Math.max(elevation(x+side*(w+run*k),z)+.18,roadY+(land-roadY)*k/steps);
+  // Deck profile draped ABOVE the terrain (Omid 2026-12-29: the highway
+  // went under trees and mountains). Each endpoint clears the highest
+  // ground sampled across the whole segment plus the road width, so no
+  // slope or ridge pokes through the asphalt; piers carry it where high.
+  const groundMax=(a,b)=>{let m=0;for(let t=0;t<=4;t++)for(const dz of[-l/2,0,l/2])m=Math.max(m,elevation(x+side*(a+(b-a)*t/4),z+dz));return m;};
+  const endpoint=k=>k===0?roadY:Math.max(groundMax(w+run*Math.max(0,k-1),w+run*Math.min(steps,k+1))+.55,roadY+(land-roadY)*k/steps);
   for(let k=0;k<steps;k++){
    const u=side*(w+run*(k+.5)),ground=Math.max(0,elevation(x+u,z)),y0=endpoint(k),y1=endpoint(k+1),y=(y0+y1)/2;
    const slope=Math.atan2(side*(y1-y0),run),span=Math.hypot(run,y1-y0);
    put(u,y-.83,0,span+.16,.83,l-.28,0x89979b,slope);put(u,y,0,span+.16,.12,l-.7,0x484e50,slope);
-   if(y-ground>1.8)put(u,ground-1,0,2.15,y-ground+.15,l*.72,0x87938c);
+   if(y-ground>.9)put(u,ground-1,0,2.15,y-ground+.15,l*.72,0x87938c);
    for(const dz of [-l/2+.28,l/2-.28])put(u,y+.12,dz,span+.1,.63,.24,0x6a807f,slope);
    put(u,y+.13,0,2,.018,.12,0xd9c38b,slope);
   }

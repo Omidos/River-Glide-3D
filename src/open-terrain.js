@@ -10,6 +10,14 @@ import {stageAt} from "@@campaign.js@@";
 import {shapes} from "@@boulder.js@@";
 import {grid} from "@@grid.js@@";
 import {passages,passBlocks} from "@@passes.js@@";
+// Highway corridor: no trees/houses/fields on the bridge approach road.
+function roadCorridors(cx,cz){return passages(cx,cz,240).filter(p=>!p.tunnel);}
+function inRoadCorridor(list,x,z){
+ for(const p of list){
+  if(Math.abs(z-p.z)<p.length/2+4&&Math.abs(x-p.x)<p.width+84)return true;
+ }
+ return false;
+}
 import {inAirfieldClear} from "@@airport.js@@";
 const size=80;
 const cache=new Map(),busy=new Set();
@@ -47,11 +55,22 @@ export function stream(g,world,tiles,q,materials,dispose){
  for(let i=x-radius-1;i<=x+radius+1;i++)for(let j=z-radius-1;j<=z+radius+1;j++){
   const key=i+','+j,{dist,score,facing}=priority((i+.5)*size-px,(j+.5)*size-pz,g.yaw,g.yawRate);
   const old=tiles.get(key);
-  const detail=dist<105||facing>.38&&dist<230? q:Math.max(0,q-(facing>0?1:2));
+  // Detail hysteresis (Omid 2026-12-29 pop-in): a tile keeps its built
+  // detail until clearly near (upgrade) or clearly far (downgrade), so
+  // houses never rebuild/flicker as facing wobbles around a threshold.
+  let detail=dist<105||facing>.38&&dist<230? q:Math.max(0,q-(facing>0?1:2));
+  if(old&&old.userData.q===q&&old.userData.stage===stage){
+   const od=old.userData.detail;
+   if(detail>od&&dist>85)detail=od;        // upgrade only when really near
+   if(detail<od&&dist<320)detail=od;       // downgrade only when really far
+  }
   const id=[key,q,stage].join(':');
   const item={key,id,i,j,q,stage,detail,old,dist,score};
   if(Math.abs(i-x)>radius||Math.abs(j-z)>radius){
-   if(facing>.45)look.push(item);
+   // Unload hysteresis: an already-built tile one ring out stays until
+   // two rings out, so turning around never rebuilds the world behind.
+   if(old&&Math.abs(i-x)<=radius+1&&Math.abs(j-z)<=radius+1)keep.add(key);
+   else if(facing>.45)look.push(item);
    continue;
   }
   keep.add(key);
@@ -63,7 +82,7 @@ export function stream(g,world,tiles,q,materials,dispose){
  const start=performance.now();let built=0;
  for(const {key,id,i,j,old,dist,detail,score} of pending){
   const urgent=!old&&(dist<115||first&&score<145);
-  if(!urgent&&built>=2&&(!worker||performance.now()-start>2.3||built>=4))break;
+  if(!urgent&&built>=2&&(!worker||performance.now()-start>3.2||built>=6))break; // fill ahead faster, still time-boxed
   let data=cache.get(id);
   if(worker&&!urgent&&!data&&busy.has(id)&&dist>145)continue;
   if(!data)data=grid(i,j,q,stage);
@@ -85,10 +104,11 @@ function build(i,j,q,stage,m,data,detail){
  }
  mesh(land,colors,m.land);mesh(water,base,m.water);
  const helper=new T.Object3D(),trees=[],rocks=[],houses=[],roofs=[],windows=[],roads=[],boats=[],special={palm:[],ice:[],mesa:[]};
+ const corridors=roadCorridors((i+.5)*size,(j+.5)*size);
  for(let a=0;a<[44,78,128,172,218][q];a++){
   const seed=i*16571+j*613+a*3.12,x=(i+hash(seed))*size,z=(j+hash(seed+1))*size,h=elevation(x,z),s=.6+hash(seed+2)*1.1;
   const kind=biomeProp(x,z,h,a);
-  if(!kind||inAirfieldClear(x,z,4))continue;
+  if(!kind||inAirfieldClear(x,z,4)||inRoadCorridor(corridors,x,z))continue;
   if(special[kind]){helper.position.set(x,kind==='ice'?Math.max(-.35,h):h,-z);helper.scale.setScalar(kind==='ice'?s*1.6:kind==='mesa'?s*1.3:s);helper.rotation.set(0,seed,0);helper.updateMatrix();special[kind].push(helper.matrix.clone());continue;}
   // Small boats near shore: scale contrast against the big landscape.
   if(h<-1.2&&hash(seed+41)<.55&&(elevation(x+9,z)>-.6||elevation(x-9,z)>-.6||elevation(x,z+9)>-.6)){

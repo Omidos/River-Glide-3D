@@ -79,7 +79,7 @@ try{
  const canopyMat=new T.MeshStandardMaterial();addIridescence(canopyMat,{uTime:{value:0},uDusk:{value:0}});
  assert.equal(canopyMat.customProgramCacheKey(),'iridescent-canopy-v1');
  report.scenarios.push('film grade visible on every tier incl. Bas, dust points, iridescent canopy hook, GLB embed + hinged control surfaces regression');
- const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,objectiveLabel,guidanceStep,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
+ const {LEVELS,createMission,startMission,missionEvent,missionDistance,missionBriefing,briefingLines,debriefLines,takeoffSample,landingSample,landingAssessment,objectiveLabel,guidanceStep,missionSample,missionType,loadSave,storeSave,resetSave,missionLabel}=await load('missions.js');
  assert.equal(LEVELS.length,12);
  assert.equal(new Set(LEVELS.map(l=>l.name)).size,12);
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
@@ -119,17 +119,27 @@ try{
   const step=guidanceStep(mm);
   assert.notEqual(step,'airport','level '+lv+': airport arrow hidden during mission');
   assert(step!=='gates'&&step!=='ring','level '+lv+': gates/rings never guided');
+  const mtype=missionType(mm);
   if(mm.def.events.includes('tanker'))assert.equal(step,'tanker','level '+lv+': tanker is the step');
+  else if(['photo','low','rings','escort','radar'].includes(mtype))assert.equal(step,'objective','level '+lv+': only the current objective is guided');
   else assert.equal(step,'enemies','level '+lv+': only the enemy is guided');
-  // Bonus events never progress or complete any level.
-  for(const ev of ['bridge','clear','ring']){assert.equal(missionEvent(mm,ev),null,'level '+lv+': '+ev+' is bonus only');}
+  // Bonus events never progress or complete any level (rings count only
+  // on the rings mission itself, where they ARE the objective).
+  for(const ev of ['bridge','clear']){assert.equal(missionEvent(mm,ev),null,'level '+lv+': '+ev+' is bonus only');}
+  if(mtype!=='rings')assert.equal(missionEvent(mm,'ring'),null,'level '+lv+': ring is bonus only');
   assert.equal(mm.progress,0,'level '+lv+': bonus never counts toward goal');
-  assert(!/port|ring|bro/i.test(objectiveLabel(mm)),'level '+lv+': HUD never steers to a gate');
-  assert(!/portar|ringar|broar/i.test(mm.def.brief),'level '+lv+': briefing never requires gates');
+  if(mtype!=='rings'){
+   assert(!/port|ring|bro/i.test(objectiveLabel(mm)),'level '+lv+': HUD never steers to a gate');
+   assert(!/portar|ringar|broar/i.test(mm.def.brief),'level '+lv+': briefing never requires gates');
+  }
   // Finish the objective -> only then airport (or tanker) guidance.
-  mm.progress=mm.def.goal-1;
-  const ev=mm.def.events[0];
-  assert.equal(missionEvent(mm,ev),'done','level '+lv+' objective completes');
+  if(mtype==='photo'||mtype==='rings'){mm.objIndex=mm.def.goal-1;mm.progress=mm.objIndex;
+   assert.equal(missionSample(mm,.1,{near:true}),'done','level '+lv+' objective completes');}
+  else if(mtype==='low'||mtype==='escort'){mm.objT=mm.def.goal-.05;
+   assert.equal(missionSample(mm,.1,mtype==='low'?{low:true}:{formation:true}),'done','level '+lv+' objective completes');}
+  else if(mtype==='radar'){assert.equal(missionSample(mm,.1,{atWaypoint:true}),'done','level '+lv+' objective completes');}
+  else{mm.progress=mm.def.goal-1;
+   assert.equal(missionEvent(mm,mm.def.events[0]),'done','level '+lv+' objective completes');}
   assert.equal(guidanceStep(mm),mm.def.finish==='refuel'?'tanker':'airport','level '+lv+': landing guidance only after objective');
  }
  // Source guards: no airport fallback arrow, beacon/ALS/rings/tanker gated.
@@ -141,7 +151,7 @@ try{
  const cockpitSrc=fs.readFileSync(path.join(root,'src/cockpit.js'),'utf8');
  assert(!cockpitSrc.includes('wantsBridge'),'no bridge radar blip/arrow');
  report.scenarios.push('guidance sequencing: current step only, airport/tanker never leak early (all 12 levels)');
- report.scenarios.push('gates/rings/bridges are bonus only: no marker/arrow/radar/HUD, never required, bonus points on fly-through');
+ report.scenarios.push('gates/bridges are bonus only; rings guided only on the rings mission where they are the objective');
  report.scenarios.push('guidance: every level has story + one objective label from start; level 2 tanker -> refuel only near tanker');
  m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),'done');
  // autosave round-trip + death keeps same level
@@ -306,6 +316,27 @@ try{
   const boom=feedback({vibrate:()=>{throw new Error('nope')}});boom.boost(true,true,0);boom.boost(false,true,100); // throwing vibrate swallowed
  }
  report.scenarios.push('wind streaks stream toward plane/camera; afterburner phone vibration kick+pulses+stop, iOS-safe');
+  // Omid 2026-12-29 fixes: no browser dialogs, desert clear sky, varied
+ // missions, road deck above terrain, streaming hysteresis, fewer particles.
+ {
+  const srcAll=['game.js','missions.js','open-terrain.js','world-detail.js','atmosphere.js','weather.js']
+   .map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');
+  assert(!/(^|[^\w.])confirm\s*\(|(^|[^\w.])alert\s*\(|(^|[^\w.])prompt\s*\(/.test(srcAll.replace(/\/\/.*$/gm,'')),'no confirm/alert/prompt dialogs anywhere');
+  assert(srcAll.includes('Radera framsteg? Tryck igen'),'restart is a two-step in-game button');
+  const types=new Set(LEVELS.map((_,i)=>missionType(createMission(i+1,0))));
+  for(const t of ['intercept','tanker','photo','low','rings','escort','radar'])assert(types.has(t),'campaign has mission type '+t);
+  const {cloudCover,weatherForGame}=await load('weather.js');
+  assert(cloudCover({dust:1,rain:0,night:0,snow:0})<.1,'desert nearly cloud-free');
+  assert(cloudCover({dust:0,rain:.8,night:0,snow:0})===1,'storm keeps full cover');
+  const desertW=weatherForGame({startDistance:5*2000,missionLevel:6});
+  assert.equal(desertW.rain,0,'desert mission has no rain/sandstorm cloud');
+  assert(srcAll.includes('Detail hysteresis')&&srcAll.includes('Unload hysteresis'),'streaming hysteresis present');
+  assert(srcAll.includes('inRoadCorridor'),'road corridor cleared of props');
+  assert(srcAll.includes('groundMax'),'approach deck draped above terrain');
+  const filmSrc=fs.readFileSync(path.join(root,'src/film.js'),'utf8');
+  assert(filmSrc.includes('createDust(count=130)')&&filmSrc.includes('createSpeedStreaks(count=64)'),'particle counts cut');
+  report.scenarios.push('2026-12-29 fixes: no dialogs, desert clear, 7 mission types, road above terrain, hysteresis, fewer particles');
+ }
  report.scenarios.push('brake replaces roll (button+speed), loop maneuver/bonus/sting/help removed, hold pitch-up = plain climb');
  console.log(JSON.stringify(report,null,2));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

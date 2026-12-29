@@ -21,11 +21,11 @@ export function origin(g){return g.free?[g.x,g.z,g.yaw]:[g.x,g.d,0]}
 export function cloudField(g,quality){
  const [x,z,yaw]=origin(g),c=Math.cos(yaw),s=Math.sin(yaw),clouds=[];
  for(let layer=0;layer<2;layer++){
-  const spacing=layer?138:104,wind=g.elapsed*(layer?1.8:1.04);
+  const spacing=layer?190:150,wind=g.elapsed*(layer?1.8:1.04);
   const a=Math.floor((x-wind)/spacing),b=Math.floor((z+wind*.26)/spacing);
   for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){
    const id=i*137.73+j*57.17+layer*718.8;
-   if(hash(id+9)<.17)continue;
+   if(hash(id+9)<.48)continue; // fewer clouds (Omid: too many, phone hot)
    const dx=(i+.18+.64*hash(id))*spacing+wind-x;
    const dz=(j+.16+.68*hash(id+1))*spacing-wind*.26-z;
    const range=Math.hypot(dx,dz);
@@ -35,7 +35,7 @@ export function cloudField(g,quality){
    const width=(layer?118:74)*(.72+hash(id+3)*.65);
    const opacity=clamp((302-range)/82,0,1)*clamp((Math.hypot(range,y-(g.y??3))-5)/39,0,1);
    if(!opacity)continue;
-   const n=quality<1?2:quality<2?3:quality<4?5:7;
+   const n=quality<1?1:quality<2?2:quality<4?2:3; // puff budget cut, spend on graphics
    for(let k=0;k<n;k++){
     const u=k===0?0:(hash(id+7*k)-.5)*width*.85;
     const v=k===0?0:width*(hash(id+13*k)-.5)*.55;
