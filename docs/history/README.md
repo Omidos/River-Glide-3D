@@ -77,6 +77,22 @@ The web game was restored from a standalone HTML export in GitHub on 24 December
 
 *Original mobile QA image from df35dbd. This evidence does not establish performance on physical hardware.*
 
+## Omid's mobile playtests: the city, the Alps and the sky bug
+
+These four original gameplay screenshots were supplied by Omid on 30 December 2026. Their exact capture dates and build numbers are not independently established. They document the actual mobile UI and what the game looked like during testing, including imperfections.
+
+| Neonintercept at low altitude | Neonintercept over the city |
+|---|---|
+| ![Mobile playtest above city rooftops](mobile-tests/neonintercept-low-altitude.jpg) | ![Mobile playtest looking towards city skyline](mobile-tests/neonintercept-city.jpg) |
+| The HUD displays 60 FPS. | The HUD displays 33 FPS. |
+
+| Matterhorn round | Pacific escort sky-colour bug |
+|---|---|
+| ![Mobile playtest in the alpine region](mobile-tests/matterhorn-round.jpg) | ![Original screenshot of the green and blue sky rendering bug](mobile-tests/pacific-sky-colour-bug.jpg) |
+| Alpine peaks, snow and mobile HUD; display reads 50 FPS. | The sunset sky contains conspicuous neon-green and blue patches. This is a genuine historical rendering problem, not an intended visual effect. |
+
+The sky was another difficult part of development. The public Git history records two targeted fixes, [01f645f](https://github.com/Omidos/River-Glide-3D/commit/01f645f) (restricting aurora effects to night and synchronising the background) and [981f275](https://github.com/Omidos/River-Glide-3D/commit/981f275) (correcting the sunset colour handling in the film layer). The screenshots' frame-rate counters are single captured readings, not a reproducible benchmark; the exact relationship between the supplied images and the commits is unverified.
+
 ## What mattered most
 
 - Turning a flat top-down concept into a convincing behind-the-plane flight experience.
