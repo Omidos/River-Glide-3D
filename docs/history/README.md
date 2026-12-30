@@ -111,6 +111,14 @@ The sky was another difficult part of development. The public Git history record
 
 Omid directed the concept, visual choices and testing feedback; AI assistants supported development and iteration. **Individual AI contributions are being documented and verified**. Do not assign work to a named assistant solely on the basis of memory or a proposal.
 
+### Gemini's prototype report (implementation not yet independently verified)
+
+Gemini contributed a retrospective describing a modular browser-game prototype, a transition from a multi-file Node.js development environment to a consolidated preview, GLSL water and sky shaders, procedural audio, a green tactical HUD and the goal of PWA compatibility. The report names Three.js, TypeScript, Vite, WebGPU/WebGL2 and Rapier 3D as an intended or reported prototype stack.
+
+The project also had a historical technical design brief proposing these technologies. This supports that they were considered; it does not establish that each was implemented in a working build. The current public web game is documented as JavaScript/Three.js with WebGL2 and Blender assets, and is delivered as standalone HTML. The separate Godot experiment is documented independently.
+
+**Evidence still needed:** the specific prototype date/version, source files or a runnable export showing its implemented dependencies, and authentic screenshots. No images from this Gemini report have been recovered yet.
+
 ### How to add a verified milestone
 
 Contributions to this history are welcome from project participants. Add only factual, project-specific information and screenshots that are approved for public sharing. Include the following:
