@@ -77,6 +77,24 @@ The web game was restored from a standalone HTML export in GitHub on 24 December
 
 *Original mobile QA image from df35dbd. This evidence does not establish performance on physical hardware.*
 
+### Additional Git archive images and Claude's historical audit
+
+Claude independently reviewed the Git history and recovered older historical assets that had been removed from the current source tree. The following five images complete the 11-image Git-era set. Each is the original Git blob from 24 December 2026.
+
+| Historical image | Source commit |
+|---|---|
+| [Mobile preview](git-era/canvas-mobile-preview.webp) | [5cc021b](https://github.com/Omidos/River-Glide-3D/commit/5cc021b) |
+| [Bridge comparison](git-era/canvas-v3-before-after.webp) | [a07086e](https://github.com/Omidos/River-Glide-3D/commit/a07086e) |
+| [Bridge detail](git-era/canvas-v3-bridge.webp) | [a07086e](https://github.com/Omidos/River-Glide-3D/commit/a07086e) |
+| [Mobile preview after bridge update](git-era/canvas-v3-mobile.webp) | [a07086e](https://github.com/Omidos/River-Glide-3D/commit/a07086e) |
+| [Six original river-region comparisons](git-era/canvas-v4-river-regions.webp) | [5de98c2](https://github.com/Omidos/River-Glide-3D/commit/5de98c2) |
+
+![Early bridge improvement comparison](git-era/canvas-v3-before-after.webp)
+
+*Historical project QA image from a07086e, Canvas fallback.*
+
+Claude reported recovering 44 historical file revisions, including the 11 images, earlier intro source, documentation and tests. His contribution here is historical source review and recovery, not an asserted earlier development role. No prior code contribution by Claude was established. The Blender review image above preserves the original pixels; nonessential embedded metadata was removed before archiving it in this folder.
+
 ## Omid's mobile playtests: the city, the Alps and the sky bug
 
 These four original gameplay screenshots were supplied by Omid on 30 December 2026. Their exact capture dates and build numbers are not independently established. They document the actual mobile UI and what the game looked like during testing, including imperfections.
