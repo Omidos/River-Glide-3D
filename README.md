@@ -54,6 +54,8 @@ Asset modeling, optimization, PBR materials, and export conventions follow the [
 
 ## Docs & Credits
 
+- [Development history & original screenshots (2025–2026)](docs/history/README.md)
+
 - [VIRVEL Engine](docs/VIRVEL-ENGINE.md)
 - [Arcade Boost](docs/ARCADE-BOOST.md)
 - [Graphics Upgrades 1–4](docs/GRAPHICS-V4.md)
