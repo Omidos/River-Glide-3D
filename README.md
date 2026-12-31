@@ -6,7 +6,7 @@
 
 [![Featured on Play Tabcade](https://playtabcade.com/badge/river-glide-3d.svg)](https://playtabcade.com/game/river-glide-3d)
 
-**Linux preview:** [River Glide 3D – Wild Edition (Godot 4)](native/README.md) is a separate native port in development; the web game remains unchanged.
+**Web-only:** Play in a modern browser on desktop or mobile. No installation required.
 
 An open-world flying and combat game (English first, Swedish selectable in settings) built with **Three.js (WebGL2)** and **Blender** — designed to look crisp and atmospheric on both mobile devices and laptops with integrated Intel graphics.
 
