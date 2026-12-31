@@ -1,6 +1,10 @@
 # River Glide 3D
 
-## [🎮 Spela River Glide 3D direkt – Play now](https://omidos.github.io/River-Glide-3D/)
+## [🎮 Play Brightwater – new campaign](https://omidos.github.io/River-Glide-3D/campaign/)
+
+**Brightwater** is a new playable campaign with eight connected chapters in one continuous landscape. Original Canyon Flight sandstone, bridges, animated water and aircraft model, plus a working airbase, rescue flight, two-wave base-defense arcade challenge, aerial refuelling, coastal escort, peaceful intercept and carrier recovery. English and Swedish, keyboard and touch, private checkpoints. The original 12-level campaign and native port remain intact. [Campaign development and controls](campaign/README.md).
+
+[Classic River Glide 3D – play original campaign](https://omidos.github.io/River-Glide-3D/?classic=1)
 
 [![Spela direkt på GitHub Pages](https://img.shields.io/badge/SPELA%20NU-GitHub%20Pages-24834c?style=for-the-badge)](https://omidos.github.io/River-Glide-3D/)
 

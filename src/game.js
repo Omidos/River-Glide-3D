@@ -129,7 +129,7 @@ function applyLang(){
  set('lblSpeed','speed');set('lblFlown','flown');set('lblFinalScore','score');set('lblFinalDist','distance');
  set('lblRoute','mode');set('lblTempo','tempo');set('lblStartLevel','startLevel');
  set('rotateTitle','rotate');set('rotateSub','rotateSub');set('configTitle','settings');set('back','back');
- set('tapFlyText','tapToFly');set('newFlight','newFlight');
+ set('tapFlyText','tapToFly');set('newFlight','newFlight');for(const id of ['brightwaterEntry','brightwaterOpening']){const link=$(id);if(link){link.textContent=lang==='sv'?'NY · BRIGHTWATER-KAMPANJ':'NEW · BRIGHTWATER CAMPAIGN';link.href='campaign/?lang='+lang;}}
  $('restartCampaign').textContent=T('restart');$('restartCampaign').title=T('restartTitle');
  $('tune').textContent=T('settings');
  for(const e of document.querySelectorAll('.i18n-steer'))e.textContent=T('steer');
@@ -1266,7 +1266,7 @@ try{init();showBriefing(campaign.level);applyLang();
  // players keep the menu (Continue / Restart / Settings / language).
  const newPlayer=campaign.level===1&&campaign.completed===0&&!campaign.done&&!lan;
  if(newPlayer&&!qs.has('level')&&!qs.has('shot')){overlay.hidden=true;$('tapFly').hidden=false;}
- $('tapFly').addEventListener('click',()=>{$('tapFly').hidden=true;startGame();});
+ $('tapFly').addEventListener('click',e=>{if(e.target.closest('#brightwaterOpening'))return;$('tapFly').hidden=true;startGame();});
  gameEl.classList.add('opening');$('start').focus({preventScroll:true});
  if(qs.has('quality')){debugQuality=Math.max(0,Math.min(4,Number(qs.get('quality'))||0));governor.level=debugQuality;governor.limit=debugQuality;cfg.tier=5;applyQuality();}
  if(qs.has('level')){campaign.level=Math.max(1,Math.min(12,Number(qs.get('level'))||1));showBriefing(campaign.level);startGame();if(qs.has('phase'))mission.phase=qs.get('phase');if(qs.has('debug'))setTimeout(()=>notice('DEBUG tanker='+!!tanker+' t='+JSON.stringify(objectiveTarget())+' pos='+Math.round(game.x)+','+Math.round(game.z)),600);}
