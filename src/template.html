@@ -58,7 +58,7 @@
 #game [hidden]{display:none!important}
 .panel{max-height:calc(100dvh - 110px);overflow:auto;display:flex;flex-direction:column}
 .panel .eyebrow{order:0}.panel h1{order:1}.panel #subtitle{order:2}
-.panel #mainMenu{order:3;position:sticky;top:0;z-index:2;background:#021809e6;padding:8px 0}
+.panel #mainMenu{order:3;position:relative;z-index:2;background:#021809e6;padding:8px 0}
 .panel #briefing{order:4}.panel #results{order:5}.panel .mode{order:6}.panel .instructions{order:7}
 #wifi{margin-top:16px;font-size:14px;color:#dcf7aa}#wifi summary{cursor:pointer}#wifi p{font-size:14px;margin:9px 0}#wifi a{color:inherit}
 #connection{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);z-index:2;background:#10292fe8;border-radius:10px;padding:12px 17px;color:white;text-align:center}
@@ -235,7 +235,7 @@
   <div id="connection" hidden></div><div id="notice" role="status" aria-live="polite"></div>
   <section id="overlay" class="overlay">
     <div class="panel">
-      <div class="eyebrow">AIR STRIKE</div>
+      <div class="eyebrow">OPERATION IRIS</div>
       <h1 id="headline">River Glide<span>3D</span></h1>
       <p id="subtitle">Follow the river — or choose your own course.</p>
       <div id="briefing" style="white-space:pre-line;font-size:14px;line-height:1.65;color:#e8f5d8;margin:0 0 18px"></div>
@@ -253,7 +253,7 @@
       <div class="mode start-level"><label for="startLevel" id="lblStartLevel">Start level</label><select id="startLevel"><option value="1">1 · River Valley</option><option value="2">2 · Calm Sea</option><option value="3">3 · Night Strike</option><option value="4">4 · The Alps</option><option value="5">5 · Arctic</option><option value="6">6 · Desert</option></select></div><div class="instructions"><span><kbd>←</kbd><kbd>→</kbd> <span class="i18n-steer">Steer</span></span><span><kbd>↑</kbd><kbd>↓</kbd> <span class="axes">Height</span></span><span aria-label="Skjut med mellanslag"><kbd>SPACE</kbd> <svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span><kbd>SHIFT</kbd> <span class="i18n-brake">Brake</span></span><span><kbd>B</kbd> <span class="i18n-boost">Afterburner</span></span><span><kbd>R</kbd> <span class="i18n-rocket">Rocket</span></span></div>
     </div>
   </section>
-  <div id="tapFly" hidden><div class="tap-ring">▶</div><div id="tapFlyText">TAP TO FLY</div></div>
+  <div id="tapFly" hidden><div id="irisIntro" style="max-width:min(420px,80vw);text-align:center;color:white;font-size:15px;background:#031e18cf;padding:8px 14px;border-radius:8px"></div><div class="tap-ring">▶</div><div id="tapFlyText">TAP TO FLY</div></div>
   <div class="touch">
     <div id="stick" role="group" aria-label="Styrspak"><span aria-hidden="true"></span></div>
     <div class="flight-actions"><button data-key="Space" class="fire" aria-label="Skjut"><svg class="" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button><button data-key="ShiftLeft" class="brake-touch" aria-label="Broms (håll)" title="Broms (håll)"><svg aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8Z"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button><button data-key="KeyR" class="rocket-touch" aria-label="Raket" title="Raket (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c5 4 6 9 2 14h-4C6 11 7 6 12 2Z M9 15l-4 4m10-4 4 4M10 19l2 3 2-3"/></svg></button><button data-key="KeyB" class="boost-touch" aria-label="Efterbrännare" title="Efterbrännare (håll B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 5 13h6l-1 9 9-12h-6Z"/></svg></button></div></div>

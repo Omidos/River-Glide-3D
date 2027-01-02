@@ -15,7 +15,7 @@ export function weatherForGame(g){
  const level=g.missionLevel||0;
  if(level===4)return {...w,day:1,night:0,rain:0,dusk:.42,name:'Gyllene timme'};
  if(level===10)return {...w,day:0,night:.18,rain:.82,dusk:0,name:'Storm'};
- if(level===7)return {...w,day:1,night:0,rain:0,dusk:.5,name:'Gryning'};
+ if(level===9)return {...w,day:1,night:0,rain:0,dusk:.5,name:'Gryning'};
  if(level===2||level===12)return {...w,dusk:Math.max(w.dusk,.85),name:'Solnedgång'};
  if(level===1)return {...w,dusk:Math.max(w.dusk,.30),name:'Morgonljus'};
  // Desert = clear sky (Omid 2026-12-29: full of clouds in the desert is

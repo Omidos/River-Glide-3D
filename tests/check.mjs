@@ -85,8 +85,10 @@ try{
  assert(LEVELS.some(l=>l.finish==='carrier')&&LEVELS.some(l=>l.finish==='refuel'));
  let m=createMission(1,0);assert.equal(m.phase,'briefing');assert(briefingLines(m,0,'sv').join(' ').includes('Sparas automatiskt'),'svenska briefing kvar');assert(briefingLines(m,0).join(' ').includes('Autosaved'),'English briefing is default');
  startMission(m);assert.equal(m.phase,'takeoff');assert.equal(takeoffSample(m,3.1),'mission');
- assert.equal(missionEvent(m,'hit'),null);missionEvent(m,'hit');assert.equal(missionEvent(m,'bossDown'),'done');
+ assert.equal(missionEvent(m,'hit'),null);assert.equal(m.progress,0);for(let i=0;i<3;i++)assert.equal(missionSample(m,.1,{near:true}),i===2?'done':'step');
  assert.equal(m.phase,'landing');
+ for(let i=0;i<15;i++)assert.equal(landingSample(m,.1,{alt:8,speed:32,bank:.85,nearAirport:false}),null);
+ assert(!m.crashed);
  // fast/wobble low = crash; slow+level = assist + gear + landed
  assert(landingAssessment({speed:40,alt:8}).crash);assert(landingAssessment({speed:20,alt:8,bank:.9}).crash);
  assert(landingAssessment({speed:20,alt:8}).assist>0);assert(landingAssessment({speed:20,alt:8}).gear);
@@ -94,10 +96,10 @@ try{
  for(let i=0;i<30;i++)assert.notEqual(landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:false}),'landed','no landing away from airport');
  let r=null;for(let i=0;i<30&&r!=='landed';i++)r=landingSample(m,.1,{alt:7,speed:19,climb:0,bank:0,nearAirport:true});
  assert.equal(r,'landed');assert(m.grade.grade);assert(debriefLines(m,1,'sv').join(' ').includes('NÄSTA'));assert(debriefLines(m,1).join(' ').includes('NEXT'),'English debrief default');
- // Level 2: straight to the tanker (rings are bonus, never required).
- m=createMission(2,1000);startMission(m);takeoffSample(m,3.1);
- assert.equal(guidanceStep(m),'tanker','level 2 guides to tanker only');
- assert(objectiveLabel(m,'sv').includes('tankflyget'),'level 2 objective is the tanker');assert(objectiveLabel(m).includes('tanker'),'English objective default');
+ // Level 8: tanker rendezvous.
+ m=createMission(8,1000);startMission(m);takeoffSample(m,3.1);
+ assert.equal(guidanceStep(m),'tanker','level 8 guides to tanker only');
+ assert(objectiveLabel(m,'sv').includes('tankflyget'),'level 8 objective is the tanker');assert(objectiveLabel(m).includes('tanker'),'English objective default');
  assert.equal(missionEvent(m,'ring'),null);assert.equal(m.progress,0,'ring never counts');
  assert.equal(missionEvent(m,'tanker'),'done');assert.equal(m.phase,'refuel');
  assert(objectiveLabel(m,'sv').includes('tankern'),'refuel step names the tanker');
@@ -125,10 +127,10 @@ try{
  const gameSrcI18n=fs.readFileSync(path.join(root,'src/game.js'),'utf8');
  const tplSrc=fs.readFileSync(path.join(root,'src/template.html'),'utf8');
  assert(gameSrcI18n.includes('newPlayer')&&gameSrcI18n.includes('tapFly'),'new player flies first, no menu wall');
- assert(gameSrcI18n.includes('firstDrone'),'first drone dead ahead for the 30 s victory');
+ assert(!gameSrcI18n.includes('firstDrone'),'no drone in flight school');
  assert(tplSrc.includes('id="langSel"'),'language selector present');
  assert(tplSrc.includes('TAP TO FLY'),'tap-to-fly overlay present');
- report.scenarios.push('English default + Swedish selectable/persisted, 12 levels translated, tap-to-fly opening, first drone');
+ report.scenarios.push('English default + Swedish selectable/persisted, 12 levels translated, tap-to-fly opening, flight school');
  // Guidance sequencing: only the current step may show an arrow/marker.
  // No airport before the objective is done, nothing in briefing, and
  // gates/rings/bridges NEVER get guidance (bonus only, Omid 2026-12-28).
@@ -142,7 +144,7 @@ try{
   assert(step!=='gates'&&step!=='ring','level '+lv+': gates/rings never guided');
   const mtype=missionType(mm);
   if(mm.def.events.includes('tanker'))assert.equal(step,'tanker','level '+lv+': tanker is the step');
-  else if(['photo','low','rings','escort','radar'].includes(mtype))assert.equal(step,'objective','level '+lv+': only the current objective is guided');
+  else if(mm.def.events.includes('resolved')||['photo','low','rings','escort','radar'].includes(mtype))assert.equal(step,'objective','level '+lv+': only the current objective is guided');
   else assert.equal(step,'enemies','level '+lv+': only the enemy is guided');
   // Bonus events never progress or complete any level (rings count only
   // on the rings mission itself, where they ARE the objective).
@@ -156,7 +158,13 @@ try{
   // Finish the objective -> only then airport (or tanker) guidance.
   if(mtype==='photo'||mtype==='rings'){mm.objIndex=mm.def.goal-1;mm.progress=mm.objIndex;
    assert.equal(missionSample(mm,.1,{near:true}),'done','level '+lv+' objective completes');}
-  else if(mtype==='low'||mtype==='escort'){mm.objT=mm.def.goal-.05;
+  else if(mtype==='escort'){
+   assert.equal(missionSample(mm,120,{formation:true}),null,'time alone cannot finish escort');
+   mm.escortFraction=1;
+   assert.equal(missionSample(mm,.1,{formation:false}),null);
+   assert.equal(missionSample(mm,.1,{formation:true}),'done');
+  }
+  else if(mtype==='low'){mm.objT=mm.def.goal-.05;
    assert.equal(missionSample(mm,.1,mtype==='low'?{low:true}:{formation:true}),'done','level '+lv+' objective completes');}
   else if(mtype==='radar'){assert.equal(missionSample(mm,.1,{atWaypoint:true}),'done','level '+lv+' objective completes');}
   else{mm.progress=mm.def.goal-1;
@@ -173,8 +181,8 @@ try{
  assert(!cockpitSrc.includes('wantsBridge'),'no bridge radar blip/arrow');
  report.scenarios.push('guidance sequencing: current step only, airport/tanker never leak early (all 12 levels)');
  report.scenarios.push('gates/bridges are bonus only; rings guided only on the rings mission where they are the objective');
- report.scenarios.push('guidance: every level has story + one objective label from start; level 2 tanker -> refuel only near tanker');
- m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),'done');
+ report.scenarios.push('guidance: every level has story + one objective label from start; level 8 tanker -> refuel only near tanker');
+ m=createMission(4,0);startMission(m);takeoffSample(m,3.1);assert.equal(missionEvent(m,'bossDown'),null);assert.equal(m.progress,0);
  // autosave round-trip + death keeps same level
  const mem={v:null,getItem(){return this.v},setItem(k,v){this.v=v}};
  storeSave(mem,{level:7,completed:6,score:5000,done:false});
@@ -345,7 +353,7 @@ try{
   assert(!/(^|[^\w.])confirm\s*\(|(^|[^\w.])alert\s*\(|(^|[^\w.])prompt\s*\(/.test(srcAll.replace(/\/\/.*$/gm,'')),'no confirm/alert/prompt dialogs anywhere');
   assert(srcAll.includes("T('erase')")&&fs.readFileSync(path.join(root,'src/i18n.js'),'utf8').includes('Radera framsteg? Tryck igen'),'restart is a two-step in-game button');
   const types=new Set(LEVELS.map((_,i)=>missionType(createMission(i+1,0))));
-  for(const t of ['intercept','tanker','photo','low','rings','escort','radar'])assert(types.has(t),'campaign has mission type '+t);
+  assert.equal(types.size,12);for(const t of ['tanker','photo','rings','escort','duel','guard','exam','drop','orbit','deck','turnback','canyon'])assert(types.has(t),'campaign has mission type '+t);
   const {cloudCover,weatherForGame}=await load('weather.js');
   assert(cloudCover({dust:1,rain:0,night:0,snow:0})<.1,'desert nearly cloud-free');
   assert(cloudCover({dust:0,rain:.8,night:0,snow:0})===1,'storm keeps full cover');
