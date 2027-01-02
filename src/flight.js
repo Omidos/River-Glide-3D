@@ -71,6 +71,7 @@ export function fly(g,dt,k={}){
  if(!g.peace&&!g.inside&&t>=g.nextWave)wave(g);
  for(const o of g.objects){
   o.flight+=dt;
+  if(o.iris)continue;
   if(o.variant!=='boat'){
    pilot(g,o,dt,elevation);
    for(const p of g.gates){
@@ -113,7 +114,7 @@ export function fly(g,dt,k={}){
    g.shield=6;b.ttl=0;g.events.push({type:'damage',reason:'Träffad'});if(--g.lives===0)g.over=true;
   }
  }
- g.objects=g.objects.filter(o=>!o.dead&&o.flight<24&&hypot(o.x-g.x,o.d-g.z)<180);
+ g.objects=g.objects.filter(o=>!o.dead&&(o.iris||o.flight<24&&hypot(o.x-g.x,o.d-g.z)<180));
  g.hostile=g.hostile.filter(b=>b.ttl>0);g.shots=g.shots.filter(b=>b.ttl>0);
  g.score=Math.floor((g.d-g.startDistance)/5)+g.bonus;
 }

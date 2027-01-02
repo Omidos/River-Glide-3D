@@ -2,37 +2,37 @@
 // briefing -> takeoff -> mission -> landing / air-refuel / carrier trap ->
 // debrief + next briefing. Progress autosaves; death restarts the same level.
 // Pure logic fed by existing game events + flight samples.
-export const SAVE_KEY='river-glide-3d-campaign-v1';
+export const SAVE_KEY='river-glide-3d-iris-r3';
 export const LEVELS=[
- {stage:0,region:'Floddalen',name:'Första interceptet',base:'Flodbasen',callsign:'HÖKEN 1',weather:'Dag, god sikt',threat:'Okända drönare lågt över floden',story:'📻 Skuggvingen har börjat skicka drönare över floden. Du är HÖKEN 1 — första linjen.',brief:'1) Följ markören 🎯 2) Skjut ner 3 drönare 3) Landa på Flodbasen 🛬',goal:3,points:600,events:['hit','bossDown'],finish:'land',wow:'Solen över floddalen — ditt första uppdrag, pilot.'},
- {stage:1,region:'Stilla havet',name:'Tankern väntar',base:'Tankflyget',callsign:'HÖKEN 2',weather:'Solnedgång, lugn sjö',threat:'Inga fiender — lär dig tanka',story:'📻 Bränslet räcker inte hem. Tankflyget cirklar över havet och väntar på dig.',brief:'1) Följ markören till tankern ⛽ 2) Lägg dig plant bakom den — tankningen sköter sig själv',goal:1,points:700,events:['tanker'],finish:'refuel',wow:'Gyllene hav och tankflyget som väntar på dig.'},
- {stage:2,region:'Nattattack',name:'Neonspaning',base:'Stadsflygplatsen',callsign:'NATTUGGLAN',weather:'Natt, neon och dimma',threat:'Spaning — bli inte sedd',story:'📻 Vi behöver bilder på Skuggvingens baser i staden. Flyg till de tre fotopunkterna, kameran sköter resten.',brief:'1) Följ markören 📸 2) Fotografera 3 mål över staden 3) Landa på Stadsflygplatsen 🛬',goal:3,points:800,events:[],type:'photo',finish:'land',wow:'Staden lyser under dig. Lågt, snabbt, tyst.'},
- {stage:3,region:'Alperna',name:'Matterhorn-rundan',base:'Zermatt dalbana',callsign:'ALPHÖKEN',weather:'Klart, tunn luft',threat:'Boss-esset Åskvingen patrullerar dalen',story:'📻 Åskvingen, Skuggvingens ess, väntar vid Matterhorn. Det här är personligt nu.',brief:'1) Följ markören mot Matterhorn 🎯 2) Sänk bossen eller 5 mål 3) Landa i dalen 🛬',goal:5,points:1200,events:['hit'],bossInstant:true,finish:'land',wow:'Matterhorn rakt framför nosen — riktig terräng, riktig wow.'},
- {stage:4,region:'Arktis',name:'Polarpatrull',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöbyar, isvind',threat:'Radar på isen — flyg lågt',story:'📻 Skuggvingens radar ser allt högt. Stryk lågt över Isfjorden under radarn, hela vägen.',brief:'1) Följ markören lågt över fjorden 🌊 2) Håll dig under 22 m i 20 sekunder 3) Landa mjukt på Nordhamnen 🛬',goal:20,points:900,events:[],type:'low',finish:'land',wow:'Norrsken, is och tystnad — tills radion knastrar.'},
- {stage:5,region:'Öknen',name:'Desert Storm: Kanjonsvepet',base:'Ökenflygfältet',callsign:'SANDVARGEN',weather:'Klar ökenhimmel',threat:'Trång kanjon, hårda svängar',story:'📻 Konvojen ska genom kanjonen i gryningen. Visa vägen genom ringarna — exakt, lågt, snabbt.',brief:'1) Följ markören ⭕ 2) Flyg genom 5 ringar i kanjonen 3) Landa på Ökenflygfältet 🛬',goal:5,points:900,events:[],type:'rings',finish:'land',wow:'Klar ökenhimmel, kanjonen under dig. Inga moln — bara sten och sol.'},
- {stage:0,region:'Floddalen',name:'Gryningsräden',base:'Flodbasen',callsign:'HÖKEN 1',weather:'Gryning, dimma över vattnet',threat:'Snabba mål i dimman',story:'📻 De kommer tillbaka i gryningen, fler än förut. Flodbasen litar på dig.',brief:'1) Följ markören i dimman 🎯 2) Skjut ner 4 mål 3) Landa på Flodbasen 🛬',goal:4,points:1000,events:['hit','bossDown'],finish:'land',wow:'Dimman lyfter över floden och målen kommer lågt.'},
- {stage:1,region:'Stilla havet',name:'Formation över havet',base:'Hangarfartyget',callsign:'HÖKEN 2',weather:'Kväll, vågor',threat:'Wingman behöver eskort hem',story:'📻 Din wingman är skadad och ska hem till däcket. Håll dig nära honom hela vägen — formation är skydd.',brief:'1) Följ markören ✈️ 2) Håll formation med din wingman i 18 sekunder 3) Landa på hangarfartyget 🚢',goal:18,points:1300,events:[],type:'escort',finish:'carrier',wow:'Däcket gungar där nere. Top Gun-känsla, på riktigt.'},
- {stage:2,region:'Nattattack',name:'Midnight Hammer',base:'Stadsflygplatsen',callsign:'HAMMAREN',weather:'Midnatt, klart',threat:'Radarkupoler över centrum',story:'📻 Midnatt. Radarn täcker centrum — smyg mellan kupolerna till punkten. Inne i en zon är du sedd.',brief:'1) Följ markören 📡 2) Nå punkten utanför radarzonerna (röda kupoler) 3) Landa på Stadsflygplatsen 🛬',goal:1,points:1300,events:[],type:'radar',finish:'land',wow:'Midnatt. Hammaren faller — och du är hammaren.'},
- {stage:3,region:'Alperna',name:'Alpräddningen',base:'Tankflyget',callsign:'ALPHÖKEN',weather:'Stormbyar i dalen',threat:'Bränslet räcker inte hem',story:'📻 Storm i dalen och tanken nästan tom. Tankflyget väntar ovan molnen — nå det.',brief:'1) Följ markören till tankern ⛽ 2) Lägg dig plant bakom den — tankningen sköter sig själv',goal:1,points:1200,events:['tanker'],finish:'refuel',wow:'Storm i Alperna och tankflyget väntar ovan molnen.'},
- {stage:4,region:'Arktis',name:'Isfalken',base:'Nordhamnen',callsign:'ISFALKEN',weather:'Snöstorm',threat:'Boss-esset Isfalken',story:'📻 Isfalken själv leder basen på isen. Sänk esset så faller basen.',brief:'1) Följ markören i snöstormen 🎯 2) Sänk Isfalken eller 5 mål 3) Landa på Nordhamnen 🛬',goal:5,points:1500,events:['hit'],bossInstant:true,finish:'land',wow:'Snöstormen sluter sig. Isfalken jagar dig — eller tvärtom.'},
- {stage:1,region:'Stilla havet',name:'Finalen: Hemkomst',base:'Hangarfartyget',callsign:'ESS 1',weather:'Solnedgång, klart',threat:'Skuggvingens sista ess över havet',story:'📻 Sista esset, sista solnedgången. Avsluta det — och kom hem till däcket.',brief:'1) Följ markören 🎯 2) Sänk esset eller 6 mål 3) Landa på hangarfartyget 🚢',goal:6,points:2000,events:['hit'],bossInstant:true,finish:'carrier',wow:'Sista uppdraget. Solnedgång, hav och ett däck som väntar.'},
+ {"region": "Floddalen", "base": "Flodbasen", "callsign": "HÖKEN 1", "weather": "Dag, god sikt", "name": "Första vingen", "story": "Mira, din flyglärare, vinkar från bryggan. Följ hennes tre guldringar hem till Flodbasen.", "brief": "Flyg genom 3 ringar och landa", "threat": "—", "wow": "Iris", "stage": 0, "type": "rings", "goal": 3, "route": [[0, 78], [5, 192], [22, 330]], "events": [], "points": 600, "finish": "land"},
+ {"region": "Stilla havet", "base": "Hangarfartyget", "callsign": "HÖKEN 2", "weather": "Solnedgång, lugn sjö", "name": "Examen", "story": "Mira lämnar över spaken. Ett nödanrop från färjan Iris avbryter provet.", "brief": "Sväng vänster, höger och räta upp", "threat": "—", "wow": "Iris", "stage": 1, "type": "exam", "goal": 3, "route": [], "events": ["resolved"], "points": 700, "finish": "carrier", "task": true},
+ {"region": "Storstaden", "base": "Stadsflygplatsen", "callsign": "NATTUGGLAN", "weather": "Natt, neon och dimma", "name": "Hamnen under anfall", "story": "Skuggvingens robotar stör Iris nödsignal. Frigör hamnens radiokanal.", "brief": "Skjut luftdrönaren och sedan markroboten", "threat": "—", "wow": "Iris", "stage": 2, "type": "duel", "goal": 2, "route": [], "events": ["hit"], "points": 800, "finish": "land", "task": true},
+ {"region": "Alperna", "base": "Zermatt dalbana", "callsign": "ALPHÖKEN", "weather": "Klart, tunn luft", "name": "Skydda basen", "story": "Hamnen sänder igen. Två robotar är på väg mot bergsbasen. Utan tornet tappar vi kontakten med Iris.", "brief": "Stoppa båda drönarna innan de når basen", "threat": "—", "wow": "Iris", "stage": 3, "type": "guard", "goal": 2, "route": [], "events": ["hit"], "points": 900, "finish": "land", "task": true},
+ {"region": "Storstaden", "base": "Stadsflygplatsen", "callsign": "HAMMAREN", "weather": "Midnatt, klart", "name": "Natt över storstaden", "story": "Tornet fångar ett svagt anrop från en röd flotte. Cirkla runt ljuset för att hitta signalens ursprung.", "brief": "Flyg ett halvt varv runt ljuset på 25–105 m avstånd", "threat": "—", "wow": "Iris", "stage": 2, "type": "orbit", "goal": 100, "route": [], "events": ["resolved"], "points": 1400, "finish": "land", "task": true},
+ {"region": "Arktis", "base": "Nordhamnen", "callsign": "ISFALKEN", "weather": "Snöbyar, isvind", "name": "Spår i isen", "story": "Anropet kom från isstationen. Följ spåren från livbåtarna och skicka bilder till Mira.", "brief": "Passera nära tre blå markörer", "threat": "—", "wow": "Iris", "stage": 4, "type": "photo", "goal": 3, "route": [[45, 315], [7, 376], [30, 436]], "events": [], "points": 1000, "finish": "land"},
+ {"region": "Öknen", "base": "Ökenflygfältet", "callsign": "SANDVARGEN", "weather": "Klar ökenhimmel", "name": "Genom kanjonen", "story": "På bilderna syns en karta över kanjonen. Följ ekot längs den torra flodbädden för att hitta kaptenen.", "brief": "Flyg 160 m lågt i dalen, under 16 m höjd", "threat": "—", "wow": "Iris", "stage": 5, "type": "canyon", "goal": 100, "route": [], "events": ["resolved"], "points": 1100, "finish": "land", "task": true},
+ {"region": "Stilla havet", "base": "Tankflyget", "callsign": "HÖKEN 2", "weather": "Kväll, vågor", "name": "En plats för lite", "story": "Kaptenen är hittad, men en passagerare saknas. Tanka över havet medan Mira hämtar kaptenen.", "brief": "Möt tankflyget och håll planet plant", "threat": "—", "wow": "Iris", "stage": 1, "type": "tanker", "goal": 1, "route": [], "events": ["tanker"], "points": 1300, "finish": "refuel"},
+ {"region": "Floddalen", "base": "Flodbasen", "callsign": "HÖKEN 1", "weather": "Gryning, dimma över vattnet", "name": "Livlinan", "story": "Mira har kaptenen ombord men radion har tystnat. Följ dem hela vägen till Flodbasen.", "brief": "Håll dig nära Mira hela vägen och landa", "threat": "—", "wow": "Iris", "stage": 0, "type": "escort", "goal": 100, "route": [], "events": [], "points": 1200, "finish": "land"},
+ {"region": "Alperna", "base": "Zermatt dalbana", "callsign": "ALPHÖKEN", "weather": "Stormbyar i dalen", "name": "Paket i stormen", "story": "Kaptenen lämnade en lapp från fyrvaktaren. Bergsteamet kan tyda den om du levererar en radio.", "brief": "Bromsa över lägret på 12–30 m för att släppa radion", "threat": "—", "wow": "Iris", "stage": 3, "type": "drop", "goal": 100, "route": [], "events": ["resolved"], "points": 1500, "finish": "land", "task": true},
+ {"region": "Arktis", "base": "Nordhamnen", "callsign": "ISFALKEN", "weather": "Snöstorm", "name": "Den okända piloten", "story": "En vilseflugen pilot cirklar vid fyren. Få kontakt utan att skjuta så visar piloten var fyrvaktaren finns.", "brief": "Kom nära och blinka två gånger med boost utan att skjuta", "threat": "—", "wow": "Iris", "stage": 4, "type": "turnback", "goal": 2, "route": [], "events": ["resolved"], "points": 1600, "finish": "land", "task": true},
+ {"region": "Stilla havet", "base": "Hangarfartyget", "callsign": "ESS 1", "weather": "Solnedgång, klart", "name": "Alla ombord", "story": "Fyrvaktaren är ombord hos dig. Mira tänder däcksljusen. En sista mjuk landning så är alla hemma.", "brief": "Rikta in planet mot däcket och bromsa under 20", "threat": "—", "wow": "Iris", "stage": 1, "type": "deck", "goal": 100, "route": [], "events": ["resolved"], "points": 1700, "finish": "carrier", "task": true}
 ];
 export const MISSIONS=LEVELS;
 // English first (Omid 2026-12-29). Swedish defs above stay as the 'sv'
 // translation; these override text fields only, never logic.
 export const LEVELS_EN=[
- {region:'River Valley',name:'First Intercept',base:'River Base',callsign:'HAWK 1',weather:'Day, clear',threat:'Unknown drones low over the river',story:'📻 Shadow Wing is sending drones over the river. You are HAWK 1 — the first line.',brief:'1) Follow the marker 🎯 2) Shoot down 3 drones 3) Land at River Base 🛬',wow:'Sun over the river valley — your first mission, pilot.'},
- {region:'Calm Sea',name:'The Tanker Waits',base:'Tanker',callsign:'HAWK 2',weather:'Sunset, calm sea',threat:'No enemies — learn to refuel',story:'📻 Not enough fuel to get home. The tanker circles over the sea, waiting for you.',brief:'1) Follow the marker to the tanker ⛽ 2) Settle level behind it — refuelling is automatic',wow:'Golden sea and the tanker waiting for you.'},
- {region:'Night Strike',name:'Neon Recon',base:'City Airport',callsign:'NIGHT OWL',weather:'Night, neon and fog',threat:'Recon — do not be seen',story:'📻 We need photos of Shadow Wing bases in the city. Fly to the three photo points, the camera does the rest.',brief:'1) Follow the marker 📸 2) Photograph 3 targets over the city 3) Land at City Airport 🛬',wow:'The city glows below you. Low, fast, silent.'},
- {region:'The Alps',name:'Matterhorn Run',base:'Zermatt Valley Strip',callsign:'ALP HAWK',weather:'Clear, thin air',threat:'Boss ace Thunderwing patrols the valley',story:'📻 Thunderwing, Shadow Wing\'s ace, waits by the Matterhorn. This is personal now.',brief:'1) Follow the marker toward the Matterhorn 🎯 2) Down the boss or 5 targets 3) Land in the valley 🛬',wow:'The Matterhorn right ahead — real terrain, real wow.'},
- {region:'Arctic',name:'Polar Patrol',base:'North Harbour',callsign:'ICE FALCON',weather:'Snow showers, ice wind',threat:'Radar on the ice — fly low',story:'📻 Shadow Wing radar sees everything high. Skim low over the ice fjord, under the radar, all the way.',brief:'1) Follow the marker low over the fjord 🌊 2) Stay under 22 m for 20 seconds 3) Land gently at North Harbour 🛬',wow:'Northern lights, ice and silence — until the radio crackles.'},
- {region:'Desert',name:'Desert Storm: Canyon Sweep',base:'Desert Airfield',callsign:'SAND WOLF',weather:'Clear desert sky',threat:'Tight canyon, hard turns',story:'📻 The convoy goes through the canyon at dawn. Show the way through the rings — exact, low, fast.',brief:'1) Follow the marker ⭕ 2) Fly through 5 rings in the canyon 3) Land at Desert Airfield 🛬',wow:'Clear desert sky, the canyon below. No clouds — just rock and sun.'},
- {region:'River Valley',name:'Dawn Raid',base:'River Base',callsign:'HAWK 1',weather:'Dawn, fog over the water',threat:'Fast targets in the fog',story:'📻 They come back at dawn, more than before. River Base trusts you.',brief:'1) Follow the marker in the fog 🎯 2) Shoot down 4 targets 3) Land at River Base 🛬',wow:'Fog lifts over the river and the targets come in low.'},
- {region:'Calm Sea',name:'Formation over the Sea',base:'Carrier',callsign:'HAWK 2',weather:'Evening, waves',threat:'Wingman needs escort home',story:'📻 Your wingman is damaged and heading for the deck. Stay close the whole way — formation is protection.',brief:'1) Follow the marker ✈️ 2) Hold formation with your wingman for 18 seconds 3) Land on the carrier 🚢',wow:'The deck pitches below. Top Gun feeling, for real.'},
- {region:'Night Strike',name:'Midnight Hammer',base:'City Airport',callsign:'HAMMER',weather:'Midnight, clear',threat:'Radar domes over downtown',story:'📻 Midnight. Radar covers downtown — slip between the domes to the point. Inside a zone, you are seen.',brief:'1) Follow the marker 📡 2) Reach the point outside the radar zones (red domes) 3) Land at City Airport 🛬',wow:'Midnight. The hammer falls — and you are the hammer.'},
- {region:'The Alps',name:'Alpine Rescue',base:'Tanker',callsign:'ALP HAWK',weather:'Storm gusts in the valley',threat:'Not enough fuel to get home',story:'📻 Storm in the valley and the tank nearly empty. The tanker waits above the clouds — reach it.',brief:'1) Follow the marker to the tanker ⛽ 2) Settle level behind it — refuelling is automatic',wow:'Storm in the Alps and the tanker waiting above the clouds.'},
- {region:'Arctic',name:'Ice Falcon',base:'North Harbour',callsign:'ICE FALCON',weather:'Snowstorm',threat:'Boss ace Ice Falcon',story:'📻 Ice Falcon himself leads the ice base. Down the ace and the base falls.',brief:'1) Follow the marker in the snowstorm 🎯 2) Down Ice Falcon or 5 targets 3) Land at North Harbour 🛬',wow:'The snowstorm closes in. Ice Falcon hunts you — or the other way round.'},
- {region:'Calm Sea',name:'Finale: Homecoming',base:'Carrier',callsign:'ACE 1',weather:'Sunset, clear',threat:'Shadow Wing\'s last ace over the sea',story:'📻 Last ace, last sunset. Finish it — and come home to the deck.',brief:'1) Follow the marker 🎯 2) Down the ace or 6 targets 3) Land on the carrier 🚢',wow:'Last mission. Sunset, sea and a deck waiting.'},
+ {"region": "River Valley", "base": "River Base", "callsign": "HAWK 1", "weather": "Day, clear", "name": "First wings", "story": "Your instructor Mira waves from the pier. Follow her three gold rings home to River Base.", "brief": "Fly through 3 rings and land", "threat": "—", "wow": "Iris"},
+ {"region": "Calm Sea", "base": "Carrier", "callsign": "HAWK 2", "weather": "Sunset, calm sea", "name": "Final exam", "story": "Mira hands over control. A distress call from the ferry Iris interrupts the exam.", "brief": "Bank left, right, then level out", "threat": "—", "wow": "Iris"},
+ {"region": "The City", "base": "City Airport", "callsign": "NIGHT OWL", "weather": "Night, neon and fog", "name": "Harbour under siege", "story": "Shadow Wing bots are jamming Iris. Free the harbour radio channel.", "brief": "Shoot the air drone, then the ground bot", "threat": "—", "wow": "Iris"},
+ {"region": "The Alps", "base": "Zermatt Valley Strip", "callsign": "ALP HAWK", "weather": "Clear, thin air", "name": "Protect the base", "story": "The harbour is transmitting again. Two bots are heading for the mountain base. Lose the tower and we lose Iris.", "brief": "Stop both drones before they reach base", "threat": "—", "wow": "Iris"},
+ {"region": "The City", "base": "City Airport", "callsign": "HAMMER", "weather": "Midnight, clear", "name": "Night over the city", "story": "The tower picks up a faint call from a red raft. Circle its light to trace the signal.", "brief": "Circle the light halfway at 25–105 m range", "threat": "—", "wow": "Iris"},
+ {"region": "Arctic", "base": "North Harbour", "callsign": "ICE FALCON", "weather": "Snow showers, ice wind", "name": "Tracks in ice", "story": "The call came from the ice station. Trace the lifeboat trails and send pictures to Mira.", "brief": "Fly close to three blue markers", "threat": "—", "wow": "Iris"},
+ {"region": "Desert", "base": "Desert Airfield", "callsign": "SAND WOLF", "weather": "Clear desert sky", "name": "Canyon run", "story": "The pictures reveal a canyon map. Follow the echo along the dry river to find the captain.", "brief": "Fly 160 m along the valley below 16 m", "threat": "—", "wow": "Iris"},
+ {"region": "Calm Sea", "base": "Tanker", "callsign": "HAWK 2", "weather": "Evening, waves", "name": "One seat short", "story": "The captain is safe but one passenger is missing. Refuel over the sea while Mira picks up the captain.", "brief": "Meet the tanker and hold level", "threat": "—", "wow": "Iris"},
+ {"region": "River Valley", "base": "River Base", "callsign": "HAWK 1", "weather": "Dawn, fog over the water", "name": "Lifeline", "story": "Mira has the captain aboard but her radio has gone silent. Stay with them all the way to River Base.", "brief": "Stay with Mira to the runway and land", "threat": "—", "wow": "Iris"},
+ {"region": "The Alps", "base": "Zermatt Valley Strip", "callsign": "ALP HAWK", "weather": "Storm gusts in the valley", "name": "Storm delivery", "story": "The captain brought a note from the keeper. Deliver a radio so the mountain crew can decode it.", "brief": "Brake over camp at 12–30 m to drop the radio", "threat": "—", "wow": "Iris"},
+ {"region": "Arctic", "base": "North Harbour", "callsign": "ICE FALCON", "weather": "Snowstorm", "name": "The unknown pilot", "story": "A lost pilot circles the beacon. Make peaceful contact to learn where the keeper is.", "brief": "Get close and pulse boost twice without firing", "threat": "—", "wow": "Iris"},
+ {"region": "Calm Sea", "base": "Carrier", "callsign": "ACE 1", "weather": "Sunset, clear", "name": "All aboard", "story": "The keeper is aboard your plane. Mira lights the deck. One gentle landing brings everyone home.", "brief": "Line up with the deck and brake below 20", "threat": "—", "wow": "Iris"}
 ];
 export function levelDef(m,lang){return lang==='sv'?m.def:{...m.def,...LEVELS_EN[m.index]};}
 export const RANKS_EN=['Cadet','Ensign','Lieutenant','Captain','Major','Colonel','Ace'];
@@ -55,7 +55,7 @@ export function resetSave(storage){
 export function createMission(level=1,startDistance=0){
  const index=Math.max(0,Math.min(LEVELS.length-1,(level|0)-1));
  return {level:index+1,index,def:LEVELS[index],progress:0,startDistance,done:false,announced:false,
-  phase:'briefing',phaseT:0,landingT:0,grade:null,landed:false,gear:false,crashed:false,refuelT:0,objIndex:0,objT:0};
+  phase:'briefing',phaseT:0,landingT:0,grade:null,landed:false,gear:false,crashed:false,refuelT:0,escortFraction:0,objIndex:0,objT:0};
 }
 export function startMission(m){if(m&&m.phase==='briefing'){m.phase='takeoff';m.phaseT=0;}return m;}
 export function missionBriefing(m,lang='en'){const d=levelDef(m,lang);return lang==='sv'
@@ -80,6 +80,7 @@ export function debriefLines(m,completed=0,lang='en'){
  const next=LEVELS[m.level];
  const nextName=next?(sv?next:{...next,...LEVELS_EN[m.level]}):null;
  return [
+  ...(next?[]:[sv?'Alla från Iris är hemma.':'Everyone from Iris is home.']),
   (sv?'UPPDRAG KLART: ':'MISSION COMPLETE: ')+d.name+' +'+d.points,
   m.grade?((sv?'Landning ':'Landing ')+m.grade.grade+' — '+landingLabel(m.grade.grade,lang)+' (+'+m.grade.points+')'):(sv?'Lufttankning klar — snyggt kopplat!':'Refuelling done — smooth hookup!'),
   (sv?'Rang: ':'Rank: ')+rankFor(completed,lang)+' ('+completed+(sv?' uppdrag klara)':' missions done)'),
@@ -97,6 +98,7 @@ export function missionEvent(m,type){
  if(type==='bridge'||type==='clear')return null; // bonus only, never progression
  if(type==='ring'&&m.def.type!=='rings')return null; // rings count only when they ARE the mission
  if(m.def.bossInstant&&type==='bossDown'){m.progress=m.def.goal;return finishObjective(m);}
+ if(type==='resolved'&&m.def.events.includes(type)){m.progress=m.def.goal;return finishObjective(m);}
  if(m.def.events.includes(type)){
   m.progress++;
   if(m.progress>=m.def.goal&&!m.def.distance)return finishObjective(m);
@@ -122,7 +124,13 @@ export function missionSample(m,dt,{near=false,low=false,formation=false,atWaypo
   if(m.progress>=m.def.goal)return finishObjective(m);
   return 'step';
  }
- if(type==='low'||type==='escort'){
+ if(type==='escort'){
+  if(!formation)return null;
+  m.progress=Math.min(100,Math.floor(m.escortFraction*100));
+  if(m.escortFraction>=1)return finishObjective(m);
+  return null;
+ }
+ if(type==='low'){
   const ok=type==='low'?low:formation;
   m.objT=ok?m.objT+dt:Math.max(0,m.objT-dt*.5); // brief excursions decay, never hard-reset
   m.progress=Math.min(m.def.goal,Math.floor(m.objT));
@@ -174,6 +182,7 @@ export function landingSample(m,dt,{alt=20,speed=20,climb=0,bank=0,nearAirport=t
   if(m.refuelT>=3){m.phase='debrief';m.landed=true;return 'landed';}
   return null;
  }
+ if(!nearAirport){m.landingT=0;m.phaseT=0;return null;}
  const a=landingAssessment({speed,climb,bank,alt});
  m.gear=a.gear||m.gear;
  if(a.crash&&m.phaseT>.5){m.crashed=true;m.phase='crashed';return 'crash:'+a.reason;}
@@ -196,6 +205,7 @@ export function guidanceStep(m){
  if(m.phase==='landing')return 'airport';
  if(m.phase==='refuel')return 'tanker';
  if(m.phase!=='mission')return 'none';
+ if(m.def.events.includes('resolved'))return 'objective';
  if(m.def.events.includes('tanker'))return 'tanker';
  if(['photo','low','rings','escort','radar'].includes(missionType(m)))return 'objective';
  if(m.def.events.includes('hit')||m.def.events.includes('bossDown'))return 'enemies';
@@ -207,16 +217,28 @@ export function guidanceStep(m){
 export function objectiveLabel(m,lang='en'){
  if(!m)return '';
  const d=levelDef(m,lang),sv=lang==='sv';
- if(m.phase==='briefing'||m.phase==='takeoff')return sv?'🛫 Starta — följ sedan markören 🎯':'🛫 Take off — then follow the marker 🎯';
+ if(m.phase==='briefing'||m.phase==='takeoff')return sv?'Följ markören':'Follow the marker';
  if(m.phase==='landing')return (d.finish==='carrier'?(sv?'🚢 Landa på hangarfartyget':'🚢 Land on the carrier'):(sv?'🛬 Landa på ':'🛬 Land at ')+d.base)+(sv?' — följ markören':' — follow the marker');
  if(m.phase==='refuel')return sv?'⛽ Lägg dig plant bakom tankern':'⛽ Settle level behind the tanker';
  if(m.phase==='debrief')return sv?'🎆 Uppdrag klart!':'🎆 Mission complete!';
+ if(d.task){
+  const pair={
+   exam:[['Sväng vänster','Sväng höger','Räta upp'],['Bank left','Bank right','Level out']][sv?0:1][m.progress],
+   duel:m.progress?(sv?'Skjut markroboten':'Shoot ground bot'):(sv?'Skjut luftdrönaren':'Shoot air drone'),
+   guard:(sv?'Skydda basen ':'Protect base ')+m.progress+'/2',
+   canyon:(sv?'Under 16 m · ':'Below 16 m · ')+m.progress+'%',
+   orbit:(sv?'Halvvarv · 25–105 m · ':'Half orbit · 25–105 m · ')+m.progress+'%',
+   drop:sv?'Bromsa vid lägret · 12–30 m':'Brake at camp · 12–30 m',
+   turnback:(sv?'Nära planet · boost ':'Near plane · boost ')+m.progress+'/2',
+   deck:sv?'Mot däcket · bromsa under 20':'Line up · brake below 20'
+  };return pair[d.type];
+ }
  if(d.events.includes('tanker'))return sv?'⛽ Flyg till tankflyget — följ markören':'⛽ Fly to the tanker — follow the marker';
  const type=missionType(m);
  if(type==='photo')return (sv?'📸 Fotografera mål ':'📸 Photograph target ')+Math.min(m.progress+1,d.goal)+'/'+d.goal+(sv?' — följ markören':' — follow the marker');
  if(type==='rings')return (sv?'⭕ Flyg genom ring ':'⭕ Fly through ring ')+Math.min(m.progress+1,d.goal)+'/'+d.goal+(sv?' — följ markören':' — follow the marker');
  if(type==='low')return (sv?'🌊 Lågt under radarn ':'🌊 Low under the radar ')+Math.floor(m.objT||0)+'/'+d.goal+(sv?' s — under 22 m':' s — under 22 m');
- if(type==='escort')return (sv?'✈️ Håll formation ':'✈️ Hold formation ')+Math.floor(m.objT||0)+'/'+d.goal+(sv?' s — nära wingman':' s — close to your wingman');
+ if(type==='escort')return (sv?'Följ Mira ':'Stay with Mira ')+m.progress+'%';
  if(type==='radar')return sv?'📡 Smyg till punkten — undvik de röda kupolerna':'📡 Slip to the point — avoid the red domes';
  return (sv?'🎯 Skjut ner målet ':'🎯 Shoot down target ')+Math.min(m.progress+1,d.goal)+'/'+d.goal+(sv?' — följ markören':' — follow the marker');
 }

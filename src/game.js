@@ -1,3 +1,4 @@
+import {spawnRegion as missionSpawn} from "@@biomes.js@@";
 import {controlPose,vaporTrail,paintVapor} from "@@flight-detail.js@@";
 import {bridgeParts} from "@@world-detail.js@@";
 import {forestCards,forestLighting} from "@@vegetation.js@@";
@@ -116,11 +117,15 @@ function showBriefing(level){
  campaign.level=Math.max(1,Math.min(LEVELS.length,level));autosave();
  clearAirport();clearGuide();mission=createMission(campaign.level,0);
  try{if(!lan)heroBackdrop();ensureAirport();ensureGuide();}catch{}
- mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;const tf=$('tapFly');if(tf)tf.hidden=true;
+ document.querySelector('.panel').scrollTop=0;mode='briefing';gameEl.classList.remove('playing');overlay.hidden=false;const tf=$('tapFly');if(tf)tf.hidden=true;
  $('headline').innerHTML='River Glide<span>3D</span>';
  $('subtitle').textContent=T('level')+' '+mission.level+' · '+def().region+' — '+def().name;
  $('briefing').textContent=[def().story,'🎯 '+def().brief,(mission.def.finish==='carrier'?'🚢':mission.def.finish==='refuel'?'⛽':'🛬')+' '+def().base+' · +'+mission.def.points+(innerWidth<640?'':' · '+def().weather)].join('\n');
- $('results').hidden=true;$('start').textContent=(campaign.level>1||campaign.completed>0?T('cont')+campaign.level:T('start'));$('pause').disabled=true;
+ if(campaign.done){
+  $('headline').textContent=T('missionDone');
+  $('briefing').textContent=lang==='sv'?'Alla från Iris är hemma. 12 av 12 uppdrag klara.':'Everyone from Iris is home. All 12 missions complete.';
+ }
+ $('results').hidden=true;$('start').textContent=campaign.done?T('replay'):(campaign.level>1||campaign.completed>0?T('cont')+campaign.level:T('start'));$('pause').disabled=true;
 }
 function applyLang(){
  document.documentElement.lang=lang;
@@ -239,6 +244,83 @@ function makeBoat(o){
  }));wake.rotation.x=-Math.PI/2;wake.position.set(0,.045,4.1);wake.name='boatWake';g.add(wake);
  return g;
 }
+// Iris chapter props and objective checks. Flight physics stays in flight.js.
+function makeGroundBot(){
+ const g=new THREE.Group();
+ box(4,2,3,0,-1,0,dark,g);box(3,1,2,0,.4,0,red,g);
+ for(const side of [-1,1])box(.7,1.3,4,side*2,-1.45,0,steel,g);
+ ball(.85,.85,.85,0,1.2,0,orange,g);return g;
+}
+function chapterTarget(m){
+ const type=m.def.type,o=m.def.stage*21600;
+ let x=o,z=0,label='',icon='◆';
+ if(type==='exam'||type==='deck'){x=airport.x;z=airport.z;label=def().base;}
+ else if(type==='canyon'){z=550;label=lang==='sv'?'Dalen':'Valley';}
+ else if(type==='orbit'){x=o+36;z=205;label=lang==='sv'?'Flotten':'Raft';}
+ else if(type==='drop'){x=o+12;z=330;label=lang==='sv'?'Lägret':'Camp';}
+ else if(type==='turnback'){
+  const a=game.elapsed*.065;x=o+22+Math.sin(a)*58;z=425-Math.cos(a)*58;
+  label=lang==='sv'?'Piloten':'Pilot';icon='✈';
+ }else return null;
+ return {x,z,y:Math.max(0,elevation(x,z))+(type==='turnback'?15:6),label,icon,color:'#ffdb73'};
+}
+function chapterCheck(m,dt){
+ const k=m.def.type,g=game;
+ if(k==='duel'||k==='guard'){
+  const ground=k==='duel'&&m.progress===1;
+  if(!g.objects.length){
+   const spawn=missionSpawn(m.def.stage+1);
+   const count=k==='guard'?2-m.progress:1;
+   for(let i=0;i<count;i++){
+    let x=spawn.x+(k==='guard'?14+i*18:0),z=spawn.z+(ground?185:k==='guard'?108+i*55:92);
+    if(ground){
+     for(let j=0;j<90&&elevation(x,z)<.5;j++){x=spawn.x+Math.sin(j)*j*.5;z=spawn.z+185+j*.55;}
+    }
+    const y=Math.max(0,elevation(x,z))+(ground?2:12);
+    g.objects.push({id:++g.serial,x,d:z,y,type:'enemy',variant:ground?'groundBot':'skyBot',phase:0,flight:0,hp:1,maxHP:1,iris:true});
+   }
+  }
+  for(const bot of g.objects){
+   if(bot.variant==='groundBot')continue;
+   if(k==='guard'){
+    const dx=airport.x-bot.x,dz=airport.z-bot.d,r=Math.hypot(dx,dz);
+    if(r<20){g.over=true;return;}
+    bot.x+=dx/r*dt*6;bot.d+=dz/r*dt*6;bot.phase=Math.atan2(dx,dz);
+   }else bot.x+=Math.cos(g.elapsed*.8)*dt*3;
+   bot.y=Math.max(0,elevation(bot.x,bot.d))+12;
+  }
+  return;
+ }
+ const p=chapterTarget(m);if(!p)return;
+ const dx=g.x-p.x,dz=g.z-p.z,r=Math.hypot(dx,dz);
+ let done=false;
+ if(k==='exam'){
+  if(m.progress===0&&g.bank<-.34)m.progress=1;
+  else if(m.progress===1&&g.bank>.34)m.progress=2;
+  else if(m.progress===2){m.objT=Math.abs(g.bank)<.14?m.objT+dt:0;done=m.objT>1;}
+ }
+ if(k==='canyon'){
+  if(Math.abs(dx)<64&&g.alt<16&&g.z>250&&g.z<550)m.objT+=g.speed*dt;
+  m.progress=Math.min(100,Math.floor(m.objT/1.6));done=m.objT>=160;
+ }
+ if(k==='orbit'){
+  const a=Math.atan2(dx,dz);
+  if(r>=25&&r<=105){
+   if(m.lastBearing!=null){const delta=a-m.lastBearing;m.objT+=Math.atan2(Math.sin(delta),Math.cos(delta));}
+   m.lastBearing=a;
+  }else m.lastBearing=null;
+  m.progress=Math.min(100,Math.floor(100*Math.abs(m.objT)/Math.PI));done=m.progress>=100;
+ }
+ if(k==='drop')done=r<39&&g.alt>=12&&g.alt<=30&&g.braking;
+ if(k==='turnback'){
+  if(g.shots.length)m.progress=0;
+  else if(r<64&&g.boostActive&&!m.wasBoost)m.progress++;
+  m.wasBoost=g.boostActive;done=m.progress>=2;
+ }
+ if(k==='deck')done=r<155&&Math.abs(dx)<33&&Math.abs(g.bank)<.32&&g.speed<20&&Math.abs(Math.cos(g.yaw))>.85;
+ if(done&&missionEvent(m,'resolved')==='done'){endCombat();notice(landingNotice());beep(1175,.35,'triangle',.08);}
+}
+
 function makeDrone(){
  const g=new THREE.Group();
  box(1.85,.30,1.02,0,.06,0,dark,g);ball(.34,.28,.7,0,.26,-.1,red,g);
@@ -420,7 +502,7 @@ function syncObjects(){
  const alive=new Set();
  for(const o of game.objects){
   alive.add(o.id);let a=records.get(o.id);
-  if(!a){a=o.type==='bridge'?makeBridge(o):o.type==='fuel'?makeFuel():o.type==='power'?makePower(o):o.type==='boss'?makeFighter(true,o.boss):o.type==='fighter'?makeFighter():o.variant==='boat'?makeBoat(o):makeDrone();world.add(a);records.set(o.id,a);}
+  if(!a){a=o.type==='bridge'?makeBridge(o):o.type==='fuel'?makeFuel():o.type==='power'?makePower(o):o.type==='boss'?makeFighter(true,o.boss):o.type==='fighter'?makeFighter():o.variant==='boat'?makeBoat(o):o.variant==='groundBot'?makeGroundBot():makeDrone();world.add(a);records.set(o.id,a);}
   a.position.set(o.x,o.type==='boss'?3.0:o.type==='fighter'?2.8+.16*Math.sin(game.elapsed*3+o.phase):o.type==='power'?2.4+.22*Math.sin(game.elapsed*3):o.variant==='drone'?2.15+.16*Math.sin(game.elapsed*4+o.phase):0,-o.d);
   if(game.free){a.position.y=o.y;a.rotation.y=Math.PI-o.phase;a.rotation.z=o.bank||0;}
   if(!game.free&&o.type==='fighter')a.rotation.z=Math.sin(o.flight*2+o.phase)*.18;
@@ -440,7 +522,7 @@ function syncObjects(){
 let airport=null;
 function clearAirport(){if(airport){disposeGroup(airport.group);airport=null;}}
 function ensureAirport(){
- if(airport||fallback||!world)return airport;
+ if(airport||!world)return airport;
  if(!mission||mission.def.finish==='refuel')return null;
  const field=airfieldForStage(mission.def.stage);
  const carrier=field.carrier;
@@ -517,16 +599,18 @@ function clearGuide(){
 // guided. Visual first: glowing ring, camera point, wingman, red domes.
 function objectivePoints(stage,type){
  const o=stage*21600;
- if(type==='rings')return [[-18,345],[14,435],[-10,525],[18,615],[0,705]].map(([dx,z])=>({x:o+dx,z,y:Math.max(14,elevation(o+dx,z)+15)}));
- if(type==='photo')return [[-34,130],[36,235],[-18,345]].map(([dx,z])=>({x:o+dx,z,y:24}));
+ if(mission.def.route.length)return mission.def.route.map(([dx,z])=>{
+  const x=o+dx;
+  return {x,z,y:Math.max(0,elevation(x,z))+ (mission.level===1?9:13)};
+ });
  if(type==='low')return [{x:o+28,z:780,y:16}];
  if(type==='radar')return [{x:o,z:640,y:22}];
  return [];
 }
 function ensureObjective(){
- if(objective||fallback||!world||!mission)return;
+ if(objective||!world||!mission)return;
  const type=missionType(mission);
- if(!['rings','photo','low','escort','radar'].includes(type))return;
+ if(!['rings','photo','low','escort','radar','orbit','turnback','drop'].includes(type))return;
  const stage=mission.def.stage,origin=stage*21600;
  const group=new THREE.Group();world.add(group);
  const pts=objectivePoints(stage,type),meshes=[];
@@ -552,6 +636,12 @@ function ensureObjective(){
    new THREE.MeshBasicMaterial({color:type==='low'?0x7dffb0:0xffd85c,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   beam.position.set(pt.x,40,-pt.z);group.add(beam);meshes.push(beam);
  }
+ if(['orbit','turnback','drop'].includes(type)){
+  const prop=type==='turnback'?makeAircraft():new THREE.Group();
+  if(type==='orbit'){box(7,1,4,0,0,0,red,prop);ball(1,1,1,0,2,0,orange,prop);}
+  if(type==='drop'){box(8,3,5,0,0,0,steel,prop);box(9,.5,6,0,1.6,0,orange,prop);}
+  prop.name='storyProp';group.add(prop);
+ }
  let zones=[],wingmanObj=null;
  if(type==='radar'){
   zones=[[-32,270,52],[38,430,58],[-16,545,46]].map(([dx,z,r])=>({x:origin+dx,z,r}));
@@ -567,11 +657,12 @@ function ensureObjective(){
  if(type==='escort'){
   wingmanObj=makeAircraft();wingmanObj.scale.setScalar(1.15);group.add(wingmanObj);
  }
+ const spawn=missionSpawn(stage+1);
  objective={group,pts,meshes,zones,wingman:wingmanObj,type,
-  cx:origin+70,cz:540,r:75,y:26,x:origin+70,z:615};
+  startX:spawn.x+12,startZ:spawn.z+54,y:14,x:spawn.x+12,z:spawn.z+54};
 }
 function ensureGuide(){
- if(fallback||!world||!mission)return;
+ if(!world||!mission)return;
  ensureObjective();
  const stage=mission.def.stage,origin=stage*21600;
  if(mission.def.finish==='refuel'&&!tanker){
@@ -598,13 +689,16 @@ function updateGuide(){
     if(current)mesh.scale.setScalar(1+.07*Math.sin(t*3.4));
    });
   }
+  const prop=objective.group.getObjectByName('storyProp');
+  if(prop){const pt=chapterTarget(mission);prop.position.set(pt.x,pt.y-(objective.type==='turnback'?0:5),-pt.z);if(objective.type==='turnback')prop.rotation.y=game.elapsed*.065-Math.PI/2;}
   if(objective.wingman){
-   const a=t*.11;
-   objective.x=objective.cx+Math.sin(a)*objective.r;
-   objective.z=objective.cz+Math.cos(a)*objective.r;
-   objective.wingman.position.set(objective.x,objective.y+Math.sin(t*.9)*1.2,-objective.z);
-   objective.wingman.rotation.y=Math.atan2(Math.cos(a),-Math.sin(a))+Math.PI;
-   objective.wingman.rotation.z=.22;
+   const f=mission.escortFraction;
+   objective.x=objective.startX+(airport.x-objective.startX)*f;
+   objective.z=objective.startZ+(airport.z-objective.startZ)*f;
+   objective.y=Math.max(0,elevation(objective.x,objective.z))+14-6*f;
+   objective.wingman.position.set(objective.x,objective.y,-objective.z);
+   objective.wingman.rotation.y=Math.atan2(airport.x-objective.startX,airport.z-objective.startZ)+Math.PI;
+
   }
  }
  if(tanker){
@@ -626,9 +720,10 @@ function objectiveTarget(){
   return {x:airport.x,z:airport.z,y:airport.y+10,icon:airport.carrier?'🚢':'🛬',label:def().base,color:'#8dffb4'};
  if(step==='tanker'&&tanker)
   return {x:tanker.x,z:tanker.z,y:tanker.y,icon:'⛽',label:lang==='sv'?(mission.phase==='refuel'?'Tankern':'Tankflyget'):'Tanker',color:'#ffd85c'};
+ if(step==='objective'&&mission.def.task)return chapterTarget(mission);
  if(step==='objective'&&objective){
   const type=objective.type;
-  if(type==='escort')return {x:objective.x,z:objective.z,y:objective.y+5,icon:'✈️',label:'Wingman',color:'#8dd5ff'};
+  if(type==='escort')return {x:objective.x,z:objective.z,y:objective.y+5,icon:'✈️',label:'Mira',color:'#8dd5ff'};
   const pt=objective.pts[Math.min(mission.objIndex,objective.pts.length-1)];
   if(pt)return {x:pt.x,z:pt.z,y:pt.y+5,icon:type==='rings'?'⭕':type==='photo'?'📸':type==='low'?'🌊':'📡',
    label:type==='rings'?'Ring '+(mission.objIndex+1):type==='photo'?(lang==='sv'?'Fotopunkt ':'Photo ')+(mission.objIndex+1):type==='low'?(lang==='sv'?'Lågt över fjorden':'Low over the fjord'):(lang==='sv'?'Punkten':'The point'),color:'#ffd85c'};
@@ -653,6 +748,7 @@ function guideCheck(dt){
   }
  }
  // Varied objective sampling: proximity / altitude / formation.
+ if(mission.phase==='mission'&&mission.def.task)chapterCheck(mission,dt);
  if(mission.phase==='mission'&&objective){
   const type=objective.type;
   let sample=null;
@@ -660,7 +756,12 @@ function guideCheck(dt){
    const pt=objective.pts[mission.objIndex];
    if(pt&&Math.hypot(game.x-pt.x,game.z-pt.z,game.y-pt.y)<(type==='rings'?11:17))sample={near:true};
   }else if(type==='low')sample={low:game.alt<22};
-  else if(type==='escort')sample={formation:Math.hypot(game.x-objective.x,game.z-objective.z,game.y-objective.y)<58};
+  else if(type==='escort'){
+   const formation=Math.hypot(game.x-objective.x,game.z-objective.z,game.y-objective.y)<58;
+   const length=Math.hypot(airport.x-objective.startX,airport.z-objective.startZ);
+   if(formation)mission.escortFraction=Math.min(1,mission.escortFraction+game.speed*dt/length);
+   sample={formation};
+  }
   else if(type==='radar'){
    const pt=objective.pts[0];
    objective.zones.forEach((zn,i)=>{
@@ -1001,7 +1102,7 @@ function drawFlight(){
   }
  }
  const target=guidanceStep(mission)==='enemies'?g.objects.find(o=>o.id===g.tracking):null;
- if(!target&&!g.peace&&guidanceStep(mission)==='enemies'){
+ if(!target&&guidanceStep(mission)==='enemies'){
   const next=g.objects.map(o=>local(g,o.x,o.d)).find(([x,f])=>f>10&&f<128&&Math.abs(x)>f*.3);
   if(next){
    const side=Math.sign(next[0]);c.save();c.translate(W/2+side*Math.min(W*.32,180),H*.46);
@@ -1094,6 +1195,7 @@ $('newFlight').onclick=()=>{
  $('newFlight').hidden=true;showBriefing(campaign.level);
 };
 function showMenu(next){
+ if(next==='pause'&&mission?.phase==='debrief')next='debrief';
  rumble.stop();
  $('newFlight').hidden=lan||next!=='pause';
  if(lan&&next==="pause"){action="pause";poll()}mode=next;flightAudio(game,false);gameEl.classList.remove('playing');clearInputs();saveRecord();overlay.hidden=false;$('pause').disabled=true;$('results').hidden=next!=='over';
@@ -1107,7 +1209,7 @@ function showMenu(next){
 function startGame(){
  if(mode==='play')return;
  if(portraitPhone()){updateRotate();return;} // landscape-first: no takeoff in portrait
- if(mode==='debrief'){if(campaign.done){campaign={level:1,completed:0,score:0,done:false};}showBriefing(campaign.level);return;}
+ if(mode==='debrief'||(mode==='briefing'&&campaign.done)){if(campaign.done){campaign={level:1,completed:0,score:0,done:false};}showBriefing(campaign.level);return;}
  if(mode==='over'){showBriefing(campaign.level);return;}
  if(lan){action=mode==='pause'?'resume':'ready';awaiting=action==='ready';poll()}
  else if(mode!=='pause'){
@@ -1118,15 +1220,10 @@ function startGame(){
   const reuse=false;
   if(!reuse){for(const g of chunks.values())disposeGroup(g);chunks.clear()}
   resetMusic();fragments=[];lastSplash=-10;
-  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);game.missionLevel=mission?mission.level:0;if(mission&&['refuel'].includes(mission.def.finish)||mission&&['photo','low','rings','escort','radar'].includes(missionType(mission)))game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
+  game=startFlight($('difficulty').value,mission?mission.def.stage+1:1,false);game.missionLevel=mission?mission.level:0;if(mission?.def.task||mission&&['refuel'].includes(mission.def.finish)||mission&&['photo','low','rings','escort','radar'].includes(missionType(mission)))game.peace=true;camX=riverCenter(game.d);terrain();syncObjects();ensureAirport();ensureGuide();world.position.z=game.d;
  }
- if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('tapFly').hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();if(mission&&mission.level===1&&mission.progress===0&&game.free&&!game.objects.some(o=>o.firstDrone)){
-  // First victory inside 30 s (Omid 2026-12-29): one drone dead ahead,
-  // same heading, drifting back toward the player. Easy lock, easy kill.
-  const a=game.yaw;game.objects.push({id:++game.serial,x:game.x+Math.sin(a)*54,d:game.z+Math.cos(a)*54,y:game.y+1,type:'fighter',variant:'',phase:a,flight:0,hp:1,maxHP:1,boss:null,encounter:true,fired:false,firstDrone:true});
-  game.nextWave=Math.max(game.nextWave,26);
- }
- if(mission&&!mission.announced){mission.announced=true;notice(mission.level===1?T('firstDrone'):T('startFrom')+def().base+' — '+def().name);}view.focus({preventScroll:true});last=performance.now();
+ if(mode!=='pause'){if(!mission||mission.phase!=='briefing')mission=createMission(campaign.level,game.d);mission.startDistance=game.d;startMission(mission);}governor.reset();clearInputs();if(soundOn)audioEnabled(true);mode='play';gameEl.classList.add('playing');overlay.hidden=true;$('tapFly').hidden=true;$('pause').disabled=false;$('notice').classList.remove('visible');noticeTimer=0;hud();
+ if(mission&&!mission.announced){mission.announced=true;notice(def().name);}view.focus({preventScroll:true});last=performance.now();
 }
 function real0(now){return last?Math.min(.12,Math.max(0,(now-last)/1000)):0}
 function frame(now){
@@ -1152,7 +1249,7 @@ function frame(now){
   // Substeps make collision checks and speed independent of monitor refresh rate.
   if(lan){updateEffects(dt);if(game.other)ambient(game.elapsed,missionAt(game.d));}else{const steps=Math.max(1,Math.ceil(dt/(1/90)));for(let i=0;i<steps;i++)(game.free?fly:stepGame)(game,dt/steps,input());
   terrain();syncObjects();events();guideCheck(dt);
-  if(takeoffSample(mission,dt)==='mission')notice(missionBriefing(mission,lang));
+  if(takeoffSample(mission,dt)==='mission')notice(objectiveLabel(mission,lang));
   if(missionDistance(mission,game.d)==='done'){endCombat();notice(landingNotice());}
   if(mission&&(mission.phase==='landing'||mission.phase==='refuel')){
    if(!game.peace)endCombat();
@@ -1167,7 +1264,8 @@ function frame(now){
     if(campaign.level>=LEVELS.length){campaign.done=true;}else campaign.level++;
     autosave();celebrate();fireworks();
     notice(T('missionComplete')+def().name+' +'+mission.def.points);
-    setTimeout(()=>{if(mode==='play')showMenu('debrief');},2600);
+    const completedMission=mission;
+    setTimeout(()=>{if(mode==='play'&&mission===completedMission)showMenu('debrief');},2600);
    }
   }
   ambient(game.elapsed,missionAt(game.startDistance));updateEffects(dt);hud();
@@ -1265,7 +1363,7 @@ try{init();showBriefing(campaign.level);applyLang();
  // briefing wall — hero scene full-bleed, one tap, flying. Returning
  // players keep the menu (Continue / Restart / Settings / language).
  const newPlayer=campaign.level===1&&campaign.completed===0&&!campaign.done&&!lan;
- if(newPlayer&&!qs.has('level')&&!qs.has('shot')){overlay.hidden=true;$('tapFly').hidden=false;}
+ if(newPlayer&&!qs.has('level')&&!qs.has('shot')){overlay.hidden=true;$('tapFly').hidden=false;$('irisIntro').textContent=(lang==='sv'?'Ny grafik och nya uppdrag':'New graphics and new missions')+' · '+def().story;}
  $('tapFly').addEventListener('click',()=>{$('tapFly').hidden=true;startGame();});
  gameEl.classList.add('opening');$('start').focus({preventScroll:true});
  if(qs.has('quality')){debugQuality=Math.max(0,Math.min(4,Number(qs.get('quality'))||0));governor.level=debugQuality;governor.limit=debugQuality;cfg.tier=5;applyQuality();}

@@ -10,6 +10,19 @@
 
 An open-world flying and combat game (English first, Swedish selectable in settings) built with **Three.js (WebGL2)** and **Blender** — designed to look crisp and atmospheric on both mobile devices and laptops with integrated Intel graphics.
 
+## Operation Iris · Ny grafik och nya uppdrag
+
+En färja saknas. Flyg genom tre övningsringar, ta examen och möt luftdrönaren och markroboten i hamnen. Försvara sedan radiotornet och följ spåren efter de saknade hela vägen hem.
+
+**New graphics and new missions.** Follow the missing ferry across twelve chapters with updated water, terrain and reflections. Choose English or Swedish in the game.
+
+| Chapter | Mission |
+| --- | --- |
+| 1–3 | Flight school, handling exam, harbour battle |
+| 4–6 | Base defence, radio triangulation, ice trail photography |
+| 7–9 | Canyon run, refuelling, rescue escort |
+| 10–12 | Radio delivery, peaceful contact, carrier homecoming |
+
 ## What's Inside
 
 - **12-level campaign** (`src/missions.js`): briefing → start → mission → landing / aerial refueling / aircraft carrier landing → debrief & automatic save (`localStorage`).
@@ -17,13 +30,13 @@ An open-world flying and combat game (English first, Swedish selectable in setti
 - **Wow opening, no intro film**: the game opens inside the real 3D hero scene — golden Alps, low sweep over the valley, plane crossing the camera with afterburner, title and menu already present; any press settles the sweep.
 - **Real landing phase**: runway, markings, approach/edge lights, tower/hangars, marker with name & distance, automatic gear at low altitude, subtle assist when slowing down, and no enemies once objectives are complete.
 - **Minimal HUD**: rotating radar top-left with discreet `SPD` / `ALT` right below; full unobstructed sightline in the center.
-- **First 20 seconds**: new players tap once and fly — no menu, no briefing wall, first drone dead ahead. Returning players get Continue / Restart / Settings / language (English default, Svenska selectable).
+- **First 20 seconds**: new players tap once and fly — no menu, no briefing wall, three training rings. Returning players get Continue / Restart / Settings / language (English default, Svenska selectable).
 
 ## Controls
 
 - **Arrows / WASD**: Steer & altitude
 - **Space**: Fire
-- **Shift**: Roll
+- **Shift**: Brake
 - **B** (hold): Rechargeable afterburner
 - **R**: Rocket action
 - **P / Esc**: Pause

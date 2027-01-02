@@ -238,11 +238,18 @@ export function softwareRenderer(view,camera,getGame){
   const far=320*Math.max(3,camera.aspect*2);
   for(const u of [-far,far]){const pt=point(u,0,g.d+320);ctx.lineTo(pt[0],pt[1])}
   ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.clip();
-  ctx.fillStyle=region===1?palette([22,124,151],[16,39,68],[48,82,94]):region===4?palette([35,99,127],[16,39,68],[48,82,94]):palette([30,96,116],[16,39,68],[48,82,94]);ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=region===1?palette([22,108,116],[16,39,68],[48,82,94]):region===4?palette([34,83,106],[16,39,68],[48,82,94]):palette([30,76,88],[16,39,68],[48,82,94]);ctx.fillRect(0,0,W,H);
   if(patterns[theme]){
    ctx.save();ctx.translate(W/2,base);ctx.rotate(cameraMotion(g,camera.aspect).roll);ctx.scale(.8,.32);ctx.rotate(g.yaw);ctx.translate(-g.x*3,g.z*3+g.elapsed*4);
-   ctx.fillStyle=patterns[theme];ctx.globalAlpha=.57;ctx.fillRect(g.x*3-W*5,-g.z*3-g.elapsed*4-H*6,W*10,H*12);ctx.restore();
+   ctx.fillStyle=patterns[theme];ctx.globalAlpha=.39;ctx.fillRect(g.x*3-W*5,-g.z*3-g.elapsed*4-H*6,W*10,H*12);ctx.restore();
   }
+  // Broad aerial reflection gradient on the water only (Canvas fallback).
+  // WebGL uses the independent normal/Fresnel/reflection material instead.
+  const reflected=ctx.createLinearGradient(0,Math.max(0,base-H*.22),0,H);
+  reflected.addColorStop(0,'rgba(151,187,190,.43)');
+  reflected.addColorStop(.24,'rgba(95,150,155,.12)');
+  reflected.addColorStop(1,'rgba(22,65,68,.10)');
+  ctx.globalAlpha=weather.day*(1-.55*weather.rain);ctx.fillStyle=reflected;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
   ctx.restore();
   const span=Math.max(.6,camera.aspect*Math.tan(camera.fov*Math.PI/360)*1.13),N=[28,38,48,58,66][quality];
   let prev;
